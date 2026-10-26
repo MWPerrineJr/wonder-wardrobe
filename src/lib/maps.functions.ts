@@ -4,16 +4,29 @@ import { z } from "zod";
 
 export const getMapEmbedUrl = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) =>
-    z.object({ address: z.string().min(1).max(500) }).parse(input),
+    z.object({ slug: z.string().min(1).max(120) }).parse(input),
   )
   .handler(async ({ data }) => {
+    // Only addresses of real shops can be looked up, so the server key can't be
+    // used as an open proxy for arbitrary map queries.
+    const { createClient } = await import("@supabase/supabase-js");
+    const sb = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: shop } = await sb
+      .from("shops")
+      .select("address")
+      .eq("slug", data.slug)
+      .maybeSingle();
+    const address = shop?.address?.trim();
+    if (!address) return { ok: false as const, reason: "missing" as const };
     const key = process.env.GOOGLE_MAPS_API_KEY;
     if (!key || key.trim() === "") {
       return { ok: false as const, reason: "missing" as const };
     }
     const url = `https://www.google.com/maps/embed/v1/place?key=${encodeURIComponent(
       key.trim(),
-    )}&q=${encodeURIComponent(data.address)}`;
+    )}&q=${encodeURIComponent(address)}`;
 
     // The origin the browser iframe will send as its Referer. Behind the
     // sandbox's localhost rewrite the public host lives in x-forwarded-host;

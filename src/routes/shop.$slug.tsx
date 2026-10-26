@@ -225,7 +225,7 @@ function ShopPage() {
               <Icon name="map" />
               Find us
             </h2>
-            <ShopMap address={shop.address} />
+            <ShopMap slug={shop.slug} address={shop.address} />
           </section>
         )}
 
