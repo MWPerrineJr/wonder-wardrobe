@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { getMapEmbedUrl } from "@/lib/maps.functions";
 
 type Props = {
+  slug: string;
   address: string | null | undefined;
   className?: string;
 };
@@ -13,11 +14,11 @@ type Props = {
  * The API key is read server-side from the `GOOGLE_MAPS_API_KEY` secret; the
  * server returns a ready-to-use embed URL so the key never reaches the browser.
  */
-export function ShopMap({ address, className = "" }: Props) {
+export function ShopMap({ slug, address, className = "" }: Props) {
   const fetchEmbedUrl = useServerFn(getMapEmbedUrl);
   const query = useQuery({
-    queryKey: ["map-embed-url", address],
-    queryFn: () => fetchEmbedUrl({ data: { address: address as string } }),
+    queryKey: ["map-embed-url", slug, address],
+    queryFn: () => fetchEmbedUrl({ data: { slug } }),
     enabled: !!address,
     staleTime: 5 * 60_000,
   });
