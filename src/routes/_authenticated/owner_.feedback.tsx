@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { setFeedbackQuarantine } from "@/lib/clients.functions";
+import { hasHiddenText } from "@/lib/feedback-moderation";
 
 import { AccountNav } from "@/components/account-nav";
 import { Badge } from "@/components/ui/badge";
@@ -71,6 +72,7 @@ const SENTIMENTS = [
 ] as const;
 const URGENCIES = ["all", "low", "medium", "high"] as const;
 const STATUSES = ["all", "new", "reviewed", "responded", "archived"] as const;
+const CHECKS = ["all", "held_back", "flagged_abuse"] as const;
 
 function FeedbackPage() {
   const { data: shops } = useSuspenseQuery(myShopsQuery);
@@ -79,6 +81,7 @@ function FeedbackPage() {
   const [sentiment, setSentiment] = useState<string>("all");
   const [urgency, setUrgency] = useState<string>("all");
   const [status, setStatus] = useState<string>("all");
+  const [check, setCheck] = useState<string>("all");
 
   if (shops.length === 0) {
     return (
@@ -152,18 +155,25 @@ function FeedbackPage() {
 
         <FeedbackContent
           shopId={selected.id}
-          filters={{ source, sentiment, urgency, status }}
+          filters={{ source, sentiment, urgency, status, check }}
           setSource={setSource}
           setSentiment={setSentiment}
           setUrgency={setUrgency}
           setStatus={setStatus}
+          setCheck={setCheck}
         />
       </main>
     </div>
   );
 }
 
-type Filters = { source: string; sentiment: string; urgency: string; status: string };
+type Filters = {
+  source: string;
+  sentiment: string;
+  urgency: string;
+  status: string;
+  check: string;
+};
 
 function FeedbackContent({
   shopId,
@@ -172,6 +182,7 @@ function FeedbackContent({
   setSentiment,
   setUrgency,
   setStatus,
+  setCheck,
 }: {
   shopId: string;
   filters: Filters;
@@ -179,6 +190,7 @@ function FeedbackContent({
   setSentiment: (v: string) => void;
   setUrgency: (v: string) => void;
   setStatus: (v: string) => void;
+  setCheck: (v: string) => void;
 }) {
   const qc = useQueryClient();
   const queryKey = useMemo(
@@ -266,6 +278,12 @@ function FeedbackContent({
           value={filters.status}
           onChange={setStatus}
           options={[...STATUSES]}
+        />
+        <FilterSelect
+          label="Review check"
+          value={filters.check}
+          onChange={setCheck}
+          options={[...CHECKS]}
         />
       </section>
 
@@ -474,6 +492,10 @@ function FeedbackCard({
   pending: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const textHidden = hasHiddenText(row.abuse_categories) && !revealed;
+  const showAuthenticity =
+    row.is_quarantined || row.fraud_flags.length > 0 || row.ai_fraud_flags.length > 0;
 
   return (
     <li className="bg-surface border border-border-subtle rounded-xl p-5 shadow-sm flex flex-col gap-4">
@@ -498,7 +520,10 @@ function FeedbackCard({
         <StatusBadge status={row.status} />
       </div>
 
-      {row.fraud_flags.length > 0 && <FraudNotice row={row} />}
+      {showAuthenticity && <FraudNotice row={row} />}
+      {row.abuse_categories.length > 0 && (
+        <AbuseNotice row={row} textHidden={textHidden} onReveal={() => setRevealed(true)} />
+      )}
 
       <div className="flex flex-wrap gap-2">
         {row.sentiment_label && (
@@ -513,7 +538,7 @@ function FeedbackCard({
         )}
       </div>
 
-      {row.summary && (
+      {row.summary && !textHidden && (
         <p className="text-on-surface text-body-md">
           <span className="text-on-surface-variant font-semibold">Summary: </span>
           {row.summary}
@@ -522,7 +547,7 @@ function FeedbackCard({
 
       {expanded && (
         <div className="flex flex-col gap-3 border-t border-border-subtle pt-3">
-          {row.message && (
+          {row.message && !textHidden && (
             <div>
               <p className="text-label-sm text-on-surface-variant mb-1">Full message</p>
               <p className="text-body-md text-on-surface whitespace-pre-wrap">{row.message}</p>
@@ -681,7 +706,63 @@ const FRAUD_LABELS: Record<string, string> = {
   contains_link: "Contains a link",
   all_caps: "Written in all caps",
   low_effort_negative: "Low rating with almost no detail",
+  spam_promo: "AI: advertising or spam",
+  wrong_business: "AI: describes a different business",
+  generic_template: "AI: generic template text",
+  competitor_attack: "AI: reads like an attack, not a visit",
+  incentivized: "AI: mentions a reward for reviewing",
+  gibberish: "AI: no meaningful content",
 };
+
+const ABUSE_LABELS: Record<string, string> = {
+  harassment: "Harassment or insults",
+  threat: "Threat or intimidation",
+  hate: "Hateful language",
+  sexual: "Sexual content",
+  self_harm: "Customer may be at risk of self-harm",
+  pii_exposed: "Shares private contact details",
+  prompt_injection: "Tries to instruct the AI",
+};
+
+function AbuseNotice({
+  row,
+  textHidden,
+  onReveal,
+}: {
+  row: FeedbackRow;
+  textHidden: boolean;
+  onReveal: () => void;
+}) {
+  const high = row.abuse_severity === "high";
+  return (
+    <div
+      className={`rounded-lg border p-3 flex flex-wrap items-start justify-between gap-3 ${
+        high ? "border-error bg-error/5" : "border-border-subtle bg-surface-container"
+      }`}
+    >
+      <div className="flex flex-col gap-1">
+        <span className={`font-label-md font-semibold ${high ? "text-error" : "text-on-surface"}`}>
+          Content warning
+        </span>
+        <ul className="text-label-sm text-on-surface-variant list-disc pl-4">
+          {row.abuse_categories.map((c) => (
+            <li key={c}>{ABUSE_LABELS[c] ?? humanize(c)}</li>
+          ))}
+        </ul>
+        <span className="text-label-sm text-on-surface-variant">
+          Still counted in your scores.
+          {row.recommended_response === null &&
+            " No reply was drafted; respond personally if needed."}
+        </span>
+      </div>
+      {textHidden && (
+        <Button size="sm" variant="outline" onClick={onReveal}>
+          Show anyway
+        </Button>
+      )}
+    </div>
+  );
+}
 
 function FraudNotice({ row }: { row: FeedbackRow }) {
   const qc = useQueryClient();
@@ -704,14 +785,18 @@ function FraudNotice({ row }: { row: FeedbackRow }) {
         <span
           className={`font-label-md font-semibold ${row.is_quarantined ? "text-error" : "text-on-surface"}`}
         >
-          {row.is_quarantined ? "Held back as possibly fake" : "Authenticity check"} · risk{" "}
+          {row.is_quarantined ? "Held back as possibly fake" : "Authenticity check"} · rules{" "}
           {row.fraud_score}/100
+          {row.ai_fraud_score !== null && <> · AI {row.ai_fraud_score}/100</>}
         </span>
         <ul className="text-label-sm text-on-surface-variant list-disc pl-4">
-          {row.fraud_flags.map((f) => (
+          {[...row.fraud_flags, ...row.ai_fraud_flags].map((f) => (
             <li key={f}>{FRAUD_LABELS[f] ?? f}</li>
           ))}
         </ul>
+        {row.moderation_reason && row.ai_fraud_flags.length > 0 && (
+          <span className="text-label-sm text-on-surface-variant">{row.moderation_reason}</span>
+        )}
       </div>
       <Button size="sm" variant="outline" disabled={m.isPending} onClick={() => m.mutate()}>
         {row.is_quarantined ? "Looks genuine — release" : "Hold back"}

@@ -1,14 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Database } from "@/integrations/supabase/types";
 import { dbError } from "@/lib/db-error";
 import { summarizeClients, type ClientSummary } from "@/lib/clients";
 
 export type { ClientSummary } from "@/lib/clients";
 
 async function assertShopOwner(
-  supabase: { from: (t: "shops") => any },
+  supabase: SupabaseClient<Database>,
   shopId: string,
   userId: string,
 ) {
@@ -86,7 +88,7 @@ export const getClientDetail = createServerFn({ method: "GET" })
     if (bookings.error) throw dbError(bookings.error, "clients");
     if (notes.error) throw dbError(notes.error, "clients");
     return {
-      bookings: (bookings.data ?? []).map((b: any) => ({
+      bookings: (bookings.data ?? []).map((b) => ({
         id: b.id as string,
         starts_at: b.starts_at as string,
         status: b.status as string,
@@ -142,7 +144,8 @@ export const setFeedbackQuarantine = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase
       .from("customer_feedback")
-      .update({ is_quarantined: data.quarantined })
+      // owner_reviewed_at stops the AI check from overriding this decision later.
+      .update({ is_quarantined: data.quarantined, owner_reviewed_at: new Date().toISOString() })
       .eq("id", data.id)
       .select("id")
       .maybeSingle();

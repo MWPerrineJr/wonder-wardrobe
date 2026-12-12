@@ -43,6 +43,13 @@
       "when": 1792508302285,
       "tag": "0005_booking_source_walk_in",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797106189924,
+      "tag": "0006_survey_ai_moderation",
+      "breakpoints": true
     }
   ]
 }

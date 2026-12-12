@@ -177,6 +177,8 @@ export async function buildShopAnalytics(
     .from("customer_feedback")
     .select(sel("id, rating, sentiment_label, created_at"))
     .eq("shop_id", shopId)
+    // Suspected fake reviews stay out of ratings until the owner releases them.
+    .eq("is_quarantined", false)
     .gte("created_at", start.toISOString())
     .returns<{ id: string; rating: number | null; sentiment_label: string | null }[]>();
   if (fbErr) throw dbError(fbErr, "analytics");
@@ -393,6 +395,7 @@ export async function buildShopAnalytics(
     .from("customer_feedback")
     .select(sel("rating"))
     .eq("shop_id", shopId)
+    .eq("is_quarantined", false)
     .gte("created_at", prevStart.toISOString())
     .lt("created_at", start.toISOString())
     .returns<{ rating: number | null }[]>();

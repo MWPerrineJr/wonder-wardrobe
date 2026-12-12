@@ -435,6 +435,10 @@ export type Database = {
       }
       customer_feedback: {
         Row: {
+          abuse_categories: string[]
+          abuse_severity: string
+          ai_fraud_flags: string[]
+          ai_fraud_score: number | null
           created_at: string
           customer_email: string | null
           customer_id: string | null
@@ -455,6 +459,9 @@ export type Database = {
           is_quarantined: boolean
           key_phrases: string[]
           message: string | null
+          moderated_at: string | null
+          moderation_reason: string | null
+          owner_reviewed_at: string | null
           rating: number | null
           recommended_response: string | null
           sentiment_label: string | null
@@ -467,6 +474,10 @@ export type Database = {
           urgency: string | null
         }
         Insert: {
+          abuse_categories?: string[]
+          abuse_severity?: string
+          ai_fraud_flags?: string[]
+          ai_fraud_score?: number | null
           created_at?: string
           customer_email?: string | null
           customer_id?: string | null
@@ -487,6 +498,9 @@ export type Database = {
           is_quarantined?: boolean
           key_phrases?: string[]
           message?: string | null
+          moderated_at?: string | null
+          moderation_reason?: string | null
+          owner_reviewed_at?: string | null
           rating?: number | null
           recommended_response?: string | null
           sentiment_label?: string | null
@@ -499,6 +513,10 @@ export type Database = {
           urgency?: string | null
         }
         Update: {
+          abuse_categories?: string[]
+          abuse_severity?: string
+          ai_fraud_flags?: string[]
+          ai_fraud_score?: number | null
           created_at?: string
           customer_email?: string | null
           customer_id?: string | null
@@ -519,6 +537,9 @@ export type Database = {
           is_quarantined?: boolean
           key_phrases?: string[]
           message?: string | null
+          moderated_at?: string | null
+          moderation_reason?: string | null
+          owner_reviewed_at?: string | null
           rating?: number | null
           recommended_response?: string | null
           sentiment_label?: string | null

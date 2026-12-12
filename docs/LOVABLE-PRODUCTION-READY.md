@@ -50,7 +50,7 @@ The app will look “up” and still be wrong if Cloud SQL is missing the 2026-0
 
 **You (Lovable AI) must:**
 
-1. In Lovable Cloud / Supabase, apply **every** file in `supabase/migrations/` in filename order. Do not skip, rename, or edit a migration that already ran in another environment.
+1. In Lovable Cloud / Supabase, apply **every** file in `supabase/migrations/` in filename order, then every file in `drizzle/migrations/` in journal order (new migrations since October 2026 live there). Do not skip, rename, or edit a migration that already ran in another environment.
 2. After apply, run this in the SQL editor and paste the result (redact nothing except secrets — there should be none in this output):
 
 ```sql
@@ -443,7 +443,7 @@ If a publish is bad:
 
 1. Promote the previous successful Lovable/Cloudflare deployment.
 2. Fix Git with a **new** commit. No force-push.
-3. Never edit old files in `supabase/migrations/`. Add a new migration if SQL must change.
+3. Never edit old files in `supabase/migrations/` or `drizzle/migrations/`. Add a new migration in `drizzle/migrations/` if SQL must change.
 4. Re-check `/api/public/ready` and the smoke list in `docs/OPERATIONS.md`.
 
 ---

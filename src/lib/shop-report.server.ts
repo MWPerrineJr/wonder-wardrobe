@@ -1,5 +1,6 @@
 import { analyzeShopReport } from "./feedback-analysis.server";
 import { FEEDBACK_MODEL } from "./ai.server";
+import { hasHiddenText } from "./feedback-moderation";
 
 type Admin = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 
@@ -20,14 +21,17 @@ export async function buildShopReport(
 
   const { data: rows, error } = await admin
     .from("customer_feedback")
-    .select("rating, message, source, created_at")
+    .select("rating, message, source, created_at, abuse_categories")
     .eq("shop_id", shopId)
+    .eq("is_quarantined", false)
     .gte("created_at", windowStart.toISOString())
     .not("message", "is", null)
     .order("created_at", { ascending: true });
   if (error) throw new Error(error.message);
 
-  const reviews = rows ?? [];
+  // Abusive text stays out of the report so it is never quoted back as evidence;
+  // its rating still counts in the shop's scores.
+  const reviews = (rows ?? []).filter((r) => !hasHiddenText(r.abuse_categories ?? []));
   if (reviews.length < MIN_ROWS) return { built: false as const, reason: "not_enough_feedback" };
 
   const { data: latest } = await admin
@@ -52,6 +56,7 @@ export async function buildShopReport(
     .from("customer_feedback")
     .select("sentiment_score")
     .eq("shop_id", shopId)
+    .eq("is_quarantined", false)
     .gte("created_at", windowStart.toISOString())
     .not("sentiment_score", "is", null);
   const scores = (scored ?? []).map((r) => Number(r.sentiment_score));

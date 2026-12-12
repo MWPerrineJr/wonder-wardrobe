@@ -10,5 +10,6 @@
 > the editor, so keep the branch in a working state.
 
 <!-- LOVABLE:END -->
-- Fake-review scoring runs in the `score_feedback_fraud` insert trigger on customer_feedback; quarantined rows are excluded from feedback KPIs. Why: every feedback source is checked the same way, server-side.
+- Fake-review scoring runs in two server-side steps for every feedback source: the `score_feedback_fraud` insert trigger (instant rules), then the `enrich-feedback` AI job (authenticity + abuse), combined by `src/lib/feedback-moderation.ts`. Quarantined rows are excluded from feedback KPIs, analytics ratings and AI reports; an owner decision (`owner_reviewed_at`) always wins. Why: every source is checked the same way, and the AI catches what fixed rules miss.
+- New SQL migrations go in `drizzle/migrations/` with a `meta/_journal.json` entry; `supabase/migrations/` is the pre-October history.
 - Client recall uses owner-sent mailto/sms links, not app emails. Why: re-engagement mail is marketing and is not allowed on the app email channel.

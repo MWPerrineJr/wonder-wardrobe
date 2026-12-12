@@ -14,6 +14,7 @@ const filtersSchema = z.object({
   sentiment: z.string().optional(),
   urgency: z.string().optional(),
   status: z.string().optional(),
+  check: z.string().optional(),
 });
 
 export type FeedbackRow = {
@@ -36,6 +37,12 @@ export type FeedbackRow = {
   fraud_score: number;
   fraud_flags: string[];
   is_quarantined: boolean;
+  ai_fraud_score: number | null;
+  ai_fraud_flags: string[];
+  abuse_categories: string[];
+  abuse_severity: string;
+  moderation_reason: string | null;
+  owner_reviewed_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -80,6 +87,8 @@ export const listFeedback = createServerFn({ method: "GET" })
       query = query.eq("sentiment_label", data.sentiment);
     if (data.urgency && data.urgency !== FILTER_ALL) query = query.eq("urgency", data.urgency);
     if (data.status && data.status !== FILTER_ALL) query = query.eq("status", data.status);
+    if (data.check === "held_back") query = query.eq("is_quarantined", true);
+    if (data.check === "flagged_abuse") query = query.neq("abuse_severity", "none");
 
     const { data: rows, error } = await query;
     if (error) throw dbError(error, "feedback");
