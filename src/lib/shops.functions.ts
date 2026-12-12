@@ -5,6 +5,7 @@ import { dbError } from "@/lib/db-error";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { categorySchema } from "@/lib/categories";
+import { isShopLive } from "@/lib/shop-live";
 import type { Database } from "@/integrations/supabase/types";
 
 function publicClient() {
@@ -16,7 +17,7 @@ function publicClient() {
 export const listPublicShops = createServerFn({ method: "GET" }).handler(async () => {
   const supabase = publicClient();
   const { data, error } = await supabase
-    .from("shops")
+    .rpc("list_live_shops")
     .select("id, slug, name, description, address, cover_image_url, categories")
     .order("created_at", { ascending: false })
     .limit(24);
@@ -36,7 +37,8 @@ export const getPublicShopBySlug = createServerFn({ method: "GET" })
       .eq("slug", data.slug)
       .maybeSingle();
     if (error) throw dbError(error, "shops");
-    if (!shop) return null;
+    // An offline shop reads as not found, so its details are not shown publicly.
+    if (!shop || !(await isShopLive(supabase, shop.id))) return null;
 
     const { data: services, error: sErr } = await supabase
       .from("services")

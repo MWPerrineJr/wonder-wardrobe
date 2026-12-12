@@ -1044,6 +1044,7 @@ export type Database = {
           deposit_percent: number
           description: string | null
           facebook_url: string | null
+          free_until: string | null
           google_review_url: string | null
           id: string
           instagram_url: string | null
@@ -1051,6 +1052,7 @@ export type Database = {
           logo_url: string | null
           name: string
           owner_id: string
+          plan_notice_sent_at: string | null
           prepay_mode: string
           reschedule_allowed: boolean
           reschedule_min_hours: number
@@ -1073,6 +1075,7 @@ export type Database = {
           deposit_percent?: number
           description?: string | null
           facebook_url?: string | null
+          free_until?: string | null
           google_review_url?: string | null
           id?: string
           instagram_url?: string | null
@@ -1080,6 +1083,7 @@ export type Database = {
           logo_url?: string | null
           name: string
           owner_id: string
+          plan_notice_sent_at?: string | null
           prepay_mode?: string
           reschedule_allowed?: boolean
           reschedule_min_hours?: number
@@ -1102,6 +1106,7 @@ export type Database = {
           deposit_percent?: number
           description?: string | null
           facebook_url?: string | null
+          free_until?: string | null
           google_review_url?: string | null
           id?: string
           instagram_url?: string | null
@@ -1109,6 +1114,7 @@ export type Database = {
           logo_url?: string | null
           name?: string
           owner_id?: string
+          plan_notice_sent_at?: string | null
           prepay_mode?: string
           reschedule_allowed?: boolean
           reschedule_min_hours?: number
@@ -1426,6 +1432,16 @@ export type Database = {
       }
       invoke_feedback_job: { Args: { job_slug: string }; Returns: number }
       is_admin: { Args: never; Returns: boolean }
+      list_live_shops: {
+        Args: never
+        Returns: Database["public"]["Tables"]["shops"]["Row"][]
+        SetofOptions: {
+          from: "*"
+          to: "shops"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       pending_survey_retries: {
         Args: never
         Returns: {
@@ -1469,6 +1485,7 @@ export type Database = {
         Args: { _env?: string; _shop_id: string }
         Returns: boolean
       }
+      shop_is_live: { Args: { _shop_id: string }; Returns: boolean }
       submit_survey_feedback: {
         Args: { _message: string; _rating: number; _token: string }
         Returns: {

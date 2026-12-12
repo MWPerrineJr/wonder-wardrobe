@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getRouterInstance } from "@tanstack/react-start";
+
+import type { Database } from "@/integrations/supabase/types";
 import { sitemapPathForLocation, sitemapStaticPaths, sitemapXML, isSitemapRouteIncluded, type SitemapEntry } from "@/lib/sitemap";
 
 const BASE_URL = "https://thestandingchair.com";
@@ -16,7 +18,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         if (isSitemapRouteIncluded(router.routesById[shopRouteId])) {
           const { createClient } = await import("@supabase/supabase-js");
           const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-          const supabase = createClient(process.env["SUPABASE_URL"]!, key, {
+          const supabase = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
             auth: { persistSession: false, autoRefreshToken: false },
             global: {
               fetch: (input, init) => {
@@ -33,7 +35,7 @@ export const Route = createFileRoute("/sitemap.xml")({
           const pageSize = 1000;
           for (let offset = 0; ; ) {
             const { data, error } = await supabase
-              .from("shops")
+              .rpc("list_live_shops")
               .select("slug")
               .order("id")
               .range(offset, offset + pageSize - 1);

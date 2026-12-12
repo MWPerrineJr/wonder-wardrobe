@@ -49,7 +49,28 @@ export function stripeTrialEndFromSignup(
   now: Date = new Date(),
 ): StripeTrialAnchor {
   if (!signedUpAt) return { trialEndUnix: null, reason: "elapsed" };
-  const endMs = new Date(signupTrialEndsAt(signedUpAt)).getTime();
+  return trialAnchorEndingAt(new Date(signupTrialEndsAt(signedUpAt)).getTime(), now);
+}
+
+/**
+ * Trial for checkout: the signup trial, or, for a shop that predates paid-only,
+ * its free notice window if that ends later. Subscribing early then starts
+ * billing when the free window ends instead of losing the remaining free days.
+ */
+export function checkoutTrialEnd(
+  signedUpAt: string | Date | null | undefined,
+  freeUntil: string | null | undefined,
+  now: Date = new Date(),
+): StripeTrialAnchor {
+  const signup = stripeTrialEndFromSignup(signedUpAt, now);
+  if (!freeUntil) return signup;
+  const free = trialAnchorEndingAt(new Date(freeUntil).getTime(), now);
+  if (free.trialEndUnix === null) return signup;
+  if (signup.trialEndUnix === null || free.trialEndUnix > signup.trialEndUnix) return free;
+  return signup;
+}
+
+function trialAnchorEndingAt(endMs: number, now: Date): StripeTrialAnchor {
   if (!Number.isFinite(endMs)) return { trialEndUnix: null, reason: "elapsed" };
   const remaining = endMs - now.getTime();
   if (remaining < MIN_TRIAL_LEAD_MS) return { trialEndUnix: null, reason: "elapsed" };

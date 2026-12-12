@@ -5,6 +5,7 @@ import { TRIAL_DAYS } from "./trial.ts";
 import {
   shouldRecordTrialEvent,
   signupTrialEndsAt,
+  checkoutTrialEnd,
   stripeTrialEndFromSignup,
   trialEventForPlanState,
 } from "./trial-events.ts";
@@ -93,5 +94,27 @@ describe("shouldRecordTrialEvent", () => {
   it("records when there is no previous row", () => {
     assert.equal(shouldRecordTrialEvent(null, "trialing"), true);
     assert.equal(shouldRecordTrialEvent(undefined, "active"), true);
+  });
+});
+
+describe("checkoutTrialEnd", () => {
+  const now = new Date("2027-01-01T00:00:00Z");
+  const longAgo = "2026-01-01T00:00:00Z";
+  const inTenDays = "2027-01-11T00:00:00Z";
+
+  it("uses the free window for an old shop whose signup trial is gone", () => {
+    const anchor = checkoutTrialEnd(longAgo, inTenDays, now);
+    assert.equal(anchor.trialEndUnix, Date.parse(inTenDays) / 1000);
+  });
+
+  it("keeps the signup trial when it ends after the free window", () => {
+    const recent = "2026-12-20T00:00:00Z";
+    const anchor = checkoutTrialEnd(recent, inTenDays, now);
+    assert.equal(anchor.trialEndUnix, stripeTrialEndFromSignup(recent, now).trialEndUnix);
+  });
+
+  it("gives no trial when both have passed", () => {
+    assert.equal(checkoutTrialEnd(longAgo, "2026-12-31T00:00:00Z", now).trialEndUnix, null);
+    assert.equal(checkoutTrialEnd(longAgo, null, now).trialEndUnix, null);
   });
 });

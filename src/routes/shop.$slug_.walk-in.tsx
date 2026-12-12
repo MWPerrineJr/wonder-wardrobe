@@ -38,7 +38,7 @@ export const Route = createFileRoute("/shop/$slug_/walk-in")({
   },
   notFoundComponent: () => (
     <div className="min-h-screen bg-background flex items-center justify-center text-on-surface p-8">
-      Shop not found.
+      This shop isn't taking bookings right now.
     </div>
   ),
   errorComponent: ({ error }) => (

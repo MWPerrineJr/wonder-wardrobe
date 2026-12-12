@@ -180,6 +180,10 @@ BEGIN
   VALUES (owner_b, 'regression-shop-b', 'Regression Shop B')
   RETURNING id INTO shop_b;
 
+  -- Lifetime access keeps both fixture shops live once paid-only shops
+  -- (drizzle 0007) are applied, so booking tests are not blocked.
+  INSERT INTO public.comp_grants (shop_id) VALUES (shop_a), (shop_b);
+
   INSERT INTO public.providers (shop_id, user_id, display_name)
   VALUES (shop_a, provider_a, 'Regression Provider')
   RETURNING id INTO chair_a;

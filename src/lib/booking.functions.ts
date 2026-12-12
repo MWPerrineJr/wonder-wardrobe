@@ -7,6 +7,7 @@ import { toInstant } from "@/lib/booking-time";
 import { dbError } from "@/lib/db-error";
 import { configuredPaymentsEnv } from "@/lib/payments-env";
 import { RETURN_PATHS, resolveAppReturnUrl, withSearchParams } from "@/lib/return-url";
+import { isShopLive } from "@/lib/shop-live";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
@@ -59,7 +60,7 @@ export const getBookingContext = createServerFn({ method: "GET" })
       .eq("slug", data.slug)
       .maybeSingle();
     if (error) throw dbError(error, "booking");
-    if (!shop) return null;
+    if (!shop || !(await isShopLive(supabase, shop.id))) return null;
 
     const [providersRes, servicesRes, hoursRes] = await Promise.all([
       supabase

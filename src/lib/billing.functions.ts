@@ -8,7 +8,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requirePaymentsEnv } from "@/lib/payments-env";
 import { TRIAL_DAYS } from "@/lib/trial";
-import { signupTrialEndsAt, stripeTrialEndFromSignup } from "@/lib/trial-events";
+import { checkoutTrialEnd, signupTrialEndsAt } from "@/lib/trial-events";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import type Stripe from "stripe";
 
@@ -85,6 +85,7 @@ export const getBillingStatus = createServerFn({ method: "GET" })
       { count: providerCount, error: provErr },
       { data: grant, error: grantErr },
       signedUpAt,
+      freeUntil,
     ] = await Promise.all([
       supabase.rpc("shop_has_active_analytics", {
         _shop_id: data.shopId,
@@ -105,6 +106,7 @@ export const getBillingStatus = createServerFn({ method: "GET" })
         .eq("is_active", true),
       supabase.from("comp_grants").select("redeemed_at").eq("shop_id", data.shopId).maybeSingle(),
       shopSignupDate(supabase, data.shopId),
+      shopFreeUntil(supabase, data.shopId),
     ]);
     if (fnErr) throw dbError(fnErr, "billing");
     if (subErr) throw dbError(subErr, "billing");
@@ -122,11 +124,25 @@ export const getBillingStatus = createServerFn({ method: "GET" })
       providerCount: providerCount ?? 0,
       signupTrialEndsAt: signedUpAt ? signupTrialEndsAt(signedUpAt) : null,
       signupTrialDaysLeft: (() => {
-        const anchor = stripeTrialEndFromSignup(signedUpAt);
+        const anchor = checkoutTrialEnd(signedUpAt, freeUntil);
         return anchor.trialEndUnix === null ? 0 : anchor.daysLeft;
       })(),
     };
   });
+
+/** End of the free notice window for shops that predate paid-only, if any. */
+async function shopFreeUntil(
+  supabase: SupabaseClient<Database>,
+  shopId: string,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("shops")
+    .select("free_until")
+    .eq("id", shopId)
+    .maybeSingle();
+  if (error) throw dbError(error, "billing");
+  return data?.free_until ?? null;
+}
 
 /**
  * The day the shop signed up — the anchor for the 90-day promotion. Falls back
@@ -286,7 +302,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       return { error: error instanceof Error ? error.message : "Return URL is not allowed" };
     }
 
-    const trialAnchor = stripeTrialEndFromSignup(await shopSignupDate(supabase, shop.id));
+    const trialAnchor = checkoutTrialEnd(
+      await shopSignupDate(supabase, shop.id),
+      await shopFreeUntil(supabase, shop.id),
+    );
 
     try {
       const stripe = createStripeClient(environment);

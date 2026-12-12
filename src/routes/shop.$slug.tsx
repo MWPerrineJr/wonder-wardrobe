@@ -78,9 +78,9 @@ export const Route = createFileRoute("/shop/$slug")({
   ),
   notFoundComponent: () => (
     <div className="bg-background text-on-background min-h-screen flex flex-col items-center justify-center p-8 gap-4">
-      <h1 className="font-headline-md text-headline-md text-on-surface">Shop not found</h1>
+      <h1 className="font-headline-md text-headline-md text-on-surface">Shop not available</h1>
       <p className="text-on-surface-variant">
-        This link may have changed or the shop is no longer listed.
+        This shop isn't taking bookings right now, or the link has changed.
       </p>
       <Link to="/shop" className="bg-primary text-on-primary px-6 py-2 rounded font-bold">
         Browse shops
