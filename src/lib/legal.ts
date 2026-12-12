@@ -9,9 +9,9 @@ export const PRODUCT_NAME = "The Standing Chair";
 export const GOVERNING_STATE = "Texas";
 export const LEGAL_EMAIL = SUPPORT_EMAIL;
 
-// Null until a business mailing address (registered agent or virtual mailbox)
-// is chosen; the pages then offer email only, which every notice clause allows.
-export const LEGAL_MAILING_ADDRESS: string | null = null;
+// Interim address until a registered agent or virtual mailbox is set up; it is
+// shown publicly on all three policy pages.
+export const LEGAL_MAILING_ADDRESS: string | null = "1023 Cerro Alto Dr, San Antonio, TX 78213";
 
 // Update whenever any of the three documents changes in substance.
 export const POLICIES_LAST_UPDATED = "December 12, 2026";
