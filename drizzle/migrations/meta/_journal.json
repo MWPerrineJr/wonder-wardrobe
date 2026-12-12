@@ -57,6 +57,13 @@
       "when": 1797115417133,
       "tag": "0007_paid_only_shops",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797118160626,
+      "tag": "0008_shop_lifecycle",
+      "breakpoints": true
     }
   ]
 }

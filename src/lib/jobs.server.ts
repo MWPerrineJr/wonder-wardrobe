@@ -12,7 +12,12 @@ import {
 import { logEvent } from "@/lib/log";
 
 export type JobName =
-  "send-surveys" | "enrich-feedback" | "build-reports" | "booking-maintenance" | "plan-notices";
+  | "send-surveys"
+  | "enrich-feedback"
+  | "build-reports"
+  | "booking-maintenance"
+  | "plan-notices"
+  | "shop-lifecycle";
 
 type Admin = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 

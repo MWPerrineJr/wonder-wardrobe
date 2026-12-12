@@ -53,6 +53,7 @@ import { Route as ApiPublicJobsBuildReportsRouteImport } from './routes/api/publ
 import { Route as ApiPublicJobsEnrichFeedbackRouteImport } from './routes/api/public/jobs/enrich-feedback'
 import { Route as ApiPublicJobsPlanNoticesRouteImport } from './routes/api/public/jobs/plan-notices'
 import { Route as ApiPublicJobsSendSurveysRouteImport } from './routes/api/public/jobs/send-surveys'
+import { Route as ApiPublicJobsShopLifecycleRouteImport } from './routes/api/public/jobs/shop-lifecycle'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
@@ -296,6 +297,12 @@ const ApiPublicJobsSendSurveysRoute =
     path: '/api/public/jobs/send-surveys',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsShopLifecycleRoute =
+  ApiPublicJobsShopLifecycleRouteImport.update({
+    id: '/api/public/jobs/shop-lifecycle',
+    path: '/api/public/jobs/shop-lifecycle',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPaymentsWebhookRoute =
   ApiPublicPaymentsWebhookRouteImport.update({
     id: '/api/public/payments/webhook',
@@ -369,6 +376,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/enrich-feedback': typeof ApiPublicJobsEnrichFeedbackRoute
   '/api/public/jobs/plan-notices': typeof ApiPublicJobsPlanNoticesRoute
   '/api/public/jobs/send-surveys': typeof ApiPublicJobsSendSurveysRoute
+  '/api/public/jobs/shop-lifecycle': typeof ApiPublicJobsShopLifecycleRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -418,6 +426,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/enrich-feedback': typeof ApiPublicJobsEnrichFeedbackRoute
   '/api/public/jobs/plan-notices': typeof ApiPublicJobsPlanNoticesRoute
   '/api/public/jobs/send-surveys': typeof ApiPublicJobsSendSurveysRoute
+  '/api/public/jobs/shop-lifecycle': typeof ApiPublicJobsShopLifecycleRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -470,6 +479,7 @@ export interface FileRoutesById {
   '/api/public/jobs/enrich-feedback': typeof ApiPublicJobsEnrichFeedbackRoute
   '/api/public/jobs/plan-notices': typeof ApiPublicJobsPlanNoticesRoute
   '/api/public/jobs/send-surveys': typeof ApiPublicJobsSendSurveysRoute
+  '/api/public/jobs/shop-lifecycle': typeof ApiPublicJobsShopLifecycleRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
@@ -522,6 +532,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/enrich-feedback'
     | '/api/public/jobs/plan-notices'
     | '/api/public/jobs/send-surveys'
+    | '/api/public/jobs/shop-lifecycle'
     | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -571,6 +582,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/enrich-feedback'
     | '/api/public/jobs/plan-notices'
     | '/api/public/jobs/send-surveys'
+    | '/api/public/jobs/shop-lifecycle'
     | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -622,6 +634,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/enrich-feedback'
     | '/api/public/jobs/plan-notices'
     | '/api/public/jobs/send-surveys'
+    | '/api/public/jobs/shop-lifecycle'
     | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
@@ -660,6 +673,7 @@ export interface RootRouteChildren {
   ApiPublicJobsEnrichFeedbackRoute: typeof ApiPublicJobsEnrichFeedbackRoute
   ApiPublicJobsPlanNoticesRoute: typeof ApiPublicJobsPlanNoticesRoute
   ApiPublicJobsSendSurveysRoute: typeof ApiPublicJobsSendSurveysRoute
+  ApiPublicJobsShopLifecycleRoute: typeof ApiPublicJobsShopLifecycleRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
@@ -977,6 +991,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsSendSurveysRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/shop-lifecycle': {
+      id: '/api/public/jobs/shop-lifecycle'
+      path: '/api/public/jobs/shop-lifecycle'
+      fullPath: '/api/public/jobs/shop-lifecycle'
+      preLoaderRoute: typeof ApiPublicJobsShopLifecycleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/payments/webhook': {
       id: '/api/public/payments/webhook'
       path: '/api/public/payments/webhook'
@@ -1100,6 +1121,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsEnrichFeedbackRoute: ApiPublicJobsEnrichFeedbackRoute,
   ApiPublicJobsPlanNoticesRoute: ApiPublicJobsPlanNoticesRoute,
   ApiPublicJobsSendSurveysRoute: ApiPublicJobsSendSurveysRoute,
+  ApiPublicJobsShopLifecycleRoute: ApiPublicJobsShopLifecycleRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,

@@ -1042,6 +1042,7 @@ export type Database = {
           cover_image_url: string | null
           created_at: string
           deposit_percent: number
+          deletion_reminder_sent_at: string | null
           description: string | null
           facebook_url: string | null
           free_until: string | null
@@ -1050,6 +1051,8 @@ export type Database = {
           instagram_url: string | null
           late_cancel_fee_percent: number
           logo_url: string | null
+          offline_notice_sent_at: string | null
+          offline_since: string | null
           name: string
           owner_id: string
           plan_notice_sent_at: string | null
@@ -1073,6 +1076,7 @@ export type Database = {
           cover_image_url?: string | null
           created_at?: string
           deposit_percent?: number
+          deletion_reminder_sent_at?: string | null
           description?: string | null
           facebook_url?: string | null
           free_until?: string | null
@@ -1081,6 +1085,8 @@ export type Database = {
           instagram_url?: string | null
           late_cancel_fee_percent?: number
           logo_url?: string | null
+          offline_notice_sent_at?: string | null
+          offline_since?: string | null
           name: string
           owner_id: string
           plan_notice_sent_at?: string | null
@@ -1104,6 +1110,7 @@ export type Database = {
           cover_image_url?: string | null
           created_at?: string
           deposit_percent?: number
+          deletion_reminder_sent_at?: string | null
           description?: string | null
           facebook_url?: string | null
           free_until?: string | null
@@ -1112,6 +1119,8 @@ export type Database = {
           instagram_url?: string | null
           late_cancel_fee_percent?: number
           logo_url?: string | null
+          offline_notice_sent_at?: string | null
+          offline_since?: string | null
           name?: string
           owner_id?: string
           plan_notice_sent_at?: string | null
@@ -1486,6 +1495,18 @@ export type Database = {
         Returns: boolean
       }
       shop_is_live: { Args: { _shop_id: string }; Returns: boolean }
+      shop_lifecycle_candidates: {
+        Args: never
+        Returns: {
+          deletion_reminder_sent_at: string
+          is_live: boolean
+          offline_notice_sent_at: string
+          offline_since: string
+          owner_id: string
+          shop_id: string
+          shop_name: string
+        }[]
+      }
       submit_survey_feedback: {
         Args: { _message: string; _rating: number; _token: string }
         Returns: {

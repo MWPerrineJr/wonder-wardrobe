@@ -39,6 +39,25 @@ In the Stripe Dashboard → Billing → Subscriptions and emails, set "If all
 retries for a payment fail" to **cancel the subscription**. Left as "unpaid" or
 "past due", the shop would go offline only after the 30-day cap.
 
+## When a term ends (shop lifecycle)
+
+The daily `shop-lifecycle` job (drizzle `0008_shop_lifecycle`, 08:15 UTC)
+carries out section 5 of the Cancellation Policy for shops whose plan lapsed:
+
+1. The shop is offline as soon as `shop_is_live()` turns false. The job then
+   records `offline_since` and emails the owner (`shop-offline-notice`) with the
+   deletion date, 30 days later.
+2. 7 days before that date it sends a reminder.
+3. On that date it deletes the shop, its rows and its photos
+   (`deleteShopPermanently`), after re-checking the shop is still offline.
+4. If the owner chooses a plan first, the shop is live again at once and the
+   job clears the offline markers on its next run.
+
+Shops that never started a trial are left alone. A shop is never deleted
+before its owner was emailed. Deletion runs only when `SHOP_DELETION_ENABLED=true`;
+until then the job counts it as `deletion_held` and logs the shop id. Turn it
+on after the flow has been tested in the preview.
+
 ## Lifetime complimentary access (comp codes)
 
 Some shops get paid features free forever — no subscription, no expiry, no
