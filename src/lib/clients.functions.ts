@@ -142,7 +142,8 @@ export const setFeedbackQuarantine = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase
       .from("customer_feedback")
-      .update({ is_quarantined: data.quarantined })
+      // owner_reviewed_at stops the AI check from overriding this decision later.
+      .update({ is_quarantined: data.quarantined, owner_reviewed_at: new Date().toISOString() })
       .eq("id", data.id)
       .select("id")
       .maybeSingle();

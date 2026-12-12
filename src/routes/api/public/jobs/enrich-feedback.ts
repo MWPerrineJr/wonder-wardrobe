@@ -3,6 +3,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { classifyGatewayError, FEEDBACK_MODEL } from "@/lib/ai.server";
 import { analyzeReview } from "@/lib/feedback-analysis.server";
 import {
+  applyAbusePolicy,
+  isModerationEnforced,
+  moderationColumns,
+  nextQuarantineState,
+} from "@/lib/feedback-moderation";
+import {
   consumeJobBudget,
   noteJobItemFailure,
   noteJobSuccess,
@@ -24,6 +30,8 @@ const BATCH = 10;
 /**
  * Every 5 minutes: analyze feedback rows that are pending or retryable.
  * Per-row status, backoff, dead-letter, and a daily invocation cap.
+ * The same AI call scores authenticity and abuse; it only changes
+ * is_quarantined when AI_MODERATION_ENFORCE=true (otherwise shadow mode).
  */
 export const Route = createFileRoute("/api/public/jobs/enrich-feedback")({
   staticData: { sitemap: false },
@@ -41,10 +49,13 @@ export const Route = createFileRoute("/api/public/jobs/enrich-feedback")({
           }
 
           const now = new Date().toISOString();
+          const enforceModeration = isModerationEnforced(process.env["AI_MODERATION_ENFORCE"]);
           const limit = Math.min(lease.paused ? 1 : BATCH, budget);
           const { data: rows, error } = await admin
             .from("customer_feedback")
-            .select("id, rating, message, source, enrichment_attempts")
+            .select(
+              "id, rating, message, source, enrichment_attempts, fraud_score, is_quarantined, owner_reviewed_at",
+            )
             .in("enrichment_status", ["pending", "failed"])
             .or(`enrichment_next_attempt_at.is.null,enrichment_next_attempt_at.lte.${now}`)
             .lt("enrichment_attempts", ENRICH_MAX_ATTEMPTS)
@@ -62,7 +73,7 @@ export const Route = createFileRoute("/api/public/jobs/enrich-feedback")({
             if (!reserved) return Response.json({ enriched, capped: true });
 
             try {
-              const analysis = await analyzeReview(apiKey, {
+              const { review, moderation } = await analyzeReview(apiKey, {
                 rating: row.rating,
                 source: row.source,
                 message: row.message ?? "",
@@ -72,10 +83,13 @@ export const Route = createFileRoute("/api/public/jobs/enrich-feedback")({
               await admin
                 .from("customer_feedback")
                 .update({
-                  ...analysis,
+                  ...review,
+                  ...applyAbusePolicy(review, moderation),
+                  ...moderationColumns(moderation),
+                  moderated_at: new Date().toISOString(),
                   enrichment_model: FEEDBACK_MODEL,
                   enriched_at: new Date().toISOString(),
-                  enrichment_raw: analysis,
+                  enrichment_raw: { ...review, moderation },
                   enrichment_status: "done",
                   enrichment_attempts: attempts,
                   enrichment_error: null,
@@ -84,6 +98,20 @@ export const Route = createFileRoute("/api/public/jobs/enrich-feedback")({
                 })
                 .eq("id", row.id)
                 .in("enrichment_status", ["pending", "failed"]);
+
+              const quarantine = nextQuarantineState(
+                row,
+                moderation.authenticity_risk,
+                enforceModeration,
+              );
+              if (quarantine !== null) {
+                // Re-checked in the filter: an owner may have decided while the AI call ran.
+                await admin
+                  .from("customer_feedback")
+                  .update({ is_quarantined: quarantine })
+                  .eq("id", row.id)
+                  .is("owner_reviewed_at", null);
+              }
 
               enriched += 1;
               await noteJobSuccess(admin, "enrich-feedback");
