@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { AccountNav } from "@/components/account-nav";
+import { LegalLinks } from "@/components/legal-page";
 import { SiteBrand } from "@/components/site-brand";
 
 export const Route = createFileRoute("/owners")({
@@ -171,6 +172,9 @@ function OwnersLandingPage() {
       <footer className="w-full border-t border-border-subtle py-8">
         <div className="max-w-container-max mx-auto w-full px-margin-mobile md:px-margin-desktop flex flex-col md:flex-row justify-between items-center gap-4 text-on-surface-variant text-body-md">
           <SiteBrand />
+          <nav className="flex flex-wrap justify-center gap-6">
+            <LegalLinks className="hover:text-primary transition-colors" />
+          </nav>
           <span>© {footerYear} The Standing Chair</span>
         </div>
       </footer>

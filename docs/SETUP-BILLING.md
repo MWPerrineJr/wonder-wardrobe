@@ -5,7 +5,7 @@
 |                                                      | Free | Solo (1 provider)    | Team (2 providers)   | Enterprise (3+)      |
 | ---------------------------------------------------- | ---- | -------------------- | -------------------- | -------------------- |
 | Price                                                | $0   | $120/mo or $1,000/yr | $200/mo or $2,000/yr | $250/mo or $2,500/yr |
-| Free trial                                           | —    | 1 month              | 1 month              | 1 month              |
+| Free trial                                           | —    | 90 days from signup  | 90 days from signup  | 90 days from signup  |
 | Public shop page + shareable booking link            | ✅   | ✅                   | ✅                   | ✅                   |
 | Service listings, hours, provider calendar, bookings | ✅   | ✅                   | ✅                   | ✅                   |
 | Post-visit email surveys                             | —    | ✅                   | ✅                   | ✅                   |
@@ -59,7 +59,7 @@ Revoke access by deleting the shop's `comp_grants` row.
   connector gateway, plus webhook signature verification. No provider secret
   keys live in this project.
 - `src/lib/billing.functions.ts` — `getBillingStatus`, `createCheckoutSession`
-  (embedded checkout, 30-day trial, end-to-end tax/compliance handling enabled),
+  (embedded checkout, 90-day trial anchored to the shop signup date, end-to-end tax/compliance handling enabled),
   `createPortalSession`. All owner-verified through RLS before any provider call.
   Stripe `return_url`, `success_url`, and Connect `refresh_url` values are built
   on the server from `APP_URL` (plus optional `APP_URL_ALLOWLIST` for preview
@@ -98,7 +98,7 @@ Owners can confirm the mode at `/owner/diagnostics`.
 ## Testing in the preview
 
 1. Owner opens Feedback Intelligence → plan comparison renders (no data leaves the server).
-2. Choose Monthly or Annual → Start 30-day free trial → pay with test card
+2. Choose Monthly or Annual → Start free trial → pay with test card
    `4242 4242 4242 4242`.
 3. The webhook writes a `trialing` row and the dashboard unlocks.
 4. Manage billing opens the customer portal (update card, switch plan, cancel).
@@ -110,3 +110,16 @@ Owners can confirm the mode at `/owner/diagnostics`.
 Complete the go-live steps in the Payments tab, then set `PAYMENTS_ENV=live`
 and `VITE_PAYMENTS_ENV=live` with the live connection id and live webhook
 secret. Do not rely on `STRIPE_LIVE_API_KEY` existing as the switch.
+
+## Policies and renewal notices
+
+The Terms (`/terms`), Privacy Policy (`/privacy`) and Cancellation Policy
+(`/cancellation`) share their facts through `src/lib/legal.ts`: company name,
+governing state, contact email, mailing address, and the 30-day deletion wait.
+Change a value there and update `POLICIES_LAST_UPDATED`. Checkout shows
+`renewalDisclosure()` above the payment form, as auto-renewal laws require.
+
+The Cancellation Policy promises an email before a trial ends and when a renewal
+payment fails. Turn both on in the Stripe Dashboard under Billing → Subscriptions
+and emails (trial ending reminders, upcoming renewal reminders for annual plans,
+failed payment emails).

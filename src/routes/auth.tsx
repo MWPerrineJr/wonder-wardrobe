@@ -384,6 +384,19 @@ function AuthPage() {
                   {mode === "sign_in" ? "Create an account" : "Sign in"}
                 </button>
               </p>
+
+              {/* Shown in both modes because Google and Apple sign-in can also create an account. */}
+              <p className="text-center text-label-sm text-on-surface-variant">
+                By continuing, you agree to our{" "}
+                <Link to="/terms" className="text-primary underline">
+                  Terms of Service
+                </Link>{" "}
+                and{" "}
+                <Link to="/privacy" className="text-primary underline">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
             </div>
           )}
         </div>

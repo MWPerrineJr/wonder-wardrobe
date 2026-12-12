@@ -3,6 +3,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { AccountNav } from "@/components/account-nav";
+import { LegalLinks } from "@/components/legal-page";
 import { SiteBrand } from "@/components/site-brand";
 import { WelcomeGate } from "@/components/welcome-gate";
 import { listPublicShops } from "@/lib/shops.functions";
@@ -413,18 +414,7 @@ function MarketplacePage() {
             The Standing Chair
           </div>
           <nav className="flex flex-wrap justify-center gap-6">
-            <a
-              className="text-text-muted hover:text-primary transition-colors font-label-sm text-label-sm"
-              href="#"
-            >
-              Privacy Policy
-            </a>
-            <a
-              className="text-text-muted hover:text-primary transition-colors font-label-sm text-label-sm"
-              href="#"
-            >
-              Terms of Service
-            </a>
+            <LegalLinks className="text-text-muted hover:text-primary transition-colors font-label-sm text-label-sm" />
             <Link
               to="/demo"
               className="text-text-muted hover:text-primary transition-colors font-label-sm text-label-sm"

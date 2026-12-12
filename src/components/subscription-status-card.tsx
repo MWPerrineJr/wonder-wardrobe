@@ -51,8 +51,8 @@ export function SubscriptionStatusCard({
     onSuccess: (result) => {
       toast.success(
         result.cancelAtPeriodEnd
-          ? "Subscription canceled. Your access stays until the end of the paid period."
-          : "Subscription resumed. Billing continues as normal.",
+          ? "Auto-renew is off. You won't be charged again; access stays until the end of the paid term."
+          : "Auto-renew is back on. Your plan will renew as normal.",
       );
       void queryClient.invalidateQueries({ queryKey: ["owner", "billing", shopId] });
     },
@@ -66,6 +66,8 @@ export function SubscriptionStatusCard({
   const tier = PLAN_TIERS.find((t) => t.id === tierId);
   const yearly = status.priceId?.endsWith("_yearly");
   const endsOn = formatDate(status.currentPeriodEnd);
+  const priceLabel = tier ? (yearly ? tier.yearlyLabel : tier.monthlyLabel) : null;
+  const autoRenewOn = !status.cancelAtPeriodEnd;
 
   return (
     <div className="bg-surface border border-border-subtle rounded-xl p-6 shadow-sm flex flex-col gap-4">
@@ -80,11 +82,12 @@ export function SubscriptionStatusCard({
           </p>
           <p className="text-label-sm text-on-surface-variant">
             {STATUS_COPY[status.status] ?? status.status}
-            {status.cancelAtPeriodEnd && endsOn
-              ? ` · Cancels on ${endsOn}`
-              : endsOn
-                ? ` · Renews on ${endsOn}`
-                : ""}
+            {renewalLine({
+              autoRenewOn,
+              endsOn,
+              priceLabel,
+              trialing: status.status === "trialing",
+            })}
           </p>
         </div>
         <span
@@ -94,7 +97,7 @@ export function SubscriptionStatusCard({
               : "bg-primary/10 text-primary"
           }`}
         >
-          {status.cancelAtPeriodEnd ? "Ending" : "Included: surveys, AI feedback, analytics"}
+          {autoRenewOn ? "Auto-renew on" : "Auto-renew off"}
         </span>
       </div>
 
@@ -117,13 +120,13 @@ export function SubscriptionStatusCard({
             disabled={mutate.isPending}
             onClick={() => mutate.mutate(true)}
           >
-            {mutate.isPending ? "Working…" : "Resume subscription"}
+            {mutate.isPending ? "Working…" : "Turn auto-renew back on"}
           </Button>
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-4">
           <Button variant="outline" onClick={() => setConfirming(true)} disabled={mutate.isPending}>
-            Cancel subscription
+            Turn off auto-renew
           </Button>
           <ManageBillingButton shopId={shopId} label="Manage billing, card and invoices" />
         </div>
@@ -132,29 +135,44 @@ export function SubscriptionStatusCard({
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel your Analytics subscription?</AlertDialogTitle>
+            <AlertDialogTitle>Turn off auto-renew?</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="flex flex-col gap-2 text-left">
                 <span>
-                  You won't be charged again. Surveys, Feedback Intelligence and business analytics
-                  stay available {endsOn ? `until ${endsOn}` : "until the end of the paid period"} —
-                  nothing is cut off mid-cycle.
+                  You won't be charged again, and payments already made aren't refunded. Surveys,
+                  Feedback Intelligence and business analytics stay available{" "}
+                  {endsOn ? `until ${endsOn}` : "until the end of the paid period"} — nothing is cut
+                  off mid-term.
                 </span>
                 <span>
                   Your public shop page, booking link, services, hours and existing bookings keep
-                  working for free. You can resubscribe or resume any time.
+                  working for free. You can turn auto-renew back on any time before then.
                 </span>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep my plan</AlertDialogCancel>
+            <AlertDialogCancel>Keep auto-renew on</AlertDialogCancel>
             <AlertDialogAction onClick={() => mutate.mutate(false)}>
-              Cancel subscription
+              Turn off auto-renew
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>
   );
+}
+
+/** "Auto-renew on" detail: when the next charge happens, or when access ends. */
+function renewalLine(input: {
+  autoRenewOn: boolean;
+  endsOn: string | null;
+  priceLabel: string | null;
+  trialing: boolean;
+}): string {
+  const { autoRenewOn, endsOn, priceLabel, trialing } = input;
+  if (!endsOn) return "";
+  if (!autoRenewOn) return ` · Ends on ${endsOn}, no further charges`;
+  const price = priceLabel ? ` at ${priceLabel}` : "";
+  return trialing ? ` · Trial ends ${endsOn}, then renews${price}` : ` · Renews ${endsOn}${price}`;
 }
