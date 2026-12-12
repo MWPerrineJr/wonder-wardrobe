@@ -89,8 +89,8 @@ function SubscribePage() {
               Choose your plan
             </h1>
             <p className="text-on-surface-variant text-body-md mt-1">
-              {selected.name} is live and taking bookings for free. Add surveys and AI analytics
-              whenever you're ready — or redeem a comp code if you have one.
+              Your plan keeps {selected.name} live and taking bookings, with surveys and AI
+              analytics included. Have a comp code? Redeem it below.
             </p>
           </div>
           {shops.length > 1 && (

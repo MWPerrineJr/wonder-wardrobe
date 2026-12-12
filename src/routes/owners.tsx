@@ -54,7 +54,8 @@ const VALUE_PROPS = [
   {
     icon: "verified",
     title: "90-day free trial",
-    description: "No upfront cost. Start taking bookings and see the value before you pay.",
+    description:
+      "Every feature free for 90 days. A card is needed to start; turn off auto-renew before it ends and you pay nothing.",
   },
 ];
 
@@ -110,7 +111,8 @@ function OwnersLandingPage() {
             </h1>
             <p className="font-body-lg text-body-lg text-on-surface-variant max-w-2xl">
               Join The Standing Chair and get discovered by clients looking for their next salon,
-              spa, or studio appointment. Setup takes minutes, bookings start immediately.
+              spa, or studio appointment. Setup takes minutes, and bookings start with your free
+              trial.
             </p>
             <div className="flex flex-col sm:flex-row items-center gap-4">
               <Link

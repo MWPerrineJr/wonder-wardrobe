@@ -63,14 +63,14 @@ export function DemoTour({
         <p className="text-body-md text-on-surface-variant max-w-2xl">
           The Standing Chair gives barbers, nail techs, estheticians, makeup artists and massage
           therapists a bookable page, prepayments, automated client surveys and AI-backed analytics.
-          Listing and bookings are free — analytics is the paid add-on.
+          Every plan includes everything, free for 90 days.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
             to="/onboarding/owner"
             className="bg-primary text-on-primary font-label-md text-label-md px-6 py-3 rounded-lg font-bold hover:bg-primary/90"
           >
-            Start free
+            Start your free trial
           </Link>
           {sampleSlug ? (
             <Link
@@ -113,14 +113,7 @@ export function DemoTour({
 
       <section className="flex flex-col gap-4">
         <h2 className="font-headline-md text-headline-md text-on-surface">Simple pricing</h2>
-        <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-gutter">
-          <div className="bg-surface border border-border-subtle rounded-xl p-6">
-            <p className="text-label-md text-on-surface-variant uppercase tracking-wide">Free</p>
-            <p className="font-headline-md text-headline-md text-on-surface">$0 / month</p>
-            <p className="text-label-sm text-on-surface-variant">
-              Shop page, booking link, services, hours and appointments.
-            </p>
-          </div>
+        <div className="grid md:grid-cols-3 gap-gutter">
           {PLAN_TIERS.map((tier) => (
             <div key={tier.id} className="bg-surface border border-border-subtle rounded-xl p-6">
               <p className="text-label-md text-primary uppercase tracking-wide">{tier.name}</p>

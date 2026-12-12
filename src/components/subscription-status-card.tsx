@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { cancelSubscription, type BillingStatus } from "@/lib/billing.functions";
+import { SHOP_DELETION_GRACE_DAYS } from "@/lib/legal";
 import { PLAN_TIERS, getStripeEnvironment, tierForPriceId } from "@/lib/stripe";
 
 const formatDate = (iso: string | null) =>
@@ -77,7 +78,7 @@ export function SubscriptionStatusCard({
             Your subscription
           </p>
           <p className="font-headline-md text-headline-md text-on-surface">
-            Analytics {tier?.name ?? "plan"}
+            {tier ? `${tier.name} plan` : "Your plan"}
             {tier ? ` — ${yearly ? tier.yearlyLabel : tier.monthlyLabel}` : ""}
           </p>
           <p className="text-label-sm text-on-surface-variant">
@@ -111,9 +112,10 @@ export function SubscriptionStatusCard({
       {status.cancelAtPeriodEnd ? (
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <p className="text-body-md text-on-surface-variant flex-1">
-            Surveys, Feedback Intelligence and analytics stay available
-            {endsOn ? ` until ${endsOn}` : " until the end of this period"}. Your shop page,
-            services, hours and bookings are never affected.
+            Your shop page, bookings, surveys and analytics stay available
+            {endsOn ? ` until ${endsOn}` : " until the end of this term"}. Then your shop goes
+            offline, and it is deleted {SHOP_DELETION_GRACE_DAYS} days later unless you choose a
+            plan again.
           </p>
           <Button
             className="font-bold"
@@ -139,14 +141,15 @@ export function SubscriptionStatusCard({
             <AlertDialogDescription asChild>
               <div className="flex flex-col gap-2 text-left">
                 <span>
-                  You won't be charged again, and payments already made aren't refunded. Surveys,
-                  Feedback Intelligence and business analytics stay available{" "}
-                  {endsOn ? `until ${endsOn}` : "until the end of the paid period"} — nothing is cut
+                  You won't be charged again, and payments already made aren't refunded. Your shop
+                  and every feature stay available{" "}
+                  {endsOn ? `until ${endsOn}` : "until the end of the paid term"} — nothing is cut
                   off mid-term.
                 </span>
                 <span>
-                  Your public shop page, booking link, services, hours and existing bookings keep
-                  working for free. You can turn auto-renew back on any time before then.
+                  When the term ends, your shop page and booking link go offline right away, and the
+                  shop and its data are deleted {SHOP_DELETION_GRACE_DAYS} days later. You can turn
+                  auto-renew back on any time before then.
                 </span>
               </div>
             </AlertDialogDescription>

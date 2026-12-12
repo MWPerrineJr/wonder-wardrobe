@@ -28,14 +28,10 @@ const Icon = ({ name, className = "" }: { name: string; className?: string }) =>
   <span className={`material-symbols-outlined ${className}`}>{name}</span>
 );
 
-const FREE_FEATURES = [
+// Every plan includes everything; plans differ only by provider count.
+const PLAN_FEATURES = [
   "Public shop page and shareable booking link",
-  "Unlimited service listings with pricing",
-  "Weekly hours and provider calendar",
-  "Online bookings and appointment management",
-];
-
-const PAID_FEATURES = [
+  "Online bookings, services, hours and provider calendar",
   "Automated post-visit email surveys",
   "AI sentiment, emotion and urgency analysis",
   "Summaries, key phrases and recommended replies",
@@ -71,7 +67,7 @@ export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
           <p className="text-label-md text-on-surface uppercase tracking-wide mb-3">
             What's included
           </p>
-          <FeatureList items={PAID_FEATURES} />
+          <FeatureList items={PLAN_FEATURES} />
         </div>
       </section>
     );
@@ -82,12 +78,12 @@ export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
       <div className="bg-surface border border-border-subtle rounded-xl p-8 shadow-sm flex flex-col items-center text-center gap-3">
         <Icon name="query_stats" className="text-[40px] text-primary" />
         <h2 className="font-headline-md text-headline-md text-on-surface">
-          Analytics is a paid add-on
+          Choose a plan to keep your shop live
         </h2>
         <p className="text-on-surface-variant text-body-md max-w-xl">
-          Listing your services and taking bookings is free, forever. Survey automation, AI feedback
-          analysis and business analytics are part of the Analytics plan — free for 90 days from the
-          day you created your shop
+          Every plan includes your shop page and booking tool, post-visit surveys, AI feedback
+          analysis and business analytics. Your plan is free for 90 days from the day you created
+          your shop
           {trialDaysLeft > 0
             ? `, so you have ${trialDaysLeft} free ${trialDaysLeft === 1 ? "day" : "days"} left.`
             : ". Your 90 free days have passed, so billing starts as soon as you subscribe."}{" "}
@@ -105,17 +101,7 @@ export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
         </CycleButton>
       </div>
 
-      <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-gutter">
-        <div className="bg-surface border border-border-subtle rounded-xl p-6 flex flex-col gap-4">
-          <div>
-            <p className="text-label-md text-on-surface-variant uppercase tracking-wide">Free</p>
-            <p className="font-headline-md text-headline-md text-on-surface">$0 / month</p>
-            <p className="text-label-sm text-on-surface-variant">Any number of providers</p>
-          </div>
-          <FeatureList items={FREE_FEATURES} />
-          <p className="text-label-sm text-on-surface-variant mt-auto">Your current plan.</p>
-        </div>
-
+      <div className="grid md:grid-cols-3 gap-gutter">
         {PLAN_TIERS.map((tier) => {
           const isRecommended = tier.id === recommended;
           const isSelected = tier.id === selectedTier.id;
@@ -141,11 +127,13 @@ export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
                 </p>
                 <p className="text-label-sm text-on-surface-variant">{tier.providers}</p>
                 <p className="text-label-sm text-on-surface-variant">
-                  {cycle === "monthly" ? "Billed monthly, cancel anytime." : tier.yearlySavings}
+                  {cycle === "monthly"
+                    ? "Billed monthly. Turn off auto-renew anytime."
+                    : tier.yearlySavings}
                 </p>
               </div>
 
-              <FeatureList items={PAID_FEATURES} />
+              <FeatureList items={PLAN_FEATURES} />
 
               <Button
                 className="font-bold mt-auto"
@@ -229,7 +217,7 @@ function LifetimeAccessPanel({ status, shopId }: { status: BillingStatus; shopId
           {since ? ` (active since ${new Date(since).toLocaleDateString()}).` : "."}
         </p>
         <div className="text-left">
-          <FeatureList items={PAID_FEATURES} />
+          <FeatureList items={PLAN_FEATURES} />
         </div>
       </div>
       {status.status && (

@@ -17,6 +17,7 @@ import { CalendarPanel } from "@/components/calendar-panel";
 import { ClientsPanel } from "@/components/clients-panel";
 
 import { ShopLinksPanel, type ShopLinkValues } from "@/components/shop-links-panel";
+import { ShopPlanGate } from "@/components/shop-plan-gate";
 import { SetupTour, useSetupTour, type TourStep } from "@/components/setup-tour";
 import { parseCustomLinks } from "@/lib/social-links";
 import { getMyShops, getShopDetail } from "@/lib/shops.functions";
@@ -228,153 +229,159 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
           </button>
         </div>
 
-        <Tabs value={tab} onValueChange={setTab} className="w-full">
-          <TabsList className="bg-surface border border-border-subtle">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="clients">Clients</TabsTrigger>
-            <TabsTrigger value="details">Shop details</TabsTrigger>
-            <TabsTrigger value="services">Services</TabsTrigger>
-            <TabsTrigger value="hours">Hours</TabsTrigger>
-            <TabsTrigger value="payments">Payments</TabsTrigger>
-            <TabsTrigger value="links">Links</TabsTrigger>
-            <TabsTrigger value="calendar">Calendar</TabsTrigger>
-          </TabsList>
+        <ShopPlanGate shopId={selected.id}>
+          <Tabs value={tab} onValueChange={setTab} className="w-full">
+            <TabsList className="bg-surface border border-border-subtle">
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="clients">Clients</TabsTrigger>
+              <TabsTrigger value="details">Shop details</TabsTrigger>
+              <TabsTrigger value="services">Services</TabsTrigger>
+              <TabsTrigger value="hours">Hours</TabsTrigger>
+              <TabsTrigger value="payments">Payments</TabsTrigger>
+              <TabsTrigger value="links">Links</TabsTrigger>
+              <TabsTrigger value="calendar">Calendar</TabsTrigger>
+            </TabsList>
 
-          <TabsContent value="overview" className="mt-6 flex flex-col gap-6">
-            <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter">
-              <StatCard
-                icon="event_available"
-                label="Bookings today"
-                value={selected.today_bookings}
-              />
-              <StatCard
-                icon="content_cut"
-                label="Active services"
-                value={selected.services_count}
-              />
-              <StatCard icon="groups" label="Team providers" value={selected.providers_count} />
-            </section>
-            <div data-tour="public-link">
-              <PublicLinkCard slug={selected.slug} shopName={selected.name} />
-              <PublicLinkCard
-                slug={selected.slug}
-                shopName={selected.name}
-                path={`/shop/${selected.slug}/walk-in`}
-                icon="how_to_reg"
-                title="Walk-in sign-in page"
-                description="Open this on a tablet at your front desk. Walk-in clients pick a provider and see only open times from your calendar."
-                scanLabel="Scan to sign in"
-              />
-            </div>
-            <div
-              data-tour="growth"
-              className="bg-surface border border-border-subtle rounded-xl p-6 flex flex-wrap items-center gap-3 shadow-sm"
-            >
-              <span className="text-on-surface-variant text-body-md flex-grow">
-                Analytics and AI feedback reports live on the paid plan.
-              </span>
-              <Link
-                to="/owner/analytics"
-                className="bg-surface border border-border-subtle text-on-surface rounded-lg px-4 py-2 hover:border-primary transition-colors font-label-md"
+            <TabsContent value="overview" className="mt-6 flex flex-col gap-6">
+              <section className="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+                <StatCard
+                  icon="event_available"
+                  label="Bookings today"
+                  value={selected.today_bookings}
+                />
+                <StatCard
+                  icon="content_cut"
+                  label="Active services"
+                  value={selected.services_count}
+                />
+                <StatCard icon="groups" label="Team providers" value={selected.providers_count} />
+              </section>
+              <div data-tour="public-link">
+                <PublicLinkCard slug={selected.slug} shopName={selected.name} />
+                <PublicLinkCard
+                  slug={selected.slug}
+                  shopName={selected.name}
+                  path={`/shop/${selected.slug}/walk-in`}
+                  icon="how_to_reg"
+                  title="Walk-in sign-in page"
+                  description="Open this on a tablet at your front desk. Walk-in clients pick a provider and see only open times from your calendar."
+                  scanLabel="Scan to sign in"
+                />
+              </div>
+              <div
+                data-tour="growth"
+                className="bg-surface border border-border-subtle rounded-xl p-6 flex flex-wrap items-center gap-3 shadow-sm"
               >
-                Analytics
-              </Link>
-              <Link
-                to="/owner/feedback"
-                className="bg-surface border border-border-subtle text-on-surface rounded-lg px-4 py-2 hover:border-primary transition-colors font-label-md"
-              >
-                Feedback
-              </Link>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                to="/shop/$slug"
-                params={{ slug: selected.slug }}
-                className="bg-surface border border-border-subtle text-on-surface rounded-lg px-4 py-2 hover:border-primary transition-colors font-label-md"
-              >
-                <Icon name="visibility" className="text-[16px] mr-1 align-middle" />
-                View public page
-              </Link>
-              <Link
-                to="/onboarding/owner"
-                className="bg-surface border border-border-subtle text-on-surface rounded-lg px-4 py-2 hover:border-primary transition-colors font-label-md"
-              >
-                + Create another shop
-              </Link>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <button className="border border-error/50 text-error rounded-lg px-4 py-2 hover:bg-error/10 transition-colors font-label-md">
-                    <Icon name="delete" className="text-[16px] mr-1 align-middle" />
-                    Delete shop
-                  </button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Delete “{selected.name}”?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This will permanently remove the shop, its services, providers, bookings,
-                      feedback, and all related settings. This action cannot be undone.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={() => deleteShopMutation.mutate(selected.id)}
-                      className="bg-error text-on-error hover:bg-error/90"
-                    >
+                <span className="text-on-surface-variant text-body-md flex-grow">
+                  Analytics and AI feedback reports live on the paid plan.
+                </span>
+                <Link
+                  to="/owner/analytics"
+                  className="bg-surface border border-border-subtle text-on-surface rounded-lg px-4 py-2 hover:border-primary transition-colors font-label-md"
+                >
+                  Analytics
+                </Link>
+                <Link
+                  to="/owner/feedback"
+                  className="bg-surface border border-border-subtle text-on-surface rounded-lg px-4 py-2 hover:border-primary transition-colors font-label-md"
+                >
+                  Feedback
+                </Link>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  to="/shop/$slug"
+                  params={{ slug: selected.slug }}
+                  className="bg-surface border border-border-subtle text-on-surface rounded-lg px-4 py-2 hover:border-primary transition-colors font-label-md"
+                >
+                  <Icon name="visibility" className="text-[16px] mr-1 align-middle" />
+                  View public page
+                </Link>
+                <Link
+                  to="/onboarding/owner"
+                  className="bg-surface border border-border-subtle text-on-surface rounded-lg px-4 py-2 hover:border-primary transition-colors font-label-md"
+                >
+                  + Create another shop
+                </Link>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <button className="border border-error/50 text-error rounded-lg px-4 py-2 hover:bg-error/10 transition-colors font-label-md">
+                      <Icon name="delete" className="text-[16px] mr-1 align-middle" />
                       Delete shop
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </div>
-          </TabsContent>
+                    </button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete “{selected.name}”?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This will permanently remove the shop, its services, providers, bookings,
+                        feedback, and all related settings. This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => deleteShopMutation.mutate(selected.id)}
+                        className="bg-error text-on-error hover:bg-error/90"
+                      >
+                        Delete shop
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            </TabsContent>
 
-          <TabsContent value="details" className="mt-6">
-            <div data-tour="details">
-              <DetailsPanel shop={selected} />
-            </div>
-          </TabsContent>
+            <TabsContent value="details" className="mt-6">
+              <div data-tour="details">
+                <DetailsPanel shop={selected} />
+              </div>
+            </TabsContent>
 
-          <TabsContent value="services" className="mt-6">
-            <div data-tour="services">
-              <ServicesPanel shopId={selected.id} />
-            </div>
-          </TabsContent>
+            <TabsContent value="services" className="mt-6">
+              <div data-tour="services">
+                <ServicesPanel shopId={selected.id} />
+              </div>
+            </TabsContent>
 
-          <TabsContent value="hours" className="mt-6">
-            <div data-tour="hours">
-              <HoursPanel shopId={selected.id} />
-            </div>
-          </TabsContent>
+            <TabsContent value="hours" className="mt-6">
+              <div data-tour="hours">
+                <HoursPanel shopId={selected.id} />
+              </div>
+            </TabsContent>
 
-          <TabsContent value="payments" className="mt-6">
-            <div data-tour="payments">
-              <PaymentsPanel
+            <TabsContent value="payments" className="mt-6">
+              <div data-tour="payments">
+                <PaymentsPanel
+                  shopId={selected.id}
+                  prepayMode={(selected.prepay_mode ?? "off") as "off" | "deposit" | "full"}
+                  depositPercent={selected.deposit_percent ?? 50}
+                  cancelFreeHours={selected.cancel_free_hours ?? 24}
+                  lateCancelFeePercent={selected.late_cancel_fee_percent ?? 50}
+                  rescheduleAllowed={selected.reschedule_allowed ?? true}
+                  rescheduleMinHours={selected.reschedule_min_hours ?? 24}
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="links" className="mt-6">
+              <div data-tour="links">
+                <ShopLinksPanel shopId={selected.id} shopName={selected.name} shop={selected} />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="calendar" className="mt-6">
+              <CalendarPanel />
+            </TabsContent>
+            <TabsContent value="clients" className="mt-6">
+              <ClientsPanel
                 shopId={selected.id}
-                prepayMode={(selected.prepay_mode ?? "off") as "off" | "deposit" | "full"}
-                depositPercent={selected.deposit_percent ?? 50}
-                cancelFreeHours={selected.cancel_free_hours ?? 24}
-                lateCancelFeePercent={selected.late_cancel_fee_percent ?? 50}
-                rescheduleAllowed={selected.reschedule_allowed ?? true}
-                rescheduleMinHours={selected.reschedule_min_hours ?? 24}
+                shopName={selected.name}
+                shopSlug={selected.slug}
               />
-            </div>
-          </TabsContent>
-
-          <TabsContent value="links" className="mt-6">
-            <div data-tour="links">
-              <ShopLinksPanel shopId={selected.id} shopName={selected.name} shop={selected} />
-            </div>
-          </TabsContent>
-
-          <TabsContent value="calendar" className="mt-6">
-            <CalendarPanel />
-          </TabsContent>
-          <TabsContent value="clients" className="mt-6">
-            <ClientsPanel shopId={selected.id} shopName={selected.name} shopSlug={selected.slug} />
-          </TabsContent>
-        </Tabs>
+            </TabsContent>
+          </Tabs>
+        </ShopPlanGate>
       </main>
 
       {tour.active && (

@@ -1,20 +1,37 @@
-# Billing: free tier vs Analytics subscription
+# Billing: paid-only shops
 
 ## Plans
 
-|                                                      | Free | Solo (1 provider)    | Team (2 providers)   | Enterprise (3+)      |
-| ---------------------------------------------------- | ---- | -------------------- | -------------------- | -------------------- |
-| Price                                                | $0   | $120/mo or $1,000/yr | $200/mo or $2,000/yr | $250/mo or $2,500/yr |
-| Free trial                                           | —    | 90 days from signup  | 90 days from signup  | 90 days from signup  |
-| Public shop page + shareable booking link            | ✅   | ✅                   | ✅                   | ✅                   |
-| Service listings, hours, provider calendar, bookings | ✅   | ✅                   | ✅                   | ✅                   |
-| Post-visit email surveys                             | —    | ✅                   | ✅                   | ✅                   |
-| AI sentiment / emotion / urgency analysis            | —    | ✅                   | ✅                   | ✅                   |
-| Summaries, key phrases, recommended replies          | —    | ✅                   | ✅                   | ✅                   |
-| Feedback KPIs and business analytics                 | —    | ✅                   | ✅                   | ✅                   |
+There is no free plan. Every plan includes everything; plans differ only by
+provider count.
 
-One subscription per shop. Gate any future analytics feature with the same
-`shop_has_active_analytics()` check.
+|            | Solo (1 provider)    | Team (2 providers)   | Enterprise (3+)      |
+| ---------- | -------------------- | -------------------- | -------------------- |
+| Price      | $120/mo or $1,000/yr | $200/mo or $2,000/yr | $250/mo or $2,500/yr |
+| Free trial | 90 days from signup  | 90 days from signup  | 90 days from signup  |
+
+Included: public shop page and booking link, services, hours, provider calendar,
+bookings, post-visit surveys, AI feedback analysis and business analytics.
+
+One subscription per shop. Two database checks gate access:
+
+- `shop_is_live(shop_id)` (drizzle `0007_paid_only_shops`): whether the public
+  page, listings, sitemap and booking tool are on. Live means a comp grant, a
+  `trialing` or `active` subscription, a `canceled` one still inside its paid
+  term, a `past_due` one up to 30 days past its term end, or `shops.free_until`
+  in the future. The `bookings_require_live_shop` trigger rejects new bookings
+  for any other shop, whatever inserts them. It counts sandbox and live
+  subscriptions alike because the database cannot see the deployment's mode.
+- `shop_has_active_analytics(shop_id, env)`: the same subscription rule for this
+  deployment's payments mode. Surveys, Feedback Intelligence and analytics use it.
+
+`shops.free_until` is set once, 30 days after migration 0007 runs, for every
+shop that existed then. Owners cannot change it (`shops_protect_plan_columns`).
+Subscribing inside that window starts billing when it ends (`checkoutTrialEnd`).
+
+In the Stripe Dashboard → Billing → Subscriptions and emails, set "If all
+retries for a payment fail" to **cancel the subscription**. Left as "unpaid" or
+"past due", the shop would go offline only after the 30-day cap.
 
 ## Lifetime complimentary access (comp codes)
 
@@ -102,8 +119,9 @@ Owners can confirm the mode at `/owner/diagnostics`.
    `4242 4242 4242 4242`.
 3. The webhook writes a `trialing` row and the dashboard unlocks.
 4. Manage billing opens the customer portal (update card, switch plan, cancel).
-5. Cancel → access continues until the period end, then the page locks and
-   surveys stop for that shop.
+5. Turn off auto-renew → everything stays on until the period end. Then the
+   shop page, listings and booking tool go offline, surveys stop, and the owner
+   dashboard shows only the plan picker.
 
 ## Going live
 

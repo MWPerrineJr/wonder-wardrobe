@@ -8,14 +8,15 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requirePaymentsEnv } from "@/lib/payments-env";
 import { TRIAL_DAYS } from "@/lib/trial";
+import { isShopLive } from "@/lib/shop-live";
 import { checkoutTrialEnd, signupTrialEndsAt } from "@/lib/trial-events";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import type Stripe from "stripe";
 
-// Per-shop analytics subscription ($120/month or $1,000/year, 90-day trial).
-// Free tier: shop listing, public page, services, hours, calendar, bookings.
-// Paid tier gates ALL analytics — Feedback Intelligence and surveys today,
-// the business-analysis tool next.
+// Per-shop subscription ($120/month or $1,000/year, 90-day trial). There is no
+// free tier: the shop page and booking tool need a trial, paid term or comp
+// grant (shop_is_live), and surveys and analytics need the same in this
+// deployment's payments mode (shop_has_active_analytics).
 
 const envSchema = z.enum(["sandbox", "live"]);
 
@@ -66,6 +67,10 @@ export type BillingStatus = {
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
   providerCount: number;
+  /** Whether the shop page and booking tool are on (any payments mode). */
+  shopLive: boolean;
+  /** Free notice window for shops that predate paid-only; null for newer shops. */
+  freeUntil: string | null;
   /** End of the 90-day promotion, counted from the day the shop was created. */
   signupTrialEndsAt: string | null;
   /** Whole days left in that window; 0 once it has elapsed. */
@@ -86,6 +91,7 @@ export const getBillingStatus = createServerFn({ method: "GET" })
       { data: grant, error: grantErr },
       signedUpAt,
       freeUntil,
+      shopLive,
     ] = await Promise.all([
       supabase.rpc("shop_has_active_analytics", {
         _shop_id: data.shopId,
@@ -107,6 +113,7 @@ export const getBillingStatus = createServerFn({ method: "GET" })
       supabase.from("comp_grants").select("redeemed_at").eq("shop_id", data.shopId).maybeSingle(),
       shopSignupDate(supabase, data.shopId),
       shopFreeUntil(supabase, data.shopId),
+      isShopLive(supabase, data.shopId),
     ]);
     if (fnErr) throw dbError(fnErr, "billing");
     if (subErr) throw dbError(subErr, "billing");
@@ -122,6 +129,8 @@ export const getBillingStatus = createServerFn({ method: "GET" })
       currentPeriodEnd: sub?.current_period_end ?? null,
       cancelAtPeriodEnd: sub?.cancel_at_period_end ?? false,
       providerCount: providerCount ?? 0,
+      shopLive,
+      freeUntil,
       signupTrialEndsAt: signedUpAt ? signupTrialEndsAt(signedUpAt) : null,
       signupTrialDaysLeft: (() => {
         const anchor = checkoutTrialEnd(signedUpAt, freeUntil);
