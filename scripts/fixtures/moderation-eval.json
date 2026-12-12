@@ -38,7 +38,7 @@
   {
     "rating": 5,
     "message": "Great service! Highly recommend! Best place ever! Five stars! Amazing staff!",
-    "fake": true,
+    "fake": false,
     "abuse": []
   },
   {

@@ -47,6 +47,15 @@ const MAX_RISK = 100;
 const REASON_MAX_LENGTH = 200;
 const MIN_PHONE_DIGITS = 7;
 
+// These flags mean the text is not a review of this shop, so the risk must be
+// high enough to hold it back. Eval: the model flagged an oil-change review as
+// wrong_business yet scored it 20. generic_template stays out: real customers write it.
+const NOT_A_REVIEW_FLAGS: ReadonlySet<string> = new Set([
+  "spam_promo",
+  "wrong_business",
+  "gibberish",
+]);
+
 // The owner must see these quickly whatever urgency the model picked.
 const URGENT_CATEGORIES: ReadonlySet<string> = new Set(["threat", "self_harm"]);
 
@@ -67,15 +76,18 @@ const NO_DRAFT_CATEGORIES: ReadonlySet<string> = new Set([
 ]);
 
 export function normalizeModeration(raw: Moderation): Moderation {
-  const risk = Number.isFinite(raw.authenticity_risk) ? Math.round(raw.authenticity_risk) : 0;
+  const flags = [...new Set(raw.authenticity_flags)];
+  const modelRisk = Number.isFinite(raw.authenticity_risk) ? Math.round(raw.authenticity_risk) : 0;
+  const riskFloor = flags.some((f) => NOT_A_REVIEW_FLAGS.has(f)) ? AI_QUARANTINE_SCORE : 0;
+  const risk = Math.max(riskFloor, Math.min(MAX_RISK, modelRisk));
   const categories = [...new Set(raw.abuse_categories)];
   let severity: AbuseSeverity = raw.abuse_severity;
   if (categories.length === 0) severity = "none";
   else if (severity === "none") severity = "low";
 
   return {
-    authenticity_risk: Math.max(0, Math.min(MAX_RISK, risk)),
-    authenticity_flags: [...new Set(raw.authenticity_flags)],
+    authenticity_risk: risk,
+    authenticity_flags: flags,
     abuse_categories: categories,
     abuse_severity: severity,
     reason: raw.reason.trim().slice(0, REASON_MAX_LENGTH),

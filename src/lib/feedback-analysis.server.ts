@@ -1,4 +1,4 @@
-import { streamText, Output, NoObjectGeneratedError } from "ai";
+import { streamText, Output, NoObjectGeneratedError, type LanguageModel } from "ai";
 import { z } from "zod";
 
 import { createGateway, FEEDBACK_MODEL } from "./ai.server";
@@ -69,8 +69,9 @@ function clampScore(n: number) {
 export async function analyzeReview(
   apiKey: string,
   input: { rating: number | null; source: string | null; message: string },
+  // Only the eval script passes a model, to test the prompt without the gateway.
+  model?: LanguageModel,
 ): Promise<{ review: ReviewAnalysis; moderation: Moderation }> {
-  const gateway = createGateway(apiKey);
   const prompt = [
     `Rating: ${input.rating ?? "not given"} out of 5`,
     `Source: ${input.source ?? "unknown"}`,
@@ -80,7 +81,7 @@ export async function analyzeReview(
   // Streamed on the wire (consumed server-side) so a slow reasoning call is not
   // severed and re-billed by the hosting platform's idle-request timeout.
   const result = streamText({
-    model: gateway(FEEDBACK_MODEL),
+    model: model ?? createGateway(apiKey)(FEEDBACK_MODEL),
     system: REVIEW_SYSTEM,
     prompt,
     output: Output.object({ schema: reviewSchema }),

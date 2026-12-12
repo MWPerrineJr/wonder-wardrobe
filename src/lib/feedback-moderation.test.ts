@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  AI_QUARANTINE_SCORE,
   applyAbusePolicy,
   hasHiddenText,
   isModerationEnforced,
@@ -111,6 +112,32 @@ describe("normalizeModeration", () => {
     });
     assert.deepEqual(out.authenticity_flags, ["spam_promo"]);
     assert.deepEqual(out.abuse_categories, ["harassment"]);
+  });
+
+  it("raises the risk to the hold-back score when the text is not a review", () => {
+    for (const flag of ["spam_promo", "wrong_business", "gibberish"] as const) {
+      const out = normalizeModeration({
+        ...clean,
+        authenticity_risk: 20,
+        authenticity_flags: [flag],
+      });
+      assert.equal(out.authenticity_risk, AI_QUARANTINE_SCORE, flag);
+    }
+    const high = normalizeModeration({
+      ...clean,
+      authenticity_risk: 95,
+      authenticity_flags: ["gibberish"],
+    });
+    assert.equal(high.authenticity_risk, 95);
+  });
+
+  it("leaves generic praise at the model's score", () => {
+    const out = normalizeModeration({
+      ...clean,
+      authenticity_risk: 20,
+      authenticity_flags: ["generic_template"],
+    });
+    assert.equal(out.authenticity_risk, 20);
   });
 
   it("keeps severity consistent with the categories", () => {
