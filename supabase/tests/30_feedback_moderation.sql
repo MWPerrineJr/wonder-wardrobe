@@ -6,6 +6,7 @@ DECLARE
   shop uuid := tests.uid('shop_a');
   first_token uuid := gen_random_uuid();
   second_token uuid := gen_random_uuid();
+  third_token uuid := gen_random_uuid();
   submitted record;
   saved record;
   direct_id uuid;
@@ -42,6 +43,13 @@ BEGIN
   PERFORM tests.assert(saved.is_quarantined, 'duplicate all-caps survey should be held back');
   PERFORM tests.assert(NOT submitted.prompt_google, 'a held-back survey must not get the Google prompt');
 
+  -- No review gating: a genuine low rating gets the same Google invitation.
+  INSERT INTO public.survey_invites (token, shop_id, customer_email)
+  VALUES (third_token, shop, 'guest-three@example.test');
+  SELECT * INTO submitted
+  FROM public.submit_survey_feedback(third_token, 2, 'waited twenty minutes past my booking time');
+  PERFORM tests.assert(submitted.prompt_google, 'a genuine 2-star survey also gets the Google prompt');
+
   -- Clients cannot pre-set server-owned review columns on insert.
   INSERT INTO public.customer_feedback (
     shop_id, customer_id, rating, message, source,
@@ -58,7 +66,7 @@ BEGIN
   PERFORM tests.assert(saved.abuse_severity = 'none', 'abuse_severity must reset on insert');
 
   -- Leave no rows behind so reruns do not trip the duplicate-text rule.
-  DELETE FROM public.survey_invites WHERE token IN (first_token, second_token);
+  DELETE FROM public.survey_invites WHERE token IN (first_token, second_token, third_token);
   DELETE FROM public.customer_feedback
   WHERE shop_id = shop AND (source = 'email_survey' OR id = direct_id);
   UPDATE public.shops SET google_review_url = NULL WHERE id = shop;

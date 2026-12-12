@@ -80,9 +80,10 @@ END $function$;
 
 REVOKE EXECUTE ON FUNCTION public.score_feedback_fraud() FROM PUBLIC, anon, authenticated;
 
--- 3. Survey submit: unchanged except a held-back response never gets the
---    Google review prompt. The BEFORE INSERT trigger has already set
---    is_quarantined by the time RETURNING runs.
+-- 3. Survey submit: the Google review invitation now goes to every rating
+--    (asking only 4-5 star customers is "review gating", which Google's review
+--    policy prohibits), but never to a held-back response. The BEFORE INSERT
+--    trigger has already set is_quarantined by the time RETURNING runs.
 CREATE OR REPLACE FUNCTION public.submit_survey_feedback(_token uuid, _rating integer, _message text)
 RETURNS TABLE (
   feedback_id uuid,
@@ -160,8 +161,7 @@ BEGIN
          v_feedback_rating,
          v_feedback_created_at,
          v_google_review_url,
-         (_rating >= 4
-          AND NOT v_quarantined
+         (NOT v_quarantined
           AND NULLIF(btrim(COALESCE(v_google_review_url, '')), '') IS NOT NULL);
 END;
 $function$;

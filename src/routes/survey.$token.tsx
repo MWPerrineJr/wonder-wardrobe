@@ -120,11 +120,17 @@ function SurveyPage() {
     return (
       <Shell>
         <h1 className="font-headline-md text-headline-md text-on-surface">Thank you!</h1>
-        {googleAsk ? (
+        <p className="text-on-surface-variant text-body-md">
+          Your feedback is on its way to {invite.shopName}. They read every response, and someone
+          will follow up if anything needs fixing.
+        </p>
+        {/* Same invitation for every rating: asking only happy customers ("review
+            gating") breaks Google's review policy. */}
+        {googleAsk && (
           <>
             <p className="text-on-surface-variant text-body-md">
-              So glad you had a good visit. Would you share it publicly? A Google review helps{" "}
-              {invite.shopName} more than anything else.
+              Would you also like to share your experience publicly? Google reviews help other
+              customers find {invite.shopName}.
             </p>
             <a
               href={googleAsk.url}
@@ -134,15 +140,7 @@ function SurveyPage() {
             >
               Review on Google
             </a>
-            <p className="text-on-surface-variant text-body-sm">
-              No pressure — your feedback already reached the shop.
-            </p>
           </>
-        ) : (
-          <p className="text-on-surface-variant text-body-md">
-            Your feedback is on its way to {invite.shopName}. They read every response, and someone
-            will follow up if anything needs fixing.
-          </p>
         )}
       </Shell>
     );

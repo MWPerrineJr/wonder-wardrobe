@@ -9,9 +9,11 @@ would double-spend AI calls on the same rows.
 2. **`/api/public/jobs/send-surveys`** (hourly) finds completed bookings that ended
    24–72h ago with no invite yet, creates a `survey_invites` row, and emails the
    customer a link to `/survey/<token>`.
-3. The customer rates 1–5 and writes a comment. 4–5 stars → they're invited to post
-   a Google review (shop's **Google review link**). 1–3 stars stays private so the
-   owner can fix it first.
+3. The customer rates 1–5 and writes a comment, which goes privately to the owner.
+   Every customer whose response is not held back is then invited, with the same
+   wording, to post a Google review (shop's **Google review link**). The invite is
+   not limited to high ratings: that would be review gating, which Google's review
+   policy prohibits.
 4. **`/api/public/jobs/enrich-feedback`** (every 5 min) analyses new feedback:
    sentiment, emotion, urgency, summary, key phrases, suggested reply.
 5. **`/api/public/jobs/build-reports`** (daily 06:30 UTC) writes a rolling 90-day
@@ -102,7 +104,7 @@ Verify one job with a Bearer header, then discard the old secret.
 ## Owner setup
 
 Owner dashboard → Shop details → **Google review link**: paste the Google
-"write a review" URL. Without it, happy customers just see a thank-you.
+"write a review" URL. Without it, customers just see a thank-you.
 
 ## Email
 
