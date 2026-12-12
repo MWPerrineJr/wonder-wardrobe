@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 
 import { template as ownerWelcomeTemplate } from "./owner-welcome";
+import { template as planChangeNoticeTemplate } from "./plan-change-notice";
 import { template as surveyInviteTemplate } from "./survey-invite";
 
 export interface TemplateEntry {
@@ -22,5 +23,6 @@ export interface TemplateEntry {
  */
 export const TEMPLATES: Record<string, TemplateEntry> = {
   "owner-welcome": ownerWelcomeTemplate,
+  "plan-change-notice": planChangeNoticeTemplate,
   "survey-invite": surveyInviteTemplate,
 };

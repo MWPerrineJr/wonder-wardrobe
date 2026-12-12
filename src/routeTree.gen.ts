@@ -51,6 +51,7 @@ import { Route as ApiPublicEmailsSurveyInviteRouteImport } from './routes/api/pu
 import { Route as ApiPublicJobsBookingMaintenanceRouteImport } from './routes/api/public/jobs/booking-maintenance'
 import { Route as ApiPublicJobsBuildReportsRouteImport } from './routes/api/public/jobs/build-reports'
 import { Route as ApiPublicJobsEnrichFeedbackRouteImport } from './routes/api/public/jobs/enrich-feedback'
+import { Route as ApiPublicJobsPlanNoticesRouteImport } from './routes/api/public/jobs/plan-notices'
 import { Route as ApiPublicJobsSendSurveysRouteImport } from './routes/api/public/jobs/send-surveys'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
@@ -283,6 +284,12 @@ const ApiPublicJobsEnrichFeedbackRoute =
     path: '/api/public/jobs/enrich-feedback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsPlanNoticesRoute =
+  ApiPublicJobsPlanNoticesRouteImport.update({
+    id: '/api/public/jobs/plan-notices',
+    path: '/api/public/jobs/plan-notices',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsSendSurveysRoute =
   ApiPublicJobsSendSurveysRouteImport.update({
     id: '/api/public/jobs/send-surveys',
@@ -360,6 +367,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/booking-maintenance': typeof ApiPublicJobsBookingMaintenanceRoute
   '/api/public/jobs/build-reports': typeof ApiPublicJobsBuildReportsRoute
   '/api/public/jobs/enrich-feedback': typeof ApiPublicJobsEnrichFeedbackRoute
+  '/api/public/jobs/plan-notices': typeof ApiPublicJobsPlanNoticesRoute
   '/api/public/jobs/send-surveys': typeof ApiPublicJobsSendSurveysRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -408,6 +416,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/booking-maintenance': typeof ApiPublicJobsBookingMaintenanceRoute
   '/api/public/jobs/build-reports': typeof ApiPublicJobsBuildReportsRoute
   '/api/public/jobs/enrich-feedback': typeof ApiPublicJobsEnrichFeedbackRoute
+  '/api/public/jobs/plan-notices': typeof ApiPublicJobsPlanNoticesRoute
   '/api/public/jobs/send-surveys': typeof ApiPublicJobsSendSurveysRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -459,6 +468,7 @@ export interface FileRoutesById {
   '/api/public/jobs/booking-maintenance': typeof ApiPublicJobsBookingMaintenanceRoute
   '/api/public/jobs/build-reports': typeof ApiPublicJobsBuildReportsRoute
   '/api/public/jobs/enrich-feedback': typeof ApiPublicJobsEnrichFeedbackRoute
+  '/api/public/jobs/plan-notices': typeof ApiPublicJobsPlanNoticesRoute
   '/api/public/jobs/send-surveys': typeof ApiPublicJobsSendSurveysRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
@@ -510,6 +520,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/booking-maintenance'
     | '/api/public/jobs/build-reports'
     | '/api/public/jobs/enrich-feedback'
+    | '/api/public/jobs/plan-notices'
     | '/api/public/jobs/send-surveys'
     | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
@@ -558,6 +569,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/booking-maintenance'
     | '/api/public/jobs/build-reports'
     | '/api/public/jobs/enrich-feedback'
+    | '/api/public/jobs/plan-notices'
     | '/api/public/jobs/send-surveys'
     | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
@@ -608,6 +620,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/booking-maintenance'
     | '/api/public/jobs/build-reports'
     | '/api/public/jobs/enrich-feedback'
+    | '/api/public/jobs/plan-notices'
     | '/api/public/jobs/send-surveys'
     | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
@@ -645,6 +658,7 @@ export interface RootRouteChildren {
   ApiPublicJobsBookingMaintenanceRoute: typeof ApiPublicJobsBookingMaintenanceRoute
   ApiPublicJobsBuildReportsRoute: typeof ApiPublicJobsBuildReportsRoute
   ApiPublicJobsEnrichFeedbackRoute: typeof ApiPublicJobsEnrichFeedbackRoute
+  ApiPublicJobsPlanNoticesRoute: typeof ApiPublicJobsPlanNoticesRoute
   ApiPublicJobsSendSurveysRoute: typeof ApiPublicJobsSendSurveysRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
@@ -949,6 +963,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsEnrichFeedbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/plan-notices': {
+      id: '/api/public/jobs/plan-notices'
+      path: '/api/public/jobs/plan-notices'
+      fullPath: '/api/public/jobs/plan-notices'
+      preLoaderRoute: typeof ApiPublicJobsPlanNoticesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/send-surveys': {
       id: '/api/public/jobs/send-surveys'
       path: '/api/public/jobs/send-surveys'
@@ -1077,6 +1098,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsBookingMaintenanceRoute: ApiPublicJobsBookingMaintenanceRoute,
   ApiPublicJobsBuildReportsRoute: ApiPublicJobsBuildReportsRoute,
   ApiPublicJobsEnrichFeedbackRoute: ApiPublicJobsEnrichFeedbackRoute,
+  ApiPublicJobsPlanNoticesRoute: ApiPublicJobsPlanNoticesRoute,
   ApiPublicJobsSendSurveysRoute: ApiPublicJobsSendSurveysRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,

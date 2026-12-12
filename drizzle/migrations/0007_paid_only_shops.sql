@@ -137,3 +137,9 @@ DROP TRIGGER IF EXISTS bookings_require_live_shop ON public.bookings;
 CREATE TRIGGER bookings_require_live_shop
 BEFORE INSERT ON public.bookings
 FOR EACH ROW EXECUTE FUNCTION public.reject_booking_for_offline_shop();
+
+-- 7. State row for the one-time notice job (/api/public/jobs/plan-notices). It is
+--    deliberately not scheduled: it runs only when called with the job secret.
+INSERT INTO public.ai_job_state (job_name, status)
+VALUES ('plan-notices', 'idle')
+ON CONFLICT (job_name) DO NOTHING;

@@ -29,6 +29,12 @@ One subscription per shop. Two database checks gate access:
 shop that existed then. Owners cannot change it (`shops_protect_plan_columns`).
 Subscribing inside that window starts billing when it ends (`checkoutTrialEnd`).
 
+The one-time notice to those owners is the `plan-change-notice` email, sent by
+`POST /api/public/jobs/plan-notices` with the job secret (the same header the
+other jobs use). It is not scheduled. Call it once after migration 0007 is live,
+and again while the response says `"remaining": true` (25 shops per call). Each
+shop is emailed at most once; shops already on a plan are skipped.
+
 In the Stripe Dashboard → Billing → Subscriptions and emails, set "If all
 retries for a payment fail" to **cancel the subscription**. Left as "unpaid" or
 "past due", the shop would go offline only after the 30-day cap.

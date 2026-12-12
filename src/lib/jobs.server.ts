@@ -11,7 +11,8 @@ import {
 } from "@/lib/job-retry";
 import { logEvent } from "@/lib/log";
 
-export type JobName = "send-surveys" | "enrich-feedback" | "build-reports" | "booking-maintenance";
+export type JobName =
+  "send-surveys" | "enrich-feedback" | "build-reports" | "booking-maintenance" | "plan-notices";
 
 type Admin = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 
