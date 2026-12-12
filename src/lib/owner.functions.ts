@@ -375,22 +375,9 @@ export const deleteShop = createServerFn({ method: "POST" })
     if (shopError) throw dbError(shopError, "owner");
     if (!shop) throw new Error("Shop not found or you don't have permission to delete it.");
 
-    // Privileged cascade delete for all child records
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    await supabaseAdmin.from("survey_invites").delete().eq("shop_id", data.shopId);
-    await supabaseAdmin.from("bookings").delete().eq("shop_id", data.shopId);
-    await supabaseAdmin.from("providers").delete().eq("shop_id", data.shopId);
-    await supabaseAdmin.from("services").delete().eq("shop_id", data.shopId);
-    await supabaseAdmin.from("customer_feedback").delete().eq("shop_id", data.shopId);
-    await supabaseAdmin.from("feedback_reports").delete().eq("shop_id", data.shopId);
-    await supabaseAdmin.from("comp_grants").delete().eq("shop_id", data.shopId);
-    await supabaseAdmin.from("shop_hours").delete().eq("shop_id", data.shopId);
-    await supabaseAdmin.from("shop_payout_accounts").delete().eq("shop_id", data.shopId);
-    await supabaseAdmin.from("subscriptions").delete().eq("shop_id", data.shopId);
-
-    const { error: deleteError } = await supabaseAdmin.from("shops").delete().eq("id", data.shopId);
-    if (deleteError) throw dbError(deleteError, "owner");
+    const { deleteShopPermanently } = await import("@/lib/shop-deletion.server");
+    await deleteShopPermanently(supabaseAdmin, data.shopId);
 
     return { deleted: true };
   });
