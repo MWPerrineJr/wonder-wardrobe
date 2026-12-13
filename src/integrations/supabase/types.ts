@@ -28,6 +28,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           consecutive_failures?: number
           items_on_date?: string | null
@@ -62,19 +63,20 @@ export type Database = {
           id: string
           input_fingerprint: string
           model: string | null
-          payload: Json
+          payload: NonNullable<Json>
           range_days: number
           shop_id: string
           updated_at: string
           window_end: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           input_fingerprint: string
           model?: string | null
-          payload: Json
+          payload: NonNullable<Json>
           range_days: number
           shop_id: string
           updated_at?: string
@@ -86,7 +88,7 @@ export type Database = {
           id?: string
           input_fingerprint?: string
           model?: string | null
-          payload?: Json
+          payload?: NonNullable<Json>
           range_days?: number
           shop_id?: string
           updated_at?: string
@@ -109,6 +111,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
@@ -132,6 +135,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_email?: string | null
           connection_key_ciphertext: string
@@ -169,6 +173,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           attempt_count?: number
@@ -221,7 +226,7 @@ export type Database = {
           cancellation_reason: string | null
           cancelled_at: string | null
           created_at: string
-          customer_id: string | null
+          customer_id: string
           customer_name: string | null
           customer_phone: string | null
           ends_at: string
@@ -243,13 +248,14 @@ export type Database = {
           stripe_payment_intent_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_due_cents?: number | null
           amount_paid_cents?: number
           cancellation_reason?: string | null
           cancelled_at?: string | null
           created_at?: string
-          customer_id?: string | null
+          customer_id: string
           customer_name?: string | null
           customer_phone?: string | null
           ends_at: string
@@ -277,7 +283,7 @@ export type Database = {
           cancellation_reason?: string | null
           cancelled_at?: string | null
           created_at?: string
-          customer_id?: string | null
+          customer_id?: string
           customer_name?: string | null
           customer_phone?: string | null
           ends_at?: string
@@ -332,6 +338,7 @@ export type Database = {
           id: string
           shop_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           body: string
@@ -369,6 +376,7 @@ export type Database = {
           note: string | null
           redeemed_count: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -400,6 +408,7 @@ export type Database = {
           redeemed_by: string | null
           shop_id: string
         }
+        ComputedFields: never
         Insert: {
           code_id?: string | null
           created_at?: string
@@ -435,10 +444,6 @@ export type Database = {
       }
       customer_feedback: {
         Row: {
-          abuse_categories: string[]
-          abuse_severity: string
-          ai_fraud_flags: string[]
-          ai_fraud_score: number | null
           created_at: string
           customer_email: string | null
           customer_id: string | null
@@ -459,9 +464,6 @@ export type Database = {
           is_quarantined: boolean
           key_phrases: string[]
           message: string | null
-          moderated_at: string | null
-          moderation_reason: string | null
-          owner_reviewed_at: string | null
           rating: number | null
           recommended_response: string | null
           sentiment_label: string | null
@@ -473,11 +475,8 @@ export type Database = {
           updated_at: string
           urgency: string | null
         }
+        ComputedFields: never
         Insert: {
-          abuse_categories?: string[]
-          abuse_severity?: string
-          ai_fraud_flags?: string[]
-          ai_fraud_score?: number | null
           created_at?: string
           customer_email?: string | null
           customer_id?: string | null
@@ -498,9 +497,6 @@ export type Database = {
           is_quarantined?: boolean
           key_phrases?: string[]
           message?: string | null
-          moderated_at?: string | null
-          moderation_reason?: string | null
-          owner_reviewed_at?: string | null
           rating?: number | null
           recommended_response?: string | null
           sentiment_label?: string | null
@@ -513,10 +509,6 @@ export type Database = {
           urgency?: string | null
         }
         Update: {
-          abuse_categories?: string[]
-          abuse_severity?: string
-          ai_fraud_flags?: string[]
-          ai_fraud_score?: number | null
           created_at?: string
           customer_email?: string | null
           customer_id?: string | null
@@ -537,9 +529,6 @@ export type Database = {
           is_quarantined?: boolean
           key_phrases?: string[]
           message?: string | null
-          moderated_at?: string | null
-          moderation_reason?: string | null
-          owner_reviewed_at?: string | null
           rating?: number | null
           recommended_response?: string | null
           sentiment_label?: string | null
@@ -563,43 +552,44 @@ export type Database = {
       }
       feedback_reports: {
         Row: {
-          complaint_themes: Json
+          complaint_themes: NonNullable<Json>
           created_at: string
           feedback_count: number
           id: string
           model: string | null
           overall_sentiment: number | null
-          praise_themes: Json
+          praise_themes: NonNullable<Json>
           shop_id: string
-          suggestions: Json
+          suggestions: NonNullable<Json>
           summary: string | null
           window_end: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
-          complaint_themes?: Json
+          complaint_themes?: NonNullable<Json>
           created_at?: string
           feedback_count?: number
           id?: string
           model?: string | null
           overall_sentiment?: number | null
-          praise_themes?: Json
+          praise_themes?: NonNullable<Json>
           shop_id: string
-          suggestions?: Json
+          suggestions?: NonNullable<Json>
           summary?: string | null
           window_end: string
           window_start: string
         }
         Update: {
-          complaint_themes?: Json
+          complaint_themes?: NonNullable<Json>
           created_at?: string
           feedback_count?: number
           id?: string
           model?: string | null
           overall_sentiment?: number | null
-          praise_themes?: Json
+          praise_themes?: NonNullable<Json>
           shop_id?: string
-          suggestions?: Json
+          suggestions?: NonNullable<Json>
           summary?: string | null
           window_end?: string
           window_start?: string
@@ -644,6 +634,7 @@ export type Database = {
           utm_source: string | null
           utm_term: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           first_touch_at?: string | null
@@ -723,6 +714,7 @@ export type Database = {
           shop_id: string
           source: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event: string
@@ -766,6 +758,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -801,6 +794,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -832,6 +826,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -879,6 +874,7 @@ export type Database = {
           shop_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: Database["public"]["Enums"]["service_category"]
           created_at?: string
@@ -924,6 +920,7 @@ export type Database = {
           updated_at: string
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           close_time?: string
           created_at?: string
@@ -966,6 +963,7 @@ export type Database = {
           stripe_account_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           charges_enabled?: boolean
           created_at?: string
@@ -1007,6 +1005,7 @@ export type Database = {
           shop_id: string
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string
@@ -1042,25 +1041,20 @@ export type Database = {
           cover_image_url: string | null
           created_at: string
           deposit_percent: number
-          deletion_reminder_sent_at: string | null
           description: string | null
           facebook_url: string | null
-          free_until: string | null
           google_review_url: string | null
           id: string
           instagram_url: string | null
           late_cancel_fee_percent: number
           logo_url: string | null
-          offline_notice_sent_at: string | null
-          offline_since: string | null
           name: string
           owner_id: string
-          plan_notice_sent_at: string | null
           prepay_mode: string
           reschedule_allowed: boolean
           reschedule_min_hours: number
           slug: string
-          social_links: Json
+          social_links: NonNullable<Json>
           tiktok_url: string | null
           updated_at: string
           website_url: string | null
@@ -1068,6 +1062,7 @@ export type Database = {
           x_url: string | null
           youtube_url: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           cancel_free_hours?: number
@@ -1076,25 +1071,20 @@ export type Database = {
           cover_image_url?: string | null
           created_at?: string
           deposit_percent?: number
-          deletion_reminder_sent_at?: string | null
           description?: string | null
           facebook_url?: string | null
-          free_until?: string | null
           google_review_url?: string | null
           id?: string
           instagram_url?: string | null
           late_cancel_fee_percent?: number
           logo_url?: string | null
-          offline_notice_sent_at?: string | null
-          offline_since?: string | null
           name: string
           owner_id: string
-          plan_notice_sent_at?: string | null
           prepay_mode?: string
           reschedule_allowed?: boolean
           reschedule_min_hours?: number
           slug: string
-          social_links?: Json
+          social_links?: NonNullable<Json>
           tiktok_url?: string | null
           updated_at?: string
           website_url?: string | null
@@ -1110,25 +1100,20 @@ export type Database = {
           cover_image_url?: string | null
           created_at?: string
           deposit_percent?: number
-          deletion_reminder_sent_at?: string | null
           description?: string | null
           facebook_url?: string | null
-          free_until?: string | null
           google_review_url?: string | null
           id?: string
           instagram_url?: string | null
           late_cancel_fee_percent?: number
           logo_url?: string | null
-          offline_notice_sent_at?: string | null
-          offline_since?: string | null
           name?: string
           owner_id?: string
-          plan_notice_sent_at?: string | null
           prepay_mode?: string
           reschedule_allowed?: boolean
           reschedule_min_hours?: number
           slug?: string
-          social_links?: Json
+          social_links?: NonNullable<Json>
           tiktok_url?: string | null
           updated_at?: string
           website_url?: string | null
@@ -1151,6 +1136,7 @@ export type Database = {
           stripe_event_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -1193,6 +1179,7 @@ export type Database = {
           stripe_subscription_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           created_at?: string
@@ -1261,6 +1248,7 @@ export type Database = {
           token: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           booking_id?: string | null
           created_at?: string
@@ -1270,7 +1258,7 @@ export type Database = {
           delivery_terminal?: boolean
           email_attempts?: number
           email_error?: string | null
-          email_idempotency_key?: string | null
+          email_idempotency_key?: never
           email_last_attempt_at?: string | null
           email_next_attempt_at?: string | null
           email_status?: string
@@ -1297,7 +1285,7 @@ export type Database = {
           delivery_terminal?: boolean
           email_attempts?: number
           email_error?: string | null
-          email_idempotency_key?: string | null
+          email_idempotency_key?: never
           email_last_attempt_at?: string | null
           email_next_attempt_at?: string | null
           email_status?: string
@@ -1353,6 +1341,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1383,6 +1372,7 @@ export type Database = {
           sent_at: string | null
           shop_id: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_id?: string | null
           customer_email?: string | null
@@ -1428,8 +1418,10 @@ export type Database = {
       }
     }
     Functions: {
-      anonymize_customer_records: { Args: { p_user_id: string }; Returns: Json }
-      expire_stale_booking_holds: { Args: never; Returns: number }
+      expire_stale_booking_holds: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       get_survey_invite_by_token: {
         Args: { _token: string }
         Returns: {
@@ -1441,19 +1433,9 @@ export type Database = {
         }[]
       }
       invoke_feedback_job: { Args: { job_slug: string }; Returns: number }
-      is_admin: { Args: never; Returns: boolean }
-      list_live_shops: {
-        Args: never
-        Returns: Database["public"]["Tables"]["shops"]["Row"][]
-        SetofOptions: {
-          from: "*"
-          to: "shops"
-          isOneToOne: false
-          isSetofReturn: true
-        }
-      }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       pending_survey_retries: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           attempts: number
           customer_email: string
@@ -1467,7 +1449,7 @@ export type Database = {
         }[]
       }
       pending_survey_targets: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           booking_id: string
           customer_email: string
@@ -1494,19 +1476,6 @@ export type Database = {
       shop_has_active_analytics: {
         Args: { _env?: string; _shop_id: string }
         Returns: boolean
-      }
-      shop_is_live: { Args: { _shop_id: string }; Returns: boolean }
-      shop_lifecycle_candidates: {
-        Args: never
-        Returns: {
-          deletion_reminder_sent_at: string
-          is_live: boolean
-          offline_notice_sent_at: string
-          offline_since: string
-          owner_id: string
-          shop_id: string
-          shop_name: string
-        }[]
       }
       submit_survey_feedback: {
         Args: { _message: string; _rating: number; _token: string }
