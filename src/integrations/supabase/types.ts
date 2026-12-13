@@ -226,7 +226,7 @@ export type Database = {
           cancellation_reason: string | null
           cancelled_at: string | null
           created_at: string
-          customer_id: string
+          customer_id: string | null
           customer_name: string | null
           customer_phone: string | null
           ends_at: string
@@ -255,7 +255,7 @@ export type Database = {
           cancellation_reason?: string | null
           cancelled_at?: string | null
           created_at?: string
-          customer_id: string
+          customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           ends_at: string
@@ -283,7 +283,7 @@ export type Database = {
           cancellation_reason?: string | null
           cancelled_at?: string | null
           created_at?: string
-          customer_id?: string
+          customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           ends_at?: string
@@ -444,6 +444,10 @@ export type Database = {
       }
       customer_feedback: {
         Row: {
+          abuse_categories: string[]
+          abuse_severity: string
+          ai_fraud_flags: string[]
+          ai_fraud_score: number | null
           created_at: string
           customer_email: string | null
           customer_id: string | null
@@ -464,6 +468,9 @@ export type Database = {
           is_quarantined: boolean
           key_phrases: string[]
           message: string | null
+          moderated_at: string | null
+          moderation_reason: string | null
+          owner_reviewed_at: string | null
           rating: number | null
           recommended_response: string | null
           sentiment_label: string | null
@@ -477,6 +484,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          abuse_categories?: string[]
+          abuse_severity?: string
+          ai_fraud_flags?: string[]
+          ai_fraud_score?: number | null
           created_at?: string
           customer_email?: string | null
           customer_id?: string | null
@@ -497,6 +508,9 @@ export type Database = {
           is_quarantined?: boolean
           key_phrases?: string[]
           message?: string | null
+          moderated_at?: string | null
+          moderation_reason?: string | null
+          owner_reviewed_at?: string | null
           rating?: number | null
           recommended_response?: string | null
           sentiment_label?: string | null
@@ -509,6 +523,10 @@ export type Database = {
           urgency?: string | null
         }
         Update: {
+          abuse_categories?: string[]
+          abuse_severity?: string
+          ai_fraud_flags?: string[]
+          ai_fraud_score?: number | null
           created_at?: string
           customer_email?: string | null
           customer_id?: string | null
@@ -529,6 +547,9 @@ export type Database = {
           is_quarantined?: boolean
           key_phrases?: string[]
           message?: string | null
+          moderated_at?: string | null
+          moderation_reason?: string | null
+          owner_reviewed_at?: string | null
           rating?: number | null
           recommended_response?: string | null
           sentiment_label?: string | null
@@ -1040,16 +1061,21 @@ export type Database = {
           contact_phone: string | null
           cover_image_url: string | null
           created_at: string
+          deletion_reminder_sent_at: string | null
           deposit_percent: number
           description: string | null
           facebook_url: string | null
+          free_until: string | null
           google_review_url: string | null
           id: string
           instagram_url: string | null
           late_cancel_fee_percent: number
           logo_url: string | null
           name: string
+          offline_notice_sent_at: string | null
+          offline_since: string | null
           owner_id: string
+          plan_notice_sent_at: string | null
           prepay_mode: string
           reschedule_allowed: boolean
           reschedule_min_hours: number
@@ -1070,16 +1096,21 @@ export type Database = {
           contact_phone?: string | null
           cover_image_url?: string | null
           created_at?: string
+          deletion_reminder_sent_at?: string | null
           deposit_percent?: number
           description?: string | null
           facebook_url?: string | null
+          free_until?: string | null
           google_review_url?: string | null
           id?: string
           instagram_url?: string | null
           late_cancel_fee_percent?: number
           logo_url?: string | null
           name: string
+          offline_notice_sent_at?: string | null
+          offline_since?: string | null
           owner_id: string
+          plan_notice_sent_at?: string | null
           prepay_mode?: string
           reschedule_allowed?: boolean
           reschedule_min_hours?: number
@@ -1099,16 +1130,21 @@ export type Database = {
           contact_phone?: string | null
           cover_image_url?: string | null
           created_at?: string
+          deletion_reminder_sent_at?: string | null
           deposit_percent?: number
           description?: string | null
           facebook_url?: string | null
+          free_until?: string | null
           google_review_url?: string | null
           id?: string
           instagram_url?: string | null
           late_cancel_fee_percent?: number
           logo_url?: string | null
           name?: string
+          offline_notice_sent_at?: string | null
+          offline_since?: string | null
           owner_id?: string
+          plan_notice_sent_at?: string | null
           prepay_mode?: string
           reschedule_allowed?: boolean
           reschedule_min_hours?: number
@@ -1418,6 +1454,7 @@ export type Database = {
       }
     }
     Functions: {
+      anonymize_customer_records: { Args: { p_user_id: string }; Returns: Json }
       expire_stale_booking_holds: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -1434,6 +1471,49 @@ export type Database = {
       }
       invoke_feedback_job: { Args: { job_slug: string }; Returns: number }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      list_live_shops: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          address: string | null
+          cancel_free_hours: number
+          categories: Database["public"]["Enums"]["service_category"][]
+          contact_phone: string | null
+          cover_image_url: string | null
+          created_at: string
+          deletion_reminder_sent_at: string | null
+          deposit_percent: number
+          description: string | null
+          facebook_url: string | null
+          free_until: string | null
+          google_review_url: string | null
+          id: string
+          instagram_url: string | null
+          late_cancel_fee_percent: number
+          logo_url: string | null
+          name: string
+          offline_notice_sent_at: string | null
+          offline_since: string | null
+          owner_id: string
+          plan_notice_sent_at: string | null
+          prepay_mode: string
+          reschedule_allowed: boolean
+          reschedule_min_hours: number
+          slug: string
+          social_links: NonNullable<Json>
+          tiktok_url: string | null
+          updated_at: string
+          website_url: string | null
+          whatsapp: string | null
+          x_url: string | null
+          youtube_url: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "shops"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       pending_survey_retries: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1476,6 +1556,19 @@ export type Database = {
       shop_has_active_analytics: {
         Args: { _env?: string; _shop_id: string }
         Returns: boolean
+      }
+      shop_is_live: { Args: { _shop_id: string }; Returns: boolean }
+      shop_lifecycle_candidates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          deletion_reminder_sent_at: string
+          is_live: boolean
+          offline_notice_sent_at: string
+          offline_since: string
+          owner_id: string
+          shop_id: string
+          shop_name: string
+        }[]
       }
       submit_survey_feedback: {
         Args: { _message: string; _rating: number; _token: string }
