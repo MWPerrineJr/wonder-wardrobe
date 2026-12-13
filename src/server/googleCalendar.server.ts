@@ -1,5 +1,9 @@
-import { callAsAppUser } from "@/integrations/lovable/appUserConnector";
-import { getConnectionKeyForUser, touchLastSynced } from "@/server/appUserConnections.server";
+import { callAsAppUser, disconnectAppUser } from "@/integrations/lovable/appUserConnector";
+import {
+  deleteConnectionForUser,
+  getConnectionKeyForUser,
+  touchLastSynced,
+} from "@/server/appUserConnections.server";
 
 /**
  * Server-only Google Calendar helpers used by confirmed-booking outbox and
@@ -30,6 +34,26 @@ async function call(connectionAPIKey: string, path: string, init?: RequestInit):
     path,
     init,
   });
+}
+
+/**
+ * Revoke the user's Google Calendar connection at the gateway (best-effort)
+ * and delete the stored key. Used by "Disconnect" and by account deletion.
+ */
+export async function disconnectCalendarForUser(userId: string): Promise<void> {
+  const key = await getConnectionKeyForUser(userId, CALENDAR_CONNECTOR_ID);
+  if (key) {
+    try {
+      await disconnectAppUser({
+        gatewayBaseUrl: GATEWAY_BASE_URL,
+        connectionAPIKey: key,
+        connectorId: CALENDAR_CONNECTOR_ID,
+      });
+    } catch (e) {
+      console.error("[gcal] gateway disconnect failed", e);
+    }
+  }
+  await deleteConnectionForUser(userId, CALENDAR_CONNECTOR_ID);
 }
 
 /** The Google account email behind a connection, or null when unavailable. */

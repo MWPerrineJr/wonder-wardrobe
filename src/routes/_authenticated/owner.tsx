@@ -315,7 +315,8 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
                       <AlertDialogTitle>Delete “{selected.name}”?</AlertDialogTitle>
                       <AlertDialogDescription>
                         This will permanently remove the shop, its services, providers, bookings,
-                        feedback, and all related settings. This action cannot be undone.
+                        feedback, and all related settings. Its subscription ends now, without a
+                        refund. This action cannot be undone.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -736,7 +737,8 @@ function DetailsPanel({ shop }: { shop: ShopSummary }) {
               <AlertDialogTitle>Delete “{shop.name}”?</AlertDialogTitle>
               <AlertDialogDescription>
                 This will permanently remove the shop, its services, providers, bookings, feedback,
-                and all related settings. This action cannot be undone.
+                and all related settings. Its subscription ends now, without a refund. This action
+                cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

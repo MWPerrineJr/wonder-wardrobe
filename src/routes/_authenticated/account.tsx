@@ -1,5 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -9,8 +15,12 @@ import {
   updateMyProfile,
   listMyBookings,
   cancelMyBooking,
+  deleteMyAccount,
+  getMyAccountDeletionSummary,
   type MyBooking,
 } from "@/lib/account.functions";
+import { DELETE_CONFIRMATION_WORD, isDeletionConfirmed } from "@/lib/account-deletion";
+import { useAuth } from "@/hooks/use-auth";
 import {
   DEFAULT_CANCELLATION_POLICY,
   formatMoney,
@@ -261,6 +271,8 @@ function AccountPage() {
             </ul>
           )}
         </section>
+
+        <DeleteAccountSection />
       </div>
     </div>
   );
@@ -425,5 +437,145 @@ function BookingRow({ b }: { b: MyBooking }) {
         </AlertDialogContent>
       </AlertDialog>
     </li>
+  );
+}
+
+function listNames(shops: { name: string }[]): string {
+  const names = shops.map((s) => `“${s.name}”`);
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+function DeleteAccountSection() {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { signOut } = useAuth();
+
+  const summaryFn = useServerFn(getMyAccountDeletionSummary);
+  const summary = useQuery({
+    queryKey: ["account", "deletion-summary"],
+    queryFn: () => summaryFn(),
+    enabled: open,
+    staleTime: 0,
+  });
+
+  const deleteFn = useServerFn(deleteMyAccount);
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteFn({ data: { confirmation: typed } }),
+    onSuccess: async () => {
+      setOpen(false);
+      queryClient.clear();
+      await signOut();
+      toast.success("Your account has been deleted.");
+      navigate({ to: "/", replace: true });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not delete your account"),
+  });
+
+  const info = summary.data;
+  const blocked = (info?.upcomingBookings ?? 0) > 0;
+  const canDelete = !!info && !blocked && isDeletionConfirmed(typed) && !deleteMutation.isPending;
+
+  return (
+    <section className="glass-panel rounded-xl p-6 md:p-8">
+      <h2 className="font-headline-sm text-headline-sm text-error mb-1">Delete my account</h2>
+      <p className="text-body-sm text-on-surface-variant mb-4">
+        Permanently delete your account and sign-in. If you own a shop, it is deleted too and its
+        subscription ends right away, without a refund.
+      </p>
+      <button
+        type="button"
+        onClick={() => {
+          setTyped("");
+          setOpen(true);
+        }}
+        className="border border-error/50 text-error rounded-lg px-4 py-2 hover:bg-error/10 transition-colors font-label-md"
+      >
+        Delete my account
+      </button>
+
+      <AlertDialog open={open} onOpenChange={(next) => !deleteMutation.isPending && setOpen(next)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="flex flex-col gap-3 text-left">
+                {summary.isPending ? (
+                  <span>Checking what will be deleted…</span>
+                ) : summary.isError || !info ? (
+                  <span>We couldn't load your account details. Close this and try again.</span>
+                ) : (
+                  <>
+                    <ul className="list-disc pl-5 flex flex-col gap-2">
+                      <li>Your sign-in, profile and saved details are deleted.</li>
+                      {info.ownedShops.length > 0 && (
+                        <li>
+                          {listNames(info.ownedShops)} {info.ownedShops.length === 1 ? "is" : "are"}{" "}
+                          deleted right away, with services, hours, providers, bookings, feedback
+                          and photos. The subscription ends now, without a refund. Upcoming
+                          appointments aren&apos;t cancelled or refunded for you, so tell your
+                          clients first.
+                        </li>
+                      )}
+                      {info.providerShops.length > 0 && (
+                        <li>
+                          You&apos;re removed as a provider at {listNames(info.providerShops)}.
+                        </li>
+                      )}
+                      <li>
+                        Shops you&apos;ve visited keep their appointment and feedback records,
+                        without your name or contact details.
+                      </li>
+                    </ul>
+                    {blocked ? (
+                      <span className="text-error font-bold">
+                        You have {info.upcomingBookings} upcoming{" "}
+                        {info.upcomingBookings === 1 ? "appointment" : "appointments"}. Cancel{" "}
+                        {info.upcomingBookings === 1 ? "it" : "them"} under Service history first,
+                        so each shop knows and any refund is handled.
+                      </span>
+                    ) : (
+                      <label className="flex flex-col gap-1">
+                        <span>
+                          This can&apos;t be undone. Type{" "}
+                          <strong>{DELETE_CONFIRMATION_WORD}</strong> to confirm.
+                        </span>
+                        <input
+                          type="text"
+                          value={typed}
+                          onChange={(e) => setTyped(e.target.value)}
+                          autoComplete="off"
+                          autoCapitalize="characters"
+                          spellCheck={false}
+                          aria-label={`Type ${DELETE_CONFIRMATION_WORD} to confirm`}
+                          className="w-full bg-surface-container border border-border-subtle rounded p-3 text-on-surface focus:border-error focus:outline-none"
+                        />
+                      </label>
+                    )}
+                  </>
+                )}
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>
+              Keep my account
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                if (canDelete) deleteMutation.mutate();
+              }}
+              disabled={!canDelete}
+              className="bg-error text-on-error hover:bg-error/90"
+            >
+              {deleteMutation.isPending ? "Deleting…" : "Delete my account"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
   );
 }

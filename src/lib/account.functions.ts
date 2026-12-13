@@ -5,6 +5,13 @@ import { configuredPaymentsEnv } from "@/lib/payments-env";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { refundForCancellation, type CancellationPolicy } from "@/lib/cancellation";
+import {
+  AccountDeletionBlockedError,
+  DELETE_CONFIRMATION_WORD,
+  isDeletionConfirmed,
+  type AccountDeletionSummary,
+} from "@/lib/account-deletion";
+import { SUPPORT_EMAIL } from "@/lib/support";
 
 export type MyProfile = {
   id: string;
@@ -232,4 +239,38 @@ export const listMyBookings = createServerFn({ method: "GET" })
           : null,
       } as MyBooking;
     });
+  });
+
+/** What "Delete my account" will remove, shown before the user confirms. */
+export const getMyAccountDeletionSummary = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<AccountDeletionSummary> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getAccountDeletionSummary } = await import("@/lib/account-deletion.server");
+    return getAccountDeletionSummary(supabaseAdmin, context.userId);
+  });
+
+export const deleteMyAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({ confirmation: z.string() })
+      .refine((d) => isDeletionConfirmed(d.confirmation), {
+        message: `Type ${DELETE_CONFIRMATION_WORD} to confirm`,
+      })
+      .parse(data),
+  )
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { deleteAccount } = await import("@/lib/account-deletion.server");
+    try {
+      await deleteAccount(supabaseAdmin, context.userId);
+    } catch (err) {
+      if (err instanceof AccountDeletionBlockedError) throw err;
+      console.error("[account] deletion failed", { user_id: context.userId, error: String(err) });
+      throw new Error(
+        `We couldn't finish deleting your account. Please try again, or email ${SUPPORT_EMAIL}.`,
+      );
+    }
+    return { deleted: true };
   });

@@ -1,11 +1,23 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
+import { configuredPaymentsEnv } from "@/lib/payments-env";
+import { createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 
 type Admin = SupabaseClient<Database>;
 
 const SHOP_IMAGES_BUCKET = "shop-images";
 const LIST_PAGE_SIZE = 100;
+
+// Stripe statuses that can still produce a charge.
+const CHARGEABLE_STATUSES = new Set([
+  "trialing",
+  "active",
+  "past_due",
+  "unpaid",
+  "incomplete",
+  "paused",
+]);
 
 // Child tables cleared before the shop row. Every foreign key to shops also
 // cascades; deleting in this order matches the owner "Delete shop" button.
@@ -23,12 +35,15 @@ const SHOP_CHILD_TABLES = [
 ] as const;
 
 /**
- * Permanently delete a shop: its photos in storage, then every row. Service
- * role only. Used by the owner "Delete shop" button and the shop-lifecycle job.
- * Stripe billing records are not touched; they stay with Stripe as the
- * Privacy Policy describes.
+ * Permanently delete a shop: end its Stripe subscription, remove its photos
+ * in storage, then every row. Service role only. Used by "Delete shop",
+ * "Delete my account" and the shop-lifecycle job. Stripe keeps its own billing
+ * records, as the Privacy Policy describes.
  */
 export async function deleteShopPermanently(admin: Admin, shopId: string): Promise<void> {
+  // First, so a Stripe failure leaves the shop intact rather than billing an
+  // owner for a shop that no longer exists.
+  await cancelShopSubscriptions(admin, shopId);
   await removeShopImages(admin, shopId);
 
   for (const table of SHOP_CHILD_TABLES) {
@@ -37,6 +52,39 @@ export async function deleteShopPermanently(admin: Admin, shopId: string): Promi
   }
   const { error } = await admin.from("shops").delete().eq("id", shopId);
   if (error) throw new Error(`delete shop ${shopId}: ${error.message}`);
+}
+
+/**
+ * End the shop's subscription now, without a refund (Cancellation Policy
+ * sections 3 and 7). Stripe's cancel does not prorate or refund by default.
+ */
+async function cancelShopSubscriptions(admin: Admin, shopId: string): Promise<void> {
+  const { data, error } = await admin
+    .from("subscriptions")
+    .select("stripe_subscription_id, status, environment")
+    .eq("shop_id", shopId);
+  if (error) throw new Error(`read subscriptions for shop ${shopId}: ${error.message}`);
+
+  const configured = configuredPaymentsEnv();
+  for (const sub of data ?? []) {
+    if (!sub.stripe_subscription_id || !CHARGEABLE_STATUSES.has(sub.status)) continue;
+    if (sub.environment !== configured) {
+      // A test subscription never charges real money, so it may be left behind.
+      // A live one must be cancelled, which only the live deployment can do.
+      if (sub.environment === "live") {
+        throw new Error(`shop ${shopId} has a live subscription; delete it from the live app`);
+      }
+      console.warn("shop-deletion: test subscription left in Stripe", { shop_id: shopId });
+      continue;
+    }
+    try {
+      await createStripeClient(configured).subscriptions.cancel(sub.stripe_subscription_id);
+    } catch (e) {
+      // Already gone in Stripe is the outcome we want.
+      if ((e as { code?: string }).code === "resource_missing") continue;
+      throw new Error(`cancel subscription for shop ${shopId}: ${getStripeErrorMessage(e)}`);
+    }
+  }
 }
 
 /** Uploads live under "<shopId>/" (profile image) and "<shopId>/portfolio/". */

@@ -96,23 +96,7 @@ export const completeCalendarConnect = createServerFn({ method: "POST" })
 export const disconnectCalendar = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ ok: true }> => {
-    const { CALENDAR_CONNECTOR_ID, GATEWAY_BASE_URL } =
-      await import("@/server/googleCalendar.server");
-    const { getConnectionKeyForUser, deleteConnectionForUser } =
-      await import("@/server/appUserConnections.server");
-    const key = await getConnectionKeyForUser(context.userId, CALENDAR_CONNECTOR_ID);
-    if (key) {
-      const { disconnectAppUser } = await import("@/integrations/lovable/appUserConnector");
-      try {
-        await disconnectAppUser({
-          gatewayBaseUrl: GATEWAY_BASE_URL,
-          connectionAPIKey: key,
-          connectorId: CALENDAR_CONNECTOR_ID,
-        });
-      } catch (e) {
-        console.error("[gcal] gateway disconnect failed", e);
-      }
-    }
-    await deleteConnectionForUser(context.userId, CALENDAR_CONNECTOR_ID);
+    const { disconnectCalendarForUser } = await import("@/server/googleCalendar.server");
+    await disconnectCalendarForUser(context.userId);
     return { ok: true };
   });
