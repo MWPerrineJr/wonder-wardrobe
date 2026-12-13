@@ -22,7 +22,8 @@ export type ClientSummary = {
 };
 
 type BookingRow = {
-  customer_id: string;
+  /** NULL once the customer deleted their account. */
+  customer_id: string | null;
   customer_name: string | null;
   customer_phone: string | null;
   starts_at: string;
@@ -34,6 +35,9 @@ type BookingRow = {
 export function summarizeClients(rows: BookingRow[], now: Date): ClientSummary[] {
   const map = new Map<string, ClientSummary>();
   for (const r of rows) {
+    // A deleted account is no longer a client; the booking stays only in the
+    // shop's totals (Privacy Policy section 7).
+    if (r.customer_id === null) continue;
     // Walk-ins have no account of their own; group them by phone.
     const key =
       r.source === "walk_in" && r.customer_phone ? `walkin:${r.customer_phone}` : r.customer_id;

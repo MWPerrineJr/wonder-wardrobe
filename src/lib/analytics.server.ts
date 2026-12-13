@@ -30,9 +30,15 @@ type BookingRow = {
   payment_status: string;
   service_id: string;
   provider_id: string | null;
-  customer_id: string;
+  /** NULL once the customer deleted their account. */
+  customer_id: string | null;
   customer_name: string | null;
 };
+
+/** A deleted customer's bookings each count as a separate one-time visitor. */
+function customerKey(b: BookingRow): string {
+  return b.customer_id ?? `deleted:${b.id}`;
+}
 
 function startOfUtcDay(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
@@ -156,7 +162,7 @@ export async function buildShopAnalytics(
         .eq("shop_id", shopId)
         .lt("starts_at", start.toISOString())
         .limit(5000)
-        .returns<{ customer_id: string }[]>(),
+        .returns<{ customer_id: string | null }[]>(),
     ]);
 
   for (const res of [bookingsRes, servicesRes, providersRes, hoursRes, invitesRes, priorRes]) {
@@ -195,7 +201,9 @@ export async function buildShopAnalytics(
     else byBucket.set(key, [b]);
   }
 
-  const priorCustomers = new Set((priorRes.data ?? []).map((r) => r.customer_id));
+  const priorCustomers = new Set(
+    (priorRes.data ?? []).flatMap((r) => (r.customer_id ? [r.customer_id] : [])),
+  );
   const seenCustomers = new Set(priorCustomers);
 
   const series: SeriesPoint[] = keys.map((key) => {
@@ -204,8 +212,8 @@ export async function buildShopAnalytics(
     const noShow = rows.filter((b) => b.status === "no_show").length;
     let returning = 0;
     for (const b of rows) {
-      if (seenCustomers.has(b.customer_id)) returning += 1;
-      seenCustomers.add(b.customer_id);
+      if (seenCustomers.has(customerKey(b))) returning += 1;
+      seenCustomers.add(customerKey(b));
     }
     return {
       bucket: key,
@@ -359,7 +367,7 @@ export async function buildShopAnalytics(
   // ---------- retention ----------
   const customersInRange = new Map<string, { name: string; visits: number; revenue: number }>();
   for (const b of current) {
-    const entry = customersInRange.get(b.customer_id) ?? {
+    const entry = customersInRange.get(customerKey(b)) ?? {
       name: b.customer_name?.trim() || "Guest",
       visits: 0,
       revenue: 0,
@@ -367,7 +375,7 @@ export async function buildShopAnalytics(
     entry.visits += 1;
     if (BOOKED_STATUSES.has(b.status)) entry.revenue += b.price_cents;
     if (b.customer_name?.trim()) entry.name = b.customer_name.trim();
-    customersInRange.set(b.customer_id, entry);
+    customersInRange.set(customerKey(b), entry);
   }
   const returningCustomers = [...customersInRange.entries()].filter(
     ([id, c]) => priorCustomers.has(id) || c.visits > 1,

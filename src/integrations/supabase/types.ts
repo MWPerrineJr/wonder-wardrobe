@@ -221,7 +221,7 @@ export type Database = {
           cancellation_reason: string | null
           cancelled_at: string | null
           created_at: string
-          customer_id: string
+          customer_id: string | null
           customer_name: string | null
           customer_phone: string | null
           ends_at: string
@@ -249,7 +249,7 @@ export type Database = {
           cancellation_reason?: string | null
           cancelled_at?: string | null
           created_at?: string
-          customer_id: string
+          customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           ends_at: string
@@ -277,7 +277,7 @@ export type Database = {
           cancellation_reason?: string | null
           cancelled_at?: string | null
           created_at?: string
-          customer_id?: string
+          customer_id?: string | null
           customer_name?: string | null
           customer_phone?: string | null
           ends_at?: string
@@ -1428,6 +1428,7 @@ export type Database = {
       }
     }
     Functions: {
+      anonymize_customer_records: { Args: { p_user_id: string }; Returns: Json }
       expire_stale_booking_holds: { Args: never; Returns: number }
       get_survey_invite_by_token: {
         Args: { _token: string }

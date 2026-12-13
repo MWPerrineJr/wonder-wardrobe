@@ -33,6 +33,12 @@ describe("summarizeClients", () => {
     assert.equal(c.lapsed, false);
   });
 
+  it("leaves out bookings whose customer deleted their account", () => {
+    const clients = summarizeClients([row({}), row({ customer_id: null, customer_name: null })], now);
+    assert.equal(clients.length, 1);
+    assert.equal(clients[0].customer_id, "a");
+  });
+
   it("does not flag lapsed when a future booking exists", () => {
     const [c] = summarizeClients(
       [
