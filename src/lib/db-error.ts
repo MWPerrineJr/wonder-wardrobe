@@ -17,6 +17,7 @@ const SAFE_MESSAGES = new Set([
   "Shop ownership cannot be transferred this way",
   "Customers can only cancel a pending or confirmed booking",
   "Customers may only cancel their booking, not modify other fields",
+  "This shop isn't taking bookings right now",
 ]);
 
 export function dbError(error: unknown, context: string): Error {

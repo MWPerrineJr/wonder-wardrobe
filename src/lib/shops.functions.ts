@@ -14,15 +14,24 @@ function publicClient() {
   });
 }
 
+const SHOWN_SHOPS = 24;
+// One API page. Past this many live shops, the newest may be missed; move the
+// sort into list_live_shops then.
+const LIVE_SHOPS_FETCH_CAP = 1000;
+
 export const listPublicShops = createServerFn({ method: "GET" }).handler(async () => {
   const supabase = publicClient();
+  // The hosted API can't sort a function's results (it names the column
+  // "shops.created_at", which is out of scope), so sort here.
   const { data, error } = await supabase
     .rpc("list_live_shops")
-    .select("id, slug, name, description, address, cover_image_url, categories")
-    .order("created_at", { ascending: false })
-    .limit(24);
+    .select("id, slug, name, description, address, cover_image_url, categories, created_at")
+    .limit(LIVE_SHOPS_FETCH_CAP);
   if (error) throw dbError(error, "shops");
-  return data ?? [];
+  return (data ?? [])
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, SHOWN_SHOPS)
+    .map(({ created_at: _createdAt, ...shop }) => shop);
 });
 
 export const getPublicShopBySlug = createServerFn({ method: "GET" })

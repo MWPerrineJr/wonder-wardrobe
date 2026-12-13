@@ -33,16 +33,20 @@ export const Route = createFileRoute("/sitemap.xml")({
           });
 
           const pageSize = 1000;
+          const seenSlugs = new Set<string>();
           for (let offset = 0; ; ) {
+            // No .order(): the hosted API can't sort a function's results.
+            // Pages come back in the function's own order; seenSlugs guards
+            // against a repeat if that order shifts between pages.
             const { data, error } = await supabase
               .rpc("list_live_shops")
               .select("slug")
-              .order("id")
               .range(offset, offset + pageSize - 1);
             if (error) throw error;
             if (!data || data.length === 0) break;
             for (const row of data) {
-              if (!row.slug) continue;
+              if (!row.slug || seenSlugs.has(row.slug)) continue;
+              seenSlugs.add(row.slug);
               const location = router.buildLocation({
                 to: "/shop/$slug",
                 params: { slug: row.slug },
