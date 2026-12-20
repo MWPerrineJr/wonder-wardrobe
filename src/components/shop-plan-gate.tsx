@@ -10,12 +10,21 @@ const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { dateStyle: "long" });
 
 /**
- * The owner dashboard for one shop: the plan picker alone when the shop is
- * offline (the Cancellation Policy says the dashboard is locked then), and a
+ * The owner dashboard for one shop: only the plan picker and offlineActions when
+ * the shop is offline (the Cancellation Policy says the dashboard is locked), and a
  * reminder banner while a pre-paid-only shop is in its free notice window.
  * The public page and bookings are enforced in the database, not here.
  */
-export function ShopPlanGate({ shopId, children }: { shopId: string; children: ReactNode }) {
+export function ShopPlanGate({
+  shopId,
+  offlineActions,
+  children,
+}: {
+  shopId: string;
+  /** What an owner can still do while the rest of the dashboard is locked. */
+  offlineActions: ReactNode;
+  children: ReactNode;
+}) {
   // Same key as the upgrade panel, so both read one cached status.
   const { data: status } = useQuery({
     queryKey: ["owner", "billing", shopId],
@@ -39,6 +48,7 @@ export function ShopPlanGate({ shopId, children }: { shopId: string; children: R
           </p>
         </div>
         <AnalyticsUpgradePanel shopId={shopId} />
+        <div>{offlineActions}</div>
       </section>
     );
   }

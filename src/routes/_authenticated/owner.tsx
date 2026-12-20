@@ -110,6 +110,53 @@ function OwnerPage() {
   return <OwnerDashboard shops={shops} />;
 }
 
+function DeleteShopButton({ shop }: { shop: { id: string; name: string } }) {
+  const qc = useQueryClient();
+  const deletion = useMutation({
+    mutationFn: () => deleteShop({ data: { shopId: shop.id } }),
+    onSuccess: () => {
+      toast.success("Shop deleted.");
+      qc.invalidateQueries({ queryKey: ["owner", "shops"] });
+      qc.invalidateQueries({ queryKey: ["public"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <button
+          type="button"
+          disabled={deletion.isPending}
+          className="border border-error/50 text-error rounded-lg px-4 py-2 hover:bg-error/10 transition-colors font-label-md disabled:opacity-60"
+        >
+          <Icon name="delete" className="text-[16px] mr-1 align-middle" />
+          {deletion.isPending ? "Deleting…" : "Delete shop"}
+        </button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete “{shop.name}”?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This will permanently remove the shop, its services, providers, bookings, feedback, and
+            all related settings. Its subscription ends now, without a refund. This action cannot be
+            undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => deletion.mutate()}
+            className="bg-error text-on-error hover:bg-error/90"
+          >
+            Delete shop
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops>> }) {
   const [selectedId, setSelectedId] = useState<string | null>(shops[0]?.id ?? null);
   const [tab, setTab] = useState("overview");
@@ -118,7 +165,6 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
 
   const tour = useSetupTour(selected?.id ?? "none");
   const steps = buildTourSteps(selected);
-  const qc = useQueryClient();
   // Support inbox and diagnostics are platform-staff tools; hide them from shop owners.
   const staffQuery = useQuery({
     queryKey: ["is-platform-staff"],
@@ -130,17 +176,6 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
     staleTime: 5 * 60 * 1000,
   });
   const isStaff = staffQuery.data === true;
-
-  const deleteShopMutation = useMutation({
-    mutationFn: (shopId: string) => deleteShop({ data: { shopId } }),
-    onSuccess: () => {
-      toast.success("Shop deleted.");
-      qc.invalidateQueries({ queryKey: ["owner", "shops"] });
-      qc.invalidateQueries({ queryKey: ["public"] });
-      setSelectedId(null);
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
 
   useEffect(() => {
     if (tour.active) setTab(steps[Math.min(tour.step, steps.length - 1)].tab);
@@ -226,7 +261,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
           </button>
         </div>
 
-        <ShopPlanGate shopId={selected.id}>
+        <ShopPlanGate shopId={selected.id} offlineActions={<DeleteShopButton shop={selected} />}>
           <Tabs value={tab} onValueChange={setTab} className="w-full">
             <TabsList className="bg-surface border border-border-subtle">
               <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -300,33 +335,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
                 >
                   + Create another shop
                 </Link>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <button className="border border-error/50 text-error rounded-lg px-4 py-2 hover:bg-error/10 transition-colors font-label-md">
-                      <Icon name="delete" className="text-[16px] mr-1 align-middle" />
-                      Delete shop
-                    </button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Delete “{selected.name}”?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        This will permanently remove the shop, its services, providers, bookings,
-                        feedback, and all related settings. Its subscription ends now, without a
-                        refund. This action cannot be undone.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction
-                        onClick={() => deleteShopMutation.mutate(selected.id)}
-                        className="bg-error text-on-error hover:bg-error/90"
-                      >
-                        Delete shop
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                <DeleteShopButton shop={selected} />
               </div>
             </TabsContent>
 
@@ -557,16 +566,6 @@ function DetailsPanel({ shop }: { shop: ShopSummary }) {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: () => deleteShop({ data: { shopId: shop.id } }),
-    onSuccess: () => {
-      toast.success("Shop deleted.");
-      qc.invalidateQueries({ queryKey: ["owner", "shops"] });
-      qc.invalidateQueries({ queryKey: ["public"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
   function toggleCategory(cat: ServiceCategory) {
     setCategories((prev) => (prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]));
   }
@@ -719,36 +718,7 @@ function DetailsPanel({ shop }: { shop: ShopSummary }) {
           Permanently delete this shop and everything attached to it — services, providers,
           bookings, feedback, hours, and payment settings.
         </p>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <button
-              type="button"
-              className="border border-error/50 text-error rounded-lg px-4 py-2 hover:bg-error/10 transition-colors font-label-md"
-            >
-              <Icon name="delete" className="text-[16px] mr-1 align-middle" />
-              Delete shop
-            </button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete “{shop.name}”?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This will permanently remove the shop, its services, providers, bookings, feedback,
-                and all related settings. Its subscription ends now, without a refund. This action
-                cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => deleteMutation.mutate()}
-                className="bg-error text-on-error hover:bg-error/90"
-              >
-                Delete shop
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <DeleteShopButton shop={shop} />
       </div>
     </section>
   );
