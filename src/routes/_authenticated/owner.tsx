@@ -15,6 +15,7 @@ import { PublicLinkCard } from "@/components/public-link-card";
 import { PaymentsPanel } from "@/components/payments-panel";
 import { CalendarPanel } from "@/components/calendar-panel";
 import { ClientsPanel } from "@/components/clients-panel";
+import { TeamPanel } from "@/components/team-panel";
 
 import { ShopLinksPanel, type ShopLinkValues } from "@/components/shop-links-panel";
 import { ShopPlanGate } from "@/components/shop-plan-gate";
@@ -262,12 +263,27 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
         </div>
 
         <ShopPlanGate shopId={selected.id} offlineActions={<DeleteShopButton shop={selected} />}>
+          {selected.providers_count === 0 && (
+            <div className="bg-primary/10 border border-primary/30 rounded-xl p-4 flex flex-wrap items-center gap-3 mb-6">
+              <p className="text-body-md text-on-surface flex-1">
+                Customers can't book yet: nobody on your team is taking bookings.
+              </p>
+              <button
+                type="button"
+                onClick={() => setTab("team")}
+                className="bg-primary text-on-primary font-label-md text-label-md px-4 py-2 rounded-lg font-bold hover:bg-primary/90 transition"
+              >
+                Set up your team
+              </button>
+            </div>
+          )}
           <Tabs value={tab} onValueChange={setTab} className="w-full">
             <TabsList className="bg-surface border border-border-subtle">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="clients">Clients</TabsTrigger>
               <TabsTrigger value="details">Shop details</TabsTrigger>
               <TabsTrigger value="services">Services</TabsTrigger>
+              <TabsTrigger value="team">Team</TabsTrigger>
               <TabsTrigger value="hours">Hours</TabsTrigger>
               <TabsTrigger value="payments">Payments</TabsTrigger>
               <TabsTrigger value="links">Links</TabsTrigger>
@@ -286,7 +302,11 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
                   label="Active services"
                   value={selected.services_count}
                 />
-                <StatCard icon="groups" label="Team providers" value={selected.providers_count} />
+                <StatCard
+                  icon="groups"
+                  label="Providers taking bookings"
+                  value={selected.providers_count}
+                />
               </section>
               <div data-tour="public-link">
                 <PublicLinkCard slug={selected.slug} shopName={selected.name} />
@@ -330,6 +350,13 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
                   View public page
                 </Link>
                 <Link
+                  to="/provider"
+                  className="bg-surface border border-border-subtle text-on-surface rounded-lg px-4 py-2 hover:border-primary transition-colors font-label-md"
+                >
+                  <Icon name="calendar_today" className="text-[16px] mr-1 align-middle" />
+                  See all appointments
+                </Link>
+                <Link
                   to="/onboarding/owner"
                   className="bg-surface border border-border-subtle text-on-surface rounded-lg px-4 py-2 hover:border-primary transition-colors font-label-md"
                 >
@@ -348,6 +375,12 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
             <TabsContent value="services" className="mt-6">
               <div data-tour="services">
                 <ServicesPanel shopId={selected.id} />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="team" className="mt-6">
+              <div data-tour="team">
+                <TeamPanel shopId={selected.id} />
               </div>
             </TabsContent>
 
@@ -404,10 +437,13 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
   );
 }
 
-function buildTourSteps(shop: ShopSummary & { services_count?: number }): TourStep[] {
+function buildTourSteps(
+  shop: ShopSummary & { services_count?: number; providers_count?: number },
+): TourStep[] {
   const detailsDone = !!shop.description && !!shop.address && !!shop.cover_image_url;
   const categoriesDone = (shop.categories ?? []).length > 0;
   const servicesDone = (shop.services_count ?? 0) > 0;
+  const teamDone = (shop.providers_count ?? 0) > 0;
   const prepayDone = (shop.prepay_mode ?? "off") !== "off";
   const linksDone =
     !!shop.instagram_url ||
@@ -446,6 +482,16 @@ function buildTourSteps(shop: ShopSummary & { services_count?: number }): TourSt
       body: "Each service needs a name, how long it takes and what it costs. Durations drive the booking slots clients can pick.",
       status: servicesDone ? `${shop.services_count} active service(s)` : "No active services yet",
       done: servicesDone,
+    },
+    {
+      id: "team",
+      tab: "team",
+      title: "Add your team",
+      body: "List everyone customers can book, including yourself. Each person adds one more appointment your shop can take at the same time.",
+      status: teamDone
+        ? `${shop.providers_count} provider(s) taking bookings`
+        : "Nobody is taking bookings yet",
+      done: teamDone,
     },
     {
       id: "hours",

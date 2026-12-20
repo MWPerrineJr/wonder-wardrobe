@@ -85,6 +85,13 @@
       "when": 1797735321102,
       "tag": "0011_server_only_booking_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797735321103,
+      "tag": "0012_providers_without_login",
+      "breakpoints": true
     }
   ]
 }

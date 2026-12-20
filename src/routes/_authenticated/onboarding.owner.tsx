@@ -13,6 +13,7 @@ import {
   getCampaign,
   type Campaign,
 } from "@/lib/campaign";
+import { useAuth } from "@/hooks/use-auth";
 import { createOwnerShop } from "@/lib/owner.functions";
 import { SERVICE_CATEGORIES, type ServiceCategory } from "@/lib/categories";
 
@@ -39,9 +40,18 @@ function slugify(v: string) {
     .slice(0, 60);
 }
 
+function accountName(metadata: Record<string, unknown> | undefined): string {
+  const name = metadata?.["full_name"] ?? metadata?.["name"];
+  return typeof name === "string" ? name : "";
+}
+
 function OnboardingOwnerPage() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
+  // Until they type a name, offer the one on their account.
+  const { user } = useAuth();
+  const [typedOwnerName, setOwnerName] = useState<string | null>(null);
+  const ownerName = typedOwnerName ?? accountName(user?.user_metadata);
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [description, setDescription] = useState("");
@@ -108,6 +118,7 @@ function OnboardingOwnerPage() {
       const shop = await createOwnerShop({
         data: {
           name,
+          owner_display_name: ownerName,
           slug: slug || slugify(name),
           description: description || null,
           address: address || null,
@@ -192,6 +203,29 @@ function OnboardingOwnerPage() {
             </div>
             <p className="mt-1 text-label-sm text-on-surface-variant">
               Lowercase letters, numbers, and hyphens only.
+            </p>
+          </div>
+
+          <div>
+            <label
+              htmlFor="owner-display-name"
+              className="font-label-md text-label-md text-on-surface-variant block mb-1"
+            >
+              Your name, as customers will see it
+            </label>
+            <input
+              id="owner-display-name"
+              type="text"
+              required
+              minLength={2}
+              maxLength={80}
+              value={ownerName}
+              onChange={(e) => setOwnerName(e.target.value)}
+              className="w-full bg-surface-container border border-border-subtle rounded p-3 text-on-surface focus:border-primary focus:outline-none font-body-md text-body-md"
+            />
+            <p className="mt-1 text-label-sm text-on-surface-variant">
+              You start as your shop's first provider, so customers can book right away. Add others,
+              or stop taking bookings yourself, in the Team tab.
             </p>
           </div>
 

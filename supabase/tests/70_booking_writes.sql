@@ -44,6 +44,11 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub', '', true);
   PERFORM set_config('request.jwt.claims', '', true);
 
+  -- A shop can list a provider who has no login of their own.
+  INSERT INTO public.providers (shop_id, display_name)
+  VALUES (tests.uid('shop_a'), 'No Login Provider');
+
+  DELETE FROM public.providers WHERE display_name = 'No Login Provider';
   DELETE FROM public.bookings WHERE id = booking;
 END;
 $$;

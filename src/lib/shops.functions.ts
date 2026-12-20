@@ -97,7 +97,8 @@ export const getMyShops = createServerFn({ method: "GET" })
             supabase
               .from("providers")
               .select("id", { count: "exact", head: true })
-              .eq("shop_id", s.id),
+              .eq("shop_id", s.id)
+              .eq("is_active", true),
             supabase
               .from("bookings")
               .select("id", { count: "exact", head: true })

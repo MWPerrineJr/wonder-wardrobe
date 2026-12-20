@@ -12,8 +12,11 @@ import {
   normalizeWhatsapp,
 } from "@/lib/social-links";
 
+const providerNameSchema = z.string().trim().min(2, "Enter the provider's name").max(80);
+
 const CreateShopInput = z.object({
   name: z.string().min(2).max(80),
+  owner_display_name: providerNameSchema,
   slug: z
     .string()
     .min(2)
@@ -99,6 +102,15 @@ export const createOwnerShop = createServerFn({ method: "POST" })
       .select("id, slug, name")
       .single();
     if (shopError) throw dbError(shopError, "owner");
+
+    // A shop with no provider has no times to book, so the owner starts as the first one.
+    // If this fails the shop still exists: the dashboard asks them to add a provider.
+    const { error: providerError } = await supabaseAdmin.from("providers").insert({
+      shop_id: shop.id,
+      user_id: context.userId,
+      display_name: data.owner_display_name,
+    });
+    if (providerError) console.error("first provider insert failed", providerError.message);
 
     // Owner signup registry + 90-day signup trial window — tracking must never
     // block shop creation.
@@ -355,6 +367,63 @@ export const deleteService = createServerFn({ method: "POST" })
     if (error) throw dbError(error, "owner");
     if (!deleted) throw new Error("Service could not be deleted");
     return deleted;
+  });
+
+// ---------- Team ----------
+
+const PROVIDER_COLUMNS = "id, display_name, is_active";
+
+export const listShopProviders = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ shopId: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase
+      .from("providers")
+      .select(PROVIDER_COLUMNS)
+      .eq("shop_id", data.shopId)
+      .order("created_at", { ascending: true });
+    if (error) throw dbError(error, "owner");
+    return rows ?? [];
+  });
+
+/** Adds someone by name. They have no login here; the owner sees their bookings. */
+export const createProvider = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z.object({ shopId: z.string().uuid(), displayName: providerNameSchema }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    // The database only lets a shop's owner do this.
+    const { data: saved, error } = await context.supabase
+      .from("providers")
+      .insert({ shop_id: data.shopId, display_name: data.displayName })
+      .select(PROVIDER_COLUMNS)
+      .single();
+    if (error) throw dbError(error, "owner");
+    return saved;
+  });
+
+export const updateProvider = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        providerId: z.string().uuid(),
+        displayName: providerNameSchema.optional(),
+        isActive: z.boolean().optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: saved, error } = await context.supabase
+      .from("providers")
+      .update({ display_name: data.displayName, is_active: data.isActive })
+      .eq("id", data.providerId)
+      .select(PROVIDER_COLUMNS)
+      .maybeSingle();
+    if (error) throw dbError(error, "owner");
+    if (!saved) throw new Error("Provider not found");
+    return saved;
   });
 
 // ---------- Shop deletion ----------
