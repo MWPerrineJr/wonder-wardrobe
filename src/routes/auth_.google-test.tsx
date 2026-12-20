@@ -6,7 +6,7 @@ import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/use-auth";
 import { ConfirmSignOutDialog } from "@/components/confirm-sign-out";
 
-export const Route = createFileRoute("/auth/google-test")({
+export const Route = createFileRoute("/auth_/google-test")({
   staticData: { sitemap: false },
   head: () => ({
     meta: [

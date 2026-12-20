@@ -26,7 +26,7 @@ import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
-import { Route as AuthGoogleTestRouteImport } from './routes/auth.google-test'
+import { Route as AuthGoogleTestRouteImport } from './routes/auth_.google-test'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoEmbedRouteImport } from './routes/demo.embed'
 import { Route as ShopIndexRouteImport } from './routes/shop.index'
@@ -147,9 +147,9 @@ const AuthenticatedOwnerRoute = AuthenticatedOwnerRouteImport.update({
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthGoogleTestRoute = AuthGoogleTestRouteImport.update({
-  id: '/google-test',
-  path: '/google-test',
-  getParentRoute: () => AuthRoute,
+  id: '/auth_/google-test',
+  path: '/auth/google-test',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const DemoIndexRoute = DemoIndexRouteImport.update({
   id: '/demo/',
@@ -334,7 +334,7 @@ const LovableEmailTransactionalSendRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRouteWithChildren
+  '/auth': typeof AuthRoute
   '/barber': typeof BarberRoute
   '/cancellation': typeof CancellationRoute
   '/mcp': typeof McpRoute
@@ -385,7 +385,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/auth': typeof AuthRouteWithChildren
+  '/auth': typeof AuthRoute
   '/barber': typeof BarberRoute
   '/cancellation': typeof CancellationRoute
   '/mcp': typeof McpRoute
@@ -437,7 +437,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/auth': typeof AuthRouteWithChildren
+  '/auth': typeof AuthRoute
   '/barber': typeof BarberRoute
   '/cancellation': typeof CancellationRoute
   '/mcp': typeof McpRoute
@@ -452,7 +452,7 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRoute
-  '/auth/google-test': typeof AuthGoogleTestRoute
+  '/auth_/google-test': typeof AuthGoogleTestRoute
   '/demo/embed': typeof DemoEmbedRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/survey/$token': typeof SurveyTokenRoute
@@ -607,7 +607,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/account'
     | '/_authenticated/owner'
-    | '/auth/google-test'
+    | '/auth_/google-test'
     | '/demo/embed'
     | '/shop/$slug'
     | '/survey/$token'
@@ -645,7 +645,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  AuthRoute: typeof AuthRouteWithChildren
+  AuthRoute: typeof AuthRoute
   BarberRoute: typeof BarberRoute
   CancellationRoute: typeof CancellationRoute
   McpRoute: typeof McpRoute
@@ -658,6 +658,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  AuthGoogleTestRoute: typeof AuthGoogleTestRoute
   DemoEmbedRoute: typeof DemoEmbedRoute
   SurveyTokenRoute: typeof SurveyTokenRoute
   DemoIndexRoute: typeof DemoIndexRoute
@@ -802,12 +803,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOwnerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/auth/google-test': {
-      id: '/auth/google-test'
-      path: '/google-test'
+    '/auth_/google-test': {
+      id: '/auth_/google-test'
+      path: '/auth/google-test'
       fullPath: '/auth/google-test'
       preLoaderRoute: typeof AuthGoogleTestRouteImport
-      parentRoute: typeof AuthRoute
+      parentRoute: typeof rootRouteImport
     }
     '/demo/': {
       id: '/demo/'
@@ -1065,16 +1066,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
-interface AuthRouteChildren {
-  AuthGoogleTestRoute: typeof AuthGoogleTestRoute
-}
-
-const AuthRouteChildren: AuthRouteChildren = {
-  AuthGoogleTestRoute: AuthGoogleTestRoute,
-}
-
-const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
-
 interface ShopRouteChildren {
   ShopSlugRoute: typeof ShopSlugRoute
   ShopIndexRoute: typeof ShopIndexRoute
@@ -1092,7 +1083,7 @@ const ShopRouteWithChildren = ShopRoute._addFileChildren(ShopRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
-  AuthRoute: AuthRouteWithChildren,
+  AuthRoute: AuthRoute,
   BarberRoute: BarberRoute,
   CancellationRoute: CancellationRoute,
   McpRoute: McpRoute,
@@ -1106,6 +1097,7 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  AuthGoogleTestRoute: AuthGoogleTestRoute,
   DemoEmbedRoute: DemoEmbedRoute,
   SurveyTokenRoute: SurveyTokenRoute,
   DemoIndexRoute: DemoIndexRoute,

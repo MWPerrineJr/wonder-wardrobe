@@ -243,10 +243,13 @@ function AuthPage() {
               </div>
               <button
                 type="button"
-                onClick={() => navigate({ to: "/" })}
+                onClick={() => {
+                  if (next) window.location.href = next;
+                  else navigate({ to: "/" });
+                }}
                 className="w-full bg-primary text-on-primary font-label-md text-label-md py-3 rounded-lg font-bold hover:bg-primary/90 transition-all"
               >
-                Continue to home
+                {next ? "Continue" : "Continue to home"}
               </button>
               <button
                 type="button"

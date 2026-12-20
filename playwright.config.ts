@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const defaults: Record<string, string> = {
+import { FAKE_BACKEND_URL } from "./e2e/fake-backend";
+
+const testEnv: Record<string, string> = {
   PAYMENTS_ENV: "sandbox",
   VITE_PAYMENTS_ENV: "sandbox",
   STRIPE_SANDBOX_API_KEY: "ci_sandbox_stripe_connection",
@@ -8,16 +10,17 @@ const defaults: Record<string, string> = {
   LOVABLE_API_KEY: "ci_lovable_api_key",
   APP_URL: "http://127.0.0.1:4173",
   JOB_SECRET: "ci-job-secret-must-be-at-least-32-chars",
-  VITE_SUPABASE_URL: "https://example.supabase.co",
+  VITE_SUPABASE_URL: FAKE_BACKEND_URL,
   VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_ci_placeholder",
   VITE_SUPABASE_PROJECT_ID: "ci",
-  SUPABASE_URL: "https://example.supabase.co",
+  SUPABASE_URL: FAKE_BACKEND_URL,
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_ci_placeholder",
   SUPABASE_PROJECT_ID: "ci",
 };
 
-const webServerEnv: Record<string, string> = { ...defaults };
-for (const [key, value] of Object.entries(process.env)) {
+// testEnv wins: a shell that holds production settings must never point tests at them.
+const webServerEnv: Record<string, string> = {};
+for (const [key, value] of Object.entries({ ...process.env, ...testEnv })) {
   if (value !== undefined) webServerEnv[key] = value;
 }
 

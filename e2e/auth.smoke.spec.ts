@@ -1,12 +1,14 @@
 import { expect, test } from "@playwright/test";
 
+import { FAKE_BACKEND_PATTERN } from "./fake-backend";
+
 /**
  * Public auth screens only. Shop listing, booking, Checkout, refunds, and
  * signed-in owner/provider flows need a live Supabase project and Stripe
  * sandbox; those stay out of CI until E2E_FULL is wired to that environment.
  */
 test.beforeEach(async ({ page }) => {
-  await page.route(/supabase\.co/, async (route) => {
+  await page.route(FAKE_BACKEND_PATTERN, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
