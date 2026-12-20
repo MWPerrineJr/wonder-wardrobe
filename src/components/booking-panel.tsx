@@ -98,7 +98,11 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
       slotsQuery.refetch();
       toast.success("Appointment confirmed.");
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not save booking"),
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Could not save booking");
+      // The time may have just gone, so show what is open now.
+      slotsQuery.refetch();
+    },
   });
 
   const dueCents = service

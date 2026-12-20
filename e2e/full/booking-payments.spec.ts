@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { DEFAULT_TIME_ZONE, toShopDate } from "../../src/lib/booking-time";
 import {
   accessToken,
   addBooking,
@@ -176,7 +177,7 @@ test("when the shop cancels, the customer is refunded in full, even at short not
   const booking = await addBooking(shop, customer.id, startsAt, paid(shop));
 
   await signInAt(page, "/provider", shop.owner.email);
-  await page.locator('input[type="date"]').fill(startsAt.toLocaleDateString("en-CA"));
+  await page.locator('input[type="date"]').fill(toShopDate(startsAt, DEFAULT_TIME_ZONE));
   await expect(page.getByText("Paid $40.00")).toBeVisible();
   await page.getByRole("button", { name: "Mark cancelled" }).click();
   expect((await bookingById(booking.id)).status).toBe("confirmed");
@@ -204,7 +205,7 @@ test("a customer can't use the shop's controls to avoid the late fee", async ({ 
 
   // The owner's own request, sent with the customer's sign-in.
   await signInAt(page, "/provider", shop.owner.email);
-  await page.locator('input[type="date"]').fill(startsAt.toLocaleDateString("en-CA"));
+  await page.locator('input[type="date"]').fill(toShopDate(startsAt, DEFAULT_TIME_ZONE));
   await page.getByRole("button", { name: "Mark cancelled" }).click();
   await page.route("**/_serverFn/**", (route) =>
     route.fallback({

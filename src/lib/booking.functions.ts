@@ -218,8 +218,14 @@ export const createBooking = createServerFn({ method: "POST" })
     const returnTo =
       due > 0 ? resolveAppReturnUrl(data.returnUrl, { fallbackPath: RETURN_PATHS.booking }) : null;
 
+    // The page only offers open times, but a request can ask for any, and the shop's hours
+    // can change while the customer is filling in the form.
+    const { computeSlots } = await import("@/lib/slots.server");
+    const { slots } = await computeSlots(data);
+    if (!slots.includes(data.time)) {
+      throw new Error("That time isn't available. Please pick another.");
+    }
     const startsAt = toInstant(data.date, data.time, shopRow.timezone);
-    if (startsAt.getTime() <= Date.now()) throw new Error("Pick a time in the future");
     const endsAt = new Date(startsAt.getTime() + service.duration_minutes * 60_000);
 
     const { checkoutExpiresAt, holdExpiresAt } = paymentWindow(new Date(), bookingHoldMinutes());
