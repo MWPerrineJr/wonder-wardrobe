@@ -42,3 +42,7 @@ tsconfig.tsbuildinfo
 
 # Throwaway Supabase project for the full tests (scripts/e2e-stack.mjs)
 /.e2e/
+
+# Supabase CLI local state
+supabase/.branches/
+supabase/.temp/
