@@ -1,8 +1,11 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { isClosedPrepaidBooking } from "@/lib/cancellation";
 import { dbError } from "@/lib/db-error";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Database } from "@/integrations/supabase/types";
 
 export type ProviderBooking = {
   id: string;
@@ -13,11 +16,17 @@ export type ProviderBooking = {
   customer_name: string | null;
   customer_phone: string | null;
   notes: string | null;
+  payment_status: string;
+  amount_paid_cents: number;
+  refunded_cents: number;
   service: { id: string; name: string; duration_minutes: number } | null;
+  /** Null when the customer was happy with anyone. */
+  provider: { display_name: string } | null;
 };
 
 export type ProviderDay = {
-  provider: { id: string; display_name: string; shop_id: string; shop_name: string } | null;
+  /** Whose appointments these are; null when the account has no shop or provider profile. */
+  schedule: { title: string; shopNames: string } | null;
   bookings: ProviderBooking[];
 };
 
@@ -41,6 +50,9 @@ export const getMyProviderProfile = createServerFn({ method: "GET" })
       .from("providers")
       .select("display_name, avatar_url, shop:shops(name, slug)")
       .eq("user_id", context.userId)
+      // An owner has a profile in each of their shops.
+      .order("created_at", { ascending: true })
+      .limit(1)
       .maybeSingle();
     if (error) throw dbError(error, "provider");
     const shopJoin = data?.shop;
@@ -54,9 +66,48 @@ export const getMyProviderProfile = createServerFn({ method: "GET" })
     };
   });
 
+type ScheduleScope = { filter: string; schedule: NonNullable<ProviderDay["schedule"]> };
+
 /**
- * Range variant of the provider day query — powers the week and month calendar views.
- * startDate/endDate are inclusive local dates (YYYY-MM-DD); range is capped at 62 days.
+ * Owners see every appointment at their shops: nobody else can see one booked with "any
+ * provider", or with staff who have no login. Other providers see their own.
+ */
+async function findScheduleScope(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<ScheduleScope | null> {
+  const [shops, seats] = await Promise.all([
+    supabase.from("shops").select("id, name").eq("owner_id", userId).order("created_at"),
+    supabase
+      .from("providers")
+      .select("id, display_name, shop:shops(name)")
+      .eq("user_id", userId)
+      .order("created_at"),
+  ]);
+  if (shops.error) throw dbError(shops.error, "provider");
+  if (seats.error) throw dbError(seats.error, "provider");
+
+  const filters: string[] = [];
+  if (shops.data.length) filters.push(`shop_id.in.(${shops.data.map((s) => s.id).join(",")})`);
+  if (seats.data.length) filters.push(`provider_id.in.(${seats.data.map((p) => p.id).join(",")})`);
+  if (!filters.length) return null;
+
+  const shopNames = new Set([
+    ...shops.data.map((s) => s.name),
+    ...seats.data.map((p) => p.shop.name),
+  ]);
+  return {
+    filter: filters.join(","),
+    schedule: {
+      title: shops.data.length ? "All providers" : seats.data[0]!.display_name,
+      shopNames: [...shopNames].join(", "),
+    },
+  };
+}
+
+/**
+ * Appointments between two local dates (YYYY-MM-DD, inclusive) for the day, week and
+ * month calendar views; the range is capped at 62 days.
  */
 export const getMyProviderRange = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -71,13 +122,8 @@ export const getMyProviderRange = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<ProviderDay> => {
     const { supabase, userId } = context;
-    const { data: provider, error: pErr } = await supabase
-      .from("providers")
-      .select("id, display_name, shop_id, shop:shops(name)")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (pErr) throw dbError(pErr, "provider");
-    if (!provider) return { provider: null, bookings: [] };
+    const scope = await findScheduleScope(supabase, userId);
+    if (!scope) return { schedule: null, bookings: [] };
 
     const toUtcMidnight = (iso: string) => {
       const [y, m, d] = iso.split("-").map(Number);
@@ -97,24 +143,30 @@ export const getMyProviderRange = createServerFn({ method: "POST" })
       .from("bookings")
       .select(
         `id, starts_at, ends_at, status, price_cents, customer_name, customer_phone, notes,
-         service:services(id, name, duration_minutes)`,
+         payment_status, amount_paid_cents, refunded_cents,
+         service:services(id, name, duration_minutes), provider:providers(display_name)`,
       )
-      .eq("provider_id", provider.id)
+      .or(scope.filter)
       .gte("starts_at", rangeStart.toISOString())
       .lt("starts_at", rangeEnd.toISOString())
       .order("starts_at");
     if (error) throw dbError(error, "provider");
 
-    return {
-      provider: {
-        id: provider.id,
-        display_name: provider.display_name,
-        shop_id: provider.shop_id,
-        shop_name: (provider as unknown as { shop?: { name?: string } }).shop?.name ?? "",
-      },
-      bookings: (bookings ?? []) as unknown as ProviderBooking[],
-    };
+    return { schedule: scope.schedule, bookings: bookings ?? [] };
   });
+
+/** The booking, if this person owns its shop or is its provider. Its customer may not. */
+async function bookingForShopSide(admin: SupabaseClient<Database>, id: string, userId: string) {
+  const { data: booking, error } = await admin
+    .from("bookings")
+    .select("id, status, payment_status, shop:shops(owner_id), provider:providers(user_id)")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw dbError(error, "provider");
+  const isShopSide = booking?.shop.owner_id === userId || booking?.provider?.user_id === userId;
+  if (!booking || !isShopSide) throw new Error("Only the shop can change this appointment");
+  return booking;
+}
 
 export const setBookingStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -127,21 +179,35 @@ export const setBookingStatus = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { data: saved, error } = await context.supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const booking = await bookingForShopSide(supabaseAdmin, data.bookingId, context.userId);
+
+    if (data.status === "cancelled") {
+      const { cancelBooking } = await import("@/lib/booking-cancellation.server");
+      return cancelBooking(supabaseAdmin, booking.id, "shop");
+    }
+    if (isClosedPrepaidBooking(booking)) {
+      throw new Error("This prepaid appointment was cancelled. Ask the customer to book again.");
+    }
+
+    const { data: saved, error } = await supabaseAdmin
       .from("bookings")
       .update({ status: data.status })
-      .eq("id", data.bookingId)
-      .select("id, status, starts_at")
-      .single();
+      .eq("id", booking.id)
+      // Changed by someone else since we read it, for example cancelled and refunded.
+      .eq("status", booking.status)
+      .select("id, status")
+      .maybeSingle();
     if (error) throw dbError(error, "provider");
-    if (data.status === "confirmed" && saved) {
+    if (!saved) throw new Error("This appointment just changed. Refresh and try again.");
+
+    if (saved.status === "confirmed") {
       try {
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { enqueueCalendarSync } = await import("@/lib/booking-calendar-outbox");
         await enqueueCalendarSync(supabaseAdmin, saved.id);
       } catch (e) {
         console.error("[provider] calendar enqueue skipped", e);
       }
     }
-    return saved;
+    return { ...saved, refundCents: 0, feeCents: 0, refundError: null };
   });

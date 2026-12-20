@@ -25,6 +25,7 @@ import {
   DEFAULT_CANCELLATION_POLICY,
   formatMoney,
   policySentences,
+  LATE_PAYMENT_REASON,
   refundForCancellation,
 } from "@/lib/cancellation";
 import {
@@ -376,6 +377,12 @@ function BookingRow({ b }: { b: MyBooking }) {
           {b.shop?.name ?? "Shop"}
           {b.provider?.display_name ? ` · with ${b.provider.display_name}` : ""}
         </div>
+        {b.cancellation_reason === LATE_PAYMENT_REASON && (
+          <p className="text-body-sm text-on-surface-variant mt-1">
+            Your payment came in after this time was released, so we refunded it in full. Please
+            book another time.
+          </p>
+        )}
       </div>
       <div className="flex items-center gap-3 flex-wrap">
         {price ? <span className="font-bold text-on-surface">{price}</span> : null}

@@ -1,10 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { dbError } from "@/lib/db-error";
-import { configuredPaymentsEnv } from "@/lib/payments-env";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { refundForCancellation, type CancellationPolicy } from "@/lib/cancellation";
+import type { CancellationPolicy } from "@/lib/cancellation";
 import {
   AccountDeletionBlockedError,
   DELETE_CONFIRMATION_WORD,
@@ -30,6 +29,7 @@ export type MyBooking = {
   payment_status: string | null;
   amount_paid_cents: number | null;
   refunded_cents?: number | null;
+  cancellation_reason?: string | null;
   notes: string | null;
   shop: { id: string; name: string; slug: string | null; address?: string | null } | null;
   service: { id: string; name: string; duration_minutes: number | null } | null;
@@ -92,105 +92,18 @@ export const cancelMyBooking = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ bookingId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
-    const { supabase } = context;
-
-    // Read the booking (RLS scopes this to the caller) plus the shop's policy
-    // so the refund is computed from stored values, never from client input.
-    const { data: before, error: readErr } = await supabase
+    const { data: mine, error } = await context.supabase
       .from("bookings")
-      .select(
-        `id, starts_at, amount_paid_cents, payment_status, stripe_payment_intent_id,
-         payment_environment, provider_id, google_event_id,
-         shop:shops(cancel_free_hours, late_cancel_fee_percent)`,
-      )
+      .select("id")
       .eq("id", data.bookingId)
-      .single();
-    if (readErr) throw dbError(readErr, "account");
-
-    // Only status is sent; the DB trigger (restrict_customer_booking_update)
-    // enforces that a customer can only move their own booking to
-    // "cancelled" from "pending"/"confirmed" and cannot touch any other
-    // column, regardless of what a client sends.
-    const { data: saved, error } = await supabase
-      .from("bookings")
-      .update({ status: "cancelled" })
-      .eq("id", data.bookingId)
-      .select("id, status")
-      .single();
+      .eq("customer_id", context.userId)
+      .maybeSingle();
     if (error) throw dbError(error, "account");
-
-    // Pull the mirrored event off the provider's Google Calendar, best-effort.
-    try {
-      const { removeBookingFromCalendar } = await import("@/server/googleCalendar.server");
-      await removeBookingFromCalendar(before.provider_id, before.google_event_id);
-    } catch (e) {
-      console.error("[account] calendar cleanup skipped", e);
-    }
-
-    const shopPolicy = (
-      before as unknown as {
-        shop?: { cancel_free_hours?: number; late_cancel_fee_percent?: number } | null;
-      }
-    ).shop;
-    const policy: CancellationPolicy = {
-      freeHours: shopPolicy?.cancel_free_hours ?? 24,
-      lateFeePercent: shopPolicy?.late_cancel_fee_percent ?? 50,
-      rescheduleAllowed: true,
-      rescheduleMinHours: 24,
-    };
-    const outcome = refundForCancellation(before.amount_paid_cents ?? 0, before.starts_at, policy);
-
-    const paid = before.payment_status === "paid" && (before.amount_paid_cents ?? 0) > 0;
-    if (!paid || outcome.refundCents <= 0) {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      await supabaseAdmin
-        .from("bookings")
-        .update({ cancelled_at: new Date().toISOString() })
-        .eq("id", before.id);
-      return { ...saved, refundCents: 0, feeCents: outcome.feeCents, refundError: null };
-    }
+    if (!mine) throw new Error("Appointment not found");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const configured = configuredPaymentsEnv();
-    const chargedIn =
-      before.payment_environment === "live" || before.payment_environment === "sandbox"
-        ? before.payment_environment
-        : configured;
-    const env = chargedIn;
-    let refundError: string | null = null;
-    let refunded = 0;
-    if (env !== configured) {
-      refundError = `This booking was charged in ${env} mode; this deployment is ${configured}`;
-    } else if (before.stripe_payment_intent_id) {
-      const { createStripeClient, getStripeErrorMessage } = await import("@/lib/stripe.server");
-      try {
-        const stripe = createStripeClient(env);
-        await stripe.refunds.create({
-          payment_intent: before.stripe_payment_intent_id,
-          amount: outcome.refundCents,
-        });
-        refunded = outcome.refundCents;
-      } catch (e) {
-        refundError = getStripeErrorMessage(e);
-      }
-    } else {
-      refundError = "No payment on file to refund";
-    }
-
-    await supabaseAdmin
-      .from("bookings")
-      .update({
-        cancelled_at: new Date().toISOString(),
-        refunded_cents: refunded,
-        payment_status: refundError
-          ? "refund_failed"
-          : outcome.feeCents > 0
-            ? "partially_refunded"
-            : "refunded",
-      })
-      .eq("id", before.id);
-
-    return { ...saved, refundCents: refunded, feeCents: outcome.feeCents, refundError };
+    const { cancelBooking } = await import("@/lib/booking-cancellation.server");
+    return cancelBooking(supabaseAdmin, mine.id, "customer");
   });
 
 export const listMyBookings = createServerFn({ method: "GET" })
@@ -200,7 +113,7 @@ export const listMyBookings = createServerFn({ method: "GET" })
     const { data, error } = await supabase
       .from("bookings")
       .select(
-        `id, starts_at, ends_at, status, price_cents, payment_status, amount_paid_cents, refunded_cents, notes,
+        `id, starts_at, ends_at, status, price_cents, payment_status, amount_paid_cents, refunded_cents, cancellation_reason, notes,
          shop:shops(id, name, slug, address, cancel_free_hours, late_cancel_fee_percent, reschedule_allowed, reschedule_min_hours),
          service:services(id, name, duration_minutes),
          provider:providers(id, display_name)`,

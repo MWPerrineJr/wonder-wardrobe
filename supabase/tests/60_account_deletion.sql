@@ -79,16 +79,11 @@ BEGIN
     'the owner''s notes about the customer are deleted'
   );
 
-  -- The owner can still update an anonymized booking.
-  PERFORM tests.as_user(owner);
-  SET LOCAL ROLE authenticated;
+  -- The shop can still update an anonymized booking.
   UPDATE public.bookings SET status = 'completed' WHERE id = old_booking;
-  RESET ROLE;
-  PERFORM set_config('request.jwt.claim.sub', '', true);
-  PERFORM set_config('request.jwt.claims', '', true);
   PERFORM tests.assert(
     (SELECT status = 'completed' FROM public.bookings WHERE id = old_booking),
-    'an owner can update a booking whose customer was deleted'
+    'a shop can update a booking whose customer was deleted'
   );
 
   -- Deleting the login keeps any booking that still pointed at it.

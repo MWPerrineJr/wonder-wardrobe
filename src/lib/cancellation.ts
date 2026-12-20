@@ -1,5 +1,13 @@
 /** Shared cancellation-policy math and copy, used by both client and server. */
 
+/** Stored on a booking that was refunded because its payment came in too late. */
+export const LATE_PAYMENT_REASON = "late_payment";
+
+/** Its money has been settled, so reopening it would give the appointment away. */
+export function isClosedPrepaidBooking(b: { status: string; payment_status: string }): boolean {
+  return b.status === "cancelled" && b.payment_status !== "not_required";
+}
+
 export type CancellationPolicy = {
   freeHours: number;
   lateFeePercent: number;

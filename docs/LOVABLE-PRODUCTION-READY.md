@@ -128,7 +128,7 @@ A live key sitting in the environment **does not** turn on live mode. Only `PAYM
 | `APP_USER_CONNECTION_KEY_SECRET`                    | Calendar tokens     | AES key for stored Google tokens. **If rotated, every provider must reconnect Calendar.** Do not lose it. |
 | `LOVABLE_SEND_URL`                                  | Email override      | Optional. Leave unset unless Lovable support told you to set it.                                          |
 | `AI_MAX_ENRICH_PER_DAY` / `AI_MAX_REPORTS_PER_DAY`  | Job caps            | Optional (defaults 200 / 40).                                                                             |
-| `BOOKING_HOLD_MINUTES`                              | Unpaid holds        | Optional, 5–120, default 30.                                                                              |
+| `BOOKING_HOLD_MINUTES`                              | Unpaid holds        | Optional, 30–120, default 30.                                                                             |
 
 ### 3.4 Proof the process can run
 

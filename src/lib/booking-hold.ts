@@ -2,6 +2,13 @@
 
 export const DEFAULT_HOLD_MINUTES = 30;
 
+/** Stripe won't close a checkout sooner than this after opening it. */
+const MIN_CHECKOUT_MINUTES = 30;
+/** Covers the moment between working out the closing time and Stripe opening the checkout. */
+const CHECKOUT_MARGIN_MINUTES = 1;
+/** Time for Stripe to tell us about a payment made just before checkout closed. */
+const PAYMENT_NOTICE_MINUTES = 5;
+
 export const SLOT_HOLDING_STATUSES = ["pending", "confirmed"] as const;
 
 export type OccupyingBooking = {
@@ -12,8 +19,18 @@ export type OccupyingBooking = {
   holdExpiresAt: string | null;
 };
 
-export function holdExpiryIso(now = new Date(), minutes = DEFAULT_HOLD_MINUTES): string {
-  return new Date(now.getTime() + minutes * 60_000).toISOString();
+/** How long a customer can pay, and how long the time stays theirs: always a little longer. */
+export function paymentWindow(
+  now: Date,
+  minutes: number,
+): { checkoutExpiresAt: number; holdExpiresAt: string } {
+  const checkoutMinutes = Math.max(minutes, MIN_CHECKOUT_MINUTES) + CHECKOUT_MARGIN_MINUTES;
+  const checkoutExpiresMs = now.getTime() + checkoutMinutes * 60_000;
+  return {
+    // Stripe counts in whole seconds.
+    checkoutExpiresAt: Math.floor(checkoutExpiresMs / 1000),
+    holdExpiresAt: new Date(checkoutExpiresMs + PAYMENT_NOTICE_MINUTES * 60_000).toISOString(),
+  };
 }
 
 export function rangesOverlap(aStart: number, aEnd: number, bStart: number, bEnd: number): boolean {

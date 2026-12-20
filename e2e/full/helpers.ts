@@ -72,6 +72,18 @@ export async function createUser(role: string): Promise<{ id: string; email: str
   return { id: data.user.id, email };
 }
 
+/** What a signed-in browser sends with its requests. */
+export async function accessToken(email: string): Promise<string> {
+  const client = createClient(
+    requiredEnv("SUPABASE_URL"),
+    requiredEnv("SUPABASE_PUBLISHABLE_KEY"),
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const { data, error } = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  if (error) throw error;
+  return data.session.access_token;
+}
+
 export type TestShop = {
   id: string;
   slug: string;
@@ -128,6 +140,44 @@ export async function createShopOnTrial(
   const subscriptionId = `sub_${suffix}`;
   await sendSubscriptionEvent({ shopId: shop.id, subscriptionId });
   return { id: shop.id, slug: shop.slug, name, owner, subscriptionId };
+}
+
+type BookingInsert = Database["public"]["Tables"]["bookings"]["Insert"];
+
+/** Puts a booking straight into the database, for journeys that start once one exists. */
+export async function addBooking(
+  shop: TestShop,
+  customerId: string,
+  startsAt: Date,
+  details: Partial<BookingInsert> = {},
+) {
+  const service = dataOrThrow(
+    await admin.from("services").select("id").eq("shop_id", shop.id).single(),
+  );
+  const provider = dataOrThrow(
+    await admin.from("providers").select("id").eq("shop_id", shop.id).single(),
+  );
+  return dataOrThrow(
+    await admin
+      .from("bookings")
+      .insert({
+        shop_id: shop.id,
+        service_id: service.id,
+        provider_id: provider.id,
+        customer_id: customerId,
+        customer_name: "Casey Customer",
+        starts_at: startsAt.toISOString(),
+        ends_at: new Date(startsAt.getTime() + 30 * 60 * 1000).toISOString(),
+        price_cents: 4000,
+        ...details,
+      })
+      .select("*")
+      .single(),
+  );
+}
+
+export async function bookingById(id: string) {
+  return dataOrThrow(await admin.from("bookings").select("*").eq("id", id).single());
 }
 
 export async function fillSignIn(page: Page, email: string) {
@@ -199,7 +249,12 @@ export async function sendBookingPaidEvent(booking: {
   });
 }
 
-type StripeCall = { method: string; path: string; params: Record<string, string> };
+type StripeCall = {
+  method: string;
+  path: string;
+  params: Record<string, string>;
+  idempotencyKey: string | null;
+};
 
 /** What the app asked Stripe to do to one object, oldest first. */
 export function stripeCalls(matches: (call: StripeCall) => boolean): StripeCall[] {

@@ -45,9 +45,7 @@ BEGIN
   );
   RESET ROLE;
 
-  -- Customer A books at shop A.
-  PERFORM tests.as_user(tests.uid('customer_a'));
-  SET LOCAL ROLE authenticated;
+  -- The server books customer A at shop A (70_booking_writes: nobody else can).
   INSERT INTO public.bookings (
     shop_id, provider_id, service_id, customer_id, starts_at, ends_at, price_cents, status, payment_status
   ) VALUES (
@@ -62,33 +60,20 @@ BEGIN
     'not_required'
   ) RETURNING id INTO booking_a;
 
+  PERFORM tests.as_user(tests.uid('customer_a'));
+  SET LOCAL ROLE authenticated;
   SELECT count(*) INTO seen FROM public.bookings WHERE id = booking_a;
   PERFORM tests.assert(seen = 1, 'customer A should see their own booking');
   RESET ROLE;
 
-  -- Customer B cannot see or cancel customer A's booking. RLS makes the
-  -- update a no-op (zero rows) rather than an error.
+  -- Customer B cannot see customer A's booking.
   PERFORM tests.as_user(tests.uid('customer_b'));
   SET LOCAL ROLE authenticated;
   SELECT count(*) INTO seen FROM public.bookings WHERE id = booking_a;
   PERFORM tests.assert(seen = 0, 'customer B must not see customer A bookings');
-  UPDATE public.bookings SET status = 'cancelled' WHERE id = booking_a;
-  RESET ROLE;
-  SELECT count(*) INTO seen FROM public.bookings WHERE id = booking_a AND status = 'pending';
-  PERFORM tests.assert(seen = 1, 'customer B must not cancel customer A bookings');
-
-  -- Customer A cannot change price, only cancel.
-  PERFORM tests.as_user(tests.uid('customer_a'));
-  SET LOCAL ROLE authenticated;
-  PERFORM tests.throws(
-    format($sql$UPDATE public.bookings SET price_cents = 1 WHERE id = %L$sql$, booking_a),
-    '%cancel%'
-  );
-  UPDATE public.bookings SET status = 'cancelled' WHERE id = booking_a;
   RESET ROLE;
 
-  -- Shop B's owner cannot read shop A's remaining booking rows (the cancelled one
-  -- is still isolated by shop owner policy).
+  -- Shop B's owner cannot read shop A's booking rows.
   PERFORM tests.as_user(tests.uid('owner_b'));
   SET LOCAL ROLE authenticated;
   SELECT count(*) INTO seen FROM public.bookings WHERE shop_id = tests.uid('shop_a');

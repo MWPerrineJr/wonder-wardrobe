@@ -78,6 +78,13 @@
       "when": 1797122820128,
       "tag": "0010_apply_pending_0006_to_0009",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797735321102,
+      "tag": "0011_server_only_booking_writes",
+      "breakpoints": true
     }
   ]
 }

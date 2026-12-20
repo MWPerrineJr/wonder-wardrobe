@@ -28,6 +28,9 @@ function stripeResponse(method, path, params) {
       url: bookingId ? params["success_url"] : null,
     };
   }
+  if (path.startsWith("checkout/sessions/") && path.endsWith("/expire")) {
+    return { id: path.split("/")[2], object: "checkout.session", status: "expired" };
+  }
   if (resource === "subscriptions" && method === "DELETE") return { id, status: "canceled" };
   if (resource === "subscriptions") {
     return { id, cancel_at_period_end: params["cancel_at_period_end"] === "true" };
@@ -49,7 +52,12 @@ globalThis.fetch = async (input, init) => {
   const params = Object.fromEntries([...url.searchParams, ...new URLSearchParams(body)]);
   appendFileSync(
     process.env.E2E_STRIPE_LOG,
-    `${JSON.stringify({ method: request.method, path, params })}\n`,
+    `${JSON.stringify({
+      method: request.method,
+      path,
+      params,
+      idempotencyKey: request.headers.get("idempotency-key"),
+    })}\n`,
   );
 
   const response = stripeResponse(request.method, path, params);

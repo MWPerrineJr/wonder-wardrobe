@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { amountDueCents } from "@/lib/booking-money";
-import { DEFAULT_HOLD_MINUTES, holdExpiryIso } from "@/lib/booking-hold";
+import { DEFAULT_HOLD_MINUTES, paymentWindow } from "@/lib/booking-hold";
 import { toInstant } from "@/lib/booking-time";
 import { dbError } from "@/lib/db-error";
 import { configuredPaymentsEnv } from "@/lib/payments-env";
@@ -218,7 +218,12 @@ export const createBooking = createServerFn({ method: "POST" })
     if (startsAt.getTime() <= Date.now()) throw new Error("Pick a time in the future");
     const endsAt = new Date(startsAt.getTime() + service.duration_minutes * 60_000);
 
-    const { data: saved, error } = await supabase
+    const { checkoutExpiresAt, holdExpiresAt } = paymentWindow(new Date(), bookingHoldMinutes());
+
+    // Only the server may write bookings: the database refuses customers, who could
+    // otherwise set their own price or mark a booking paid.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: saved, error } = await supabaseAdmin
       .from("bookings")
       .insert({
         shop_id: data.shopId,
@@ -235,7 +240,7 @@ export const createBooking = createServerFn({ method: "POST" })
         payment_status: due > 0 ? "awaiting_payment" : "not_required",
         amount_due_cents: due > 0 ? due : null,
         payment_environment: due > 0 ? env : null,
-        hold_expires_at: due > 0 ? holdExpiryIso(new Date(), bookingHoldMinutes()) : null,
+        hold_expires_at: due > 0 ? holdExpiresAt : null,
       })
       .select(
         `id, starts_at, ends_at, status, price_cents, customer_name, customer_phone, notes,
@@ -260,6 +265,7 @@ export const createBooking = createServerFn({ method: "POST" })
       const label = mode === "deposit" ? "Booking deposit" : "Appointment";
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
+        expires_at: checkoutExpiresAt,
         line_items: [
           {
             quantity: 1,
@@ -279,7 +285,6 @@ export const createBooking = createServerFn({ method: "POST" })
         cancel_url: withSearchParams(returnTo, { paid: "0", booking: booking.id }),
       } satisfies Stripe.Checkout.SessionCreateParams);
 
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const attached = await supabaseAdmin
         .from("bookings")
         .update({
@@ -303,7 +308,7 @@ export const createBooking = createServerFn({ method: "POST" })
 
 function bookingHoldMinutes(): number {
   const n = Number(process.env["BOOKING_HOLD_MINUTES"]);
-  return Number.isFinite(n) && n >= 5 && n <= 120 ? n : DEFAULT_HOLD_MINUTES;
+  return Number.isFinite(n) && n >= 30 && n <= 120 ? n : DEFAULT_HOLD_MINUTES;
 }
 
 async function cancelUnpaidHold(bookingId: string): Promise<void> {

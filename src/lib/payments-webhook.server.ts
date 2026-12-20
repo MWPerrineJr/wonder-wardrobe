@@ -1,5 +1,7 @@
 import type { StripeEnv } from "./stripe.server.ts";
+import { refundBookingPayment } from "./booking-refund.server.ts";
 import { enqueueCalendarSync } from "./booking-calendar-outbox.ts";
+import { LATE_PAYMENT_REASON } from "./cancellation.ts";
 import { configuredPaymentsEnv, PaymentsConfigError } from "./payments-env.ts";
 import { shouldRecordTrialEvent, trialEventForPlanState } from "./trial-events.ts";
 import {
@@ -20,6 +22,8 @@ import {
   type CheckoutSessionLike,
 } from "./payments-webhook.logic.ts";
 
+type BookingStatus =
+  import("@/integrations/supabase/types").Database["public"]["Enums"]["booking_status"];
 type Admin = Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"];
 
 export type StripeEvent = {
@@ -138,6 +142,11 @@ async function loadBooking(admin: Admin, bookingId: string): Promise<BookingLike
   return result.data as BookingLike;
 }
 
+/** Postgres code for a rule our own triggers enforce, such as "that time is taken". */
+const RULE_REFUSED = "P0001";
+
+const SETTLED_PAYMENTS = new Set(["refunded", "partially_refunded", "refund_failed"]);
+
 async function markBookingPaid(
   admin: Admin,
   env: StripeEnv,
@@ -152,6 +161,13 @@ async function markBookingPaid(
 
   const booking = await loadBooking(admin, meta.bookingId);
   assertBookingPaymentMatches(env, session, booking);
+  if (SETTLED_PAYMENTS.has(booking.payment_status)) return;
+  if (booking.status === "cancelled") {
+    // Already paid for, then cancelled with nothing to refund: the late fee was all of it.
+    if (booking.payment_status === "paid") return;
+    await refundLatePayment(admin, env, booking, session);
+    return;
+  }
 
   const result = await admin
     .from("bookings")
@@ -165,11 +181,57 @@ async function markBookingPaid(
     .eq("id", booking.id)
     .eq("shop_id", booking.shop_id)
     .eq("stripe_checkout_session_id", session.id as string)
+    // Cancelled since we read it: match nothing, so Stripe's retry refunds the payment.
+    .eq("status", booking.status as BookingStatus)
     .select("id");
+  if (result.error?.code === RULE_REFUSED) {
+    await refundLatePayment(admin, env, booking, session);
+    return;
+  }
   requireOk(result, "Booking paid update failed");
   if (!result.data?.length)
     throw new WebhookError("Booking paid update matched zero rows", "retryable");
   await enqueueCalendarSync(admin, booking.id);
+}
+
+/**
+ * The customer paid, but the booking is gone: it was cancelled, or its hold ran out and
+ * someone else has the time. Give all the money back. If any step fails, Stripe sends the
+ * event again; the refund itself only happens once per booking.
+ */
+async function refundLatePayment(
+  admin: Admin,
+  env: StripeEnv,
+  booking: BookingLike,
+  session: CheckoutSessionLike,
+) {
+  const paymentIntent = paymentIntentId(session);
+  const amountCents = typeof session.amount_total === "number" ? session.amount_total : 0;
+  if (!paymentIntent || amountCents <= 0) {
+    throw new WebhookError("Late payment has nothing to refund", "permanent");
+  }
+  await refundBookingPayment({
+    env,
+    bookingId: booking.id,
+    paymentIntentId: paymentIntent,
+    amountCents,
+  });
+
+  const result = await admin
+    .from("bookings")
+    .update({
+      status: "cancelled",
+      payment_status: "refunded",
+      amount_paid_cents: amountCents,
+      refunded_cents: amountCents,
+      stripe_payment_intent_id: paymentIntent,
+      hold_expires_at: null,
+      cancelled_at: new Date().toISOString(),
+      cancellation_reason: LATE_PAYMENT_REASON,
+    })
+    .eq("id", booking.id)
+    .select("id");
+  requireOk(result, "Late payment refund could not be recorded");
 }
 
 async function releaseBooking(

@@ -16,3 +16,4 @@
 - "Delete my account" keeps shop records: `anonymize_customer_records` strips the person's name and contact details, then `bookings.customer_id` goes NULL when the login is deleted, so code reading bookings must handle a NULL customer. Why: Privacy Policy section 7 promises shops keep their records without the person.
 - New SQL migrations go in `drizzle/migrations/` with a `meta/_journal.json` entry; `supabase/migrations/` is the pre-October history.
 - Client recall uses owner-sent mailto/sms links, not app emails. Why: re-engagement mail is marketing and is not allowed on the app email channel.
+- Only the server (service role) writes `bookings`; the database refuses signed-in users, so server functions must check who is asking. Every cancellation goes through `cancelBooking` in `src/lib/booking-cancellation.server.ts`. Why: customers could mark a booking paid, and a cancellation that skips that function skips the refund.

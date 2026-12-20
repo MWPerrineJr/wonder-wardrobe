@@ -116,6 +116,12 @@ test("a prepaid booking is confirmed by Stripe and refunded when cancelled", asy
   const unpaid = await onlyBooking(shop.id);
   expect(unpaid).toMatchObject({ payment_status: "awaiting_payment", amount_due_cents: 4000 });
 
+  const checkout = stripeCalls(
+    (c) => c.path === "checkout/sessions" && c.params["metadata[booking_id]"] === unpaid.id,
+  )[0]!;
+  const payableUntil = Number(checkout.params["expires_at"]) * 1000;
+  expect(payableUntil).toBeLessThan(new Date(unpaid.hold_expires_at!).getTime());
+
   await sendBookingPaidEvent(unpaid);
   await page.reload();
   await expect(page.getByText("Paid $40.00")).toBeVisible();
@@ -124,7 +130,9 @@ test("a prepaid booking is confirmed by Stripe and refunded when cancelled", asy
   const refunds = stripeCalls(
     (c) => c.path === "refunds" && c.params["payment_intent"] === `pi_${unpaid.id}`,
   );
-  expect(refunds.map((c) => c.params["amount"])).toEqual(["4000"]);
+  expect(refunds.map((c) => c.params)).toEqual([
+    { payment_intent: `pi_${unpaid.id}`, amount: "4000", reverse_transfer: "true" },
+  ]);
   expect(await onlyBooking(shop.id)).toMatchObject({
     status: "cancelled",
     payment_status: "refunded",

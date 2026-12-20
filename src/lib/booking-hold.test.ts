@@ -5,6 +5,7 @@ import {
   canReserveSlot,
   occupiesSlot,
   occupyingBookings,
+  paymentWindow,
   rangesOverlap,
   shouldExpireHold,
   type OccupyingBooking,
@@ -177,5 +178,24 @@ describe("shouldExpireHold", () => {
       false,
     );
     assert.equal(shouldExpireHold("confirmed", "paid", "2026-09-01T10:00:00.000Z", now), false);
+  });
+});
+
+describe("paymentWindow", () => {
+  const MINUTE = 60_000;
+  const checkoutMinutes = (minutes: number) =>
+    (paymentWindow(new Date(now), minutes).checkoutExpiresAt * 1000 - now) / MINUTE;
+
+  it("gives checkout at least the 30 minutes Stripe insists on", () => {
+    assert.ok(checkoutMinutes(5) > 30);
+    assert.ok(checkoutMinutes(30) > 30);
+    assert.ok(checkoutMinutes(60) >= 60);
+  });
+
+  it("keeps the time held until checkout has closed, so a last-minute payment still fits", () => {
+    for (const minutes of [5, 30, 120]) {
+      const window = paymentWindow(new Date(now), minutes);
+      assert.ok(Date.parse(window.holdExpiresAt) > window.checkoutExpiresAt * 1000);
+    }
   });
 });

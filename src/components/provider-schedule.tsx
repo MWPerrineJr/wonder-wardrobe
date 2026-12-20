@@ -3,7 +3,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks/use-auth";
+import { formatMoney, isClosedPrepaidBooking } from "@/lib/cancellation";
 import {
   getMyProviderRange,
   setBookingStatus,
@@ -111,11 +122,20 @@ export function ProviderSchedule() {
       }),
   });
 
+  // Cancelling gives a prepaid customer their money back, so it asks first.
+  const [toCancel, setToCancel] = useState<ProviderBooking | null>(null);
   const statusMutation = useMutation({
     mutationFn: (vars: { bookingId: string; status: (typeof STATUSES)[number] }) =>
       setBookingStatus({ data: vars }),
     onSuccess: (saved) => {
-      toast.success(`Appointment marked ${saved.status.replace("_", " ")}.`);
+      setToCancel(null);
+      if (saved.refundError) {
+        toast.warning(`Appointment cancelled, but the refund failed: ${saved.refundError}`);
+      } else if (saved.refundCents > 0) {
+        toast.success(`Appointment cancelled. ${formatMoney(saved.refundCents)} refunded.`);
+      } else {
+        toast.success(`Appointment marked ${saved.status.replace("_", " ")}.`);
+      }
       qc.invalidateQueries({ queryKey: ["provider-range"] });
     },
     onError: (err) =>
@@ -214,6 +234,11 @@ export function ProviderSchedule() {
 
   const dayBookings = byDay.get(anchor) ?? [];
 
+  const changeStatus = (b: ProviderBooking, status: (typeof STATUSES)[number]) => {
+    if (status === "cancelled" && b.payment_status === "paid") setToCancel(b);
+    else statusMutation.mutate({ bookingId: b.id, status });
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
       <div className="lg:col-span-4 flex flex-col gap-gutter">
@@ -265,9 +290,9 @@ export function ProviderSchedule() {
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-border-subtle bg-surface-container">
           <div>
             <h3 className="font-headline-md text-headline-md text-on-surface">{title}</h3>
-            {rangeQuery.data?.provider && (
+            {rangeQuery.data?.schedule && (
               <span className="text-label-sm text-text-muted">
-                {rangeQuery.data.provider.display_name} • {rangeQuery.data.provider.shop_name}
+                {rangeQuery.data.schedule.title} • {rangeQuery.data.schedule.shopNames}
               </span>
             )}
           </div>
@@ -324,7 +349,7 @@ export function ProviderSchedule() {
               ? rangeQuery.error.message
               : "Could not load schedule"}
           </p>
-        ) : !rangeQuery.data?.provider ? (
+        ) : !rangeQuery.data?.schedule ? (
           <p className="p-4 text-on-surface-variant text-body-md">
             Your account isn't linked to a provider profile yet. Ask your shop owner to add you.
           </p>
@@ -348,6 +373,9 @@ export function ProviderSchedule() {
                       <p className="font-label-sm text-label-sm text-text-muted">
                         {b.customer_name ?? "Customer"} • {timeRange(b)}
                       </p>
+                      <p className="font-label-sm text-label-sm text-text-muted">
+                        {b.provider?.display_name ?? "Any provider"}
+                      </p>
                       {b.customer_phone && (
                         <p className="font-label-sm text-label-sm text-text-muted">
                           {b.customer_phone}
@@ -368,21 +396,24 @@ export function ProviderSchedule() {
                       >
                         {b.status.replace("_", " ")}
                       </span>
+                      <PaymentNote booking={b} />
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-2 pt-2 border-t border-border-subtle">
-                    {STATUSES.filter((s) => s !== b.status).map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        disabled={statusMutation.isPending}
-                        onClick={() => statusMutation.mutate({ bookingId: b.id, status: s })}
-                        className="text-label-sm border border-border-subtle rounded px-3 py-1 text-on-surface-variant hover:border-primary hover:text-primary disabled:opacity-50"
-                      >
-                        Mark {s.replace("_", " ")}
-                      </button>
-                    ))}
-                  </div>
+                  {!isClosedPrepaidBooking(b) && (
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-border-subtle">
+                      {STATUSES.filter((s) => s !== b.status).map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          disabled={statusMutation.isPending}
+                          onClick={() => changeStatus(b, s)}
+                          className="text-label-sm border border-border-subtle rounded px-3 py-1 text-on-surface-variant hover:border-primary hover:text-primary disabled:opacity-50"
+                        >
+                          Mark {s.replace("_", " ")}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ))
             )}
@@ -545,6 +576,66 @@ export function ProviderSchedule() {
           </>
         )}
       </div>
+
+      <CancelPaidDialog
+        booking={toCancel}
+        pending={statusMutation.isPending}
+        onClose={() => setToCancel(null)}
+        onConfirm={(b) => statusMutation.mutate({ bookingId: b.id, status: "cancelled" })}
+      />
     </div>
+  );
+}
+
+function PaymentNote({ booking: b }: { booking: ProviderBooking }) {
+  const note: Record<string, string> = {
+    awaiting_payment: "Awaiting payment",
+    paid: `Paid ${formatMoney(b.amount_paid_cents)}`,
+    refunded: `Refunded ${formatMoney(b.refunded_cents)}`,
+    partially_refunded: `Refunded ${formatMoney(b.refunded_cents)}`,
+    refund_failed: "Refund failed",
+  };
+  const text = note[b.payment_status];
+  if (!text) return null;
+  const color = b.payment_status === "refund_failed" ? "text-error" : "text-text-muted";
+  return <span className={`text-label-sm ${color}`}>{text}</span>;
+}
+
+function CancelPaidDialog({
+  booking,
+  pending,
+  onClose,
+  onConfirm,
+}: {
+  booking: ProviderBooking | null;
+  pending: boolean;
+  onClose: () => void;
+  onConfirm: (b: ProviderBooking) => void;
+}) {
+  const amount = formatMoney(booking?.amount_paid_cents ?? 0);
+  return (
+    <AlertDialog open={booking !== null} onOpenChange={(open) => !open && onClose()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Cancel and refund this appointment?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {booking?.customer_name ?? "The customer"} paid {amount}. Because the shop is
+            cancelling, all of it goes back to them from your shop's payouts. This can't be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep appointment</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={pending}
+            onClick={(e) => {
+              e.preventDefault();
+              if (booking) onConfirm(booking);
+            }}
+          >
+            {pending ? "Cancelling…" : `Cancel and refund ${amount}`}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
