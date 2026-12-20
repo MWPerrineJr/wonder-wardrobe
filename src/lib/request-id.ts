@@ -17,7 +17,15 @@ export function requestWithId(request: Request, requestId: string): Request {
     const headers = new Headers();
     request.headers.forEach((value, key) => headers.append(key, value));
     headers.set(REQUEST_ID_HEADER, requestId);
-    return new Request(request.url, { method: request.method, headers });
+    // Hosted on Cloudflare, every request takes this path: leaving out the body
+    // empties every form and webhook. Streamed bodies must declare "half" duplex.
+    const init: RequestInit & { duplex: "half" } = {
+      method: request.method,
+      headers,
+      body: request.body,
+      duplex: "half",
+    };
+    return new Request(request.url, init);
   }
 }
 

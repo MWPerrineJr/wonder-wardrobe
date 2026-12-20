@@ -28,6 +28,25 @@ describe("requestWithId", () => {
     assert.equal(tagged.url, request.url);
     assert.equal(tagged.headers.get("x-request-id"), "abc");
   });
+
+  it("keeps the method, headers and body when the host makes headers read-only", async () => {
+    const request = new Request("https://example.test/", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: '{"name":"Test Shop"}',
+    });
+    // Cloudflare Workers, where the site is hosted, throws on this call.
+    request.headers.set = () => {
+      throw new TypeError("Can't modify immutable headers.");
+    };
+
+    const tagged = requestWithId(request, "abc");
+
+    assert.equal(tagged.method, "POST");
+    assert.equal(tagged.headers.get("x-request-id"), "abc");
+    assert.equal(tagged.headers.get("content-type"), "application/json");
+    assert.deepEqual(await tagged.json(), { name: "Test Shop" });
+  });
 });
 
 describe("applyRequestIdHeader", () => {
