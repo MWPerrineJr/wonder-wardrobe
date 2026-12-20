@@ -24,7 +24,7 @@ then build it in a fresh session from the documents alone.
    - Does it add a dependency? Make the case or drop it.
 4. Commit: `git add . && git commit -m "Build: plan"`.
 
-Prompt: `PROMPTS.md` → Stage 3, the one starting "Read docs/changes/<branch>/intent.md and docs/spec.md …".
+Prompt: `ai-native/PROMPTS.md` → Stage 3, the one starting "Read docs/changes/<branch>/intent.md and docs/spec.md …".
 
 ## 3b. Implement in a fresh session
 
@@ -36,7 +36,7 @@ Prompt: `PROMPTS.md` → Stage 3, the one starting "Read docs/changes/<branch>/i
 4. Commit after each phase for long builds (`Build: phase 1`), or once at the end
    (`Build: <feature>`).
 
-Prompt: `PROMPTS.md` → Stage 3, the one starting "Implement docs/changes/<branch>/plan.md, following its …".
+Prompt: `ai-native/PROMPTS.md` → Stage 3, the one starting "Implement docs/changes/<branch>/plan.md, following its …".
 
 ## Rules while building
 

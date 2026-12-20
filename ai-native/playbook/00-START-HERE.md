@@ -1,12 +1,12 @@
 # 00 · Start here
 
-> Quick reference: `CHEATSHEET.md`.
+> Quick reference: `ai-native/CHEATSHEET.md`.
 
 The AI-native project playbook, split into the order you use it. Read the files
 top to bottom once; after that, open the one for the stage you're in.
 
 > Reference documents. Don't edit them per project. A project's own record lives
-> in `docs/` (spec, STATUS, one folder per change) and in `CHECKLIST.md`.
+> in `docs/` (spec, STATUS, one folder per change) and in `ai-native/CHECKLIST.md`.
 
 Sources: _The AI-Native SDLC Playbook_ (Anthropic), Ed Donner's _AI SDLC: The
 AI-Native Software Engineer in the Agentic Era_ course, and the data science
@@ -36,7 +36,7 @@ You stay above the loop and make the call at every gate.
 | 07  | `07-STAGE-6-MAINTAIN.md`  | After each merge, and while it runs                                       |
 | 08  | `08-SCALING-UP.md`        | When you add subagents, teammates, worktrees, cloud agents or AI features |
 
-Also in the template root: `PROMPTS.md` (every prompt, by stage), `CHECKLIST.md`
+Also in the template root: `ai-native/PROMPTS.md` (every prompt, by stage), `ai-native/CHECKLIST.md`
 (the gates as checkboxes), `STANDARDS.md`, `REVIEW.md`, `IMPROVE.md`.
 
 ## The loop
@@ -46,7 +46,7 @@ Also in the template root: `PROMPTS.md` (every prompt, by stage), `CHECKLIST.md`
  idea/alert ─► 1 Plan ─► 2 Design ─► 3 Build ─► 4 Test ─► 5 Deploy ─► main ─► 6 Maintain
                intent.md  spec.md    plan.md    check     review +           STATUS.md,
                (change    (updated   + code     passes    IMPROVE +          monitoring,
-                folder)    first)    + tests              merge              lessons/
+                folder)    first)    + tests              merge              ai-native/lessons/
                   ▲                                                             │
                   └──────────────── new intent (ideas, alerts, lessons) ◄───────┘
 ```

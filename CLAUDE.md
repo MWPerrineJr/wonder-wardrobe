@@ -20,7 +20,7 @@ disagree, AGENTS.md wins for this project. -->
 Also: `STANDARDS.md` (how code is written; never edit it, suggest changes),
 `REVIEW.md` (the review policy), `IMPROVE.md` (follow it at Deploy, after the
 review fixes and before the merge), `sessions.md` and `roadmap.md`
-(how to run it, what's done, ideas), `PROMPTS.md` and `playbook/` (the process,
+(how to run it, what's done, ideas), `ai-native/PROMPTS.md` and `ai-native/playbook/` (the process,
 read only when asked).
 
 ## Commands
@@ -50,7 +50,7 @@ weaken a rule or add a disable comment (`eslint-disable`, `@ts-ignore`,
 - Update the status file when a piece of work finishes, then fix what it made stale.
 - Leave the commits to the person unless asked. Never force-push, rebase or amend
   commits that are already pushed.
-- Multi-agent builds: `claude --agent orchestrator` (playbook/08 §G). The team
+- Multi-agent builds: `claude --agent orchestrator` (ai-native/playbook/08 §G). The team
   size comes from the script, never from judgment.
 
 ## Testing

@@ -33,7 +33,7 @@ change edits it.
 
 ## Prompt
 
-Prompt: `PROMPTS.md` → Stage 2, the one starting "Read docs/changes/<branch>/intent.md and update …".
+Prompt: `ai-native/PROMPTS.md` → Stage 2, the one starting "Read docs/changes/<branch>/intent.md and update …".
 
 ## Rules for what goes in the spec
 

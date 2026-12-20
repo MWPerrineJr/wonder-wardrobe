@@ -60,7 +60,7 @@ If you get `No such file or directory`, run `uv init`.
 ~/short-cuts/templates/ai-native-project/install.sh .
 ```
 
-- If you set up the `ainative` shortcut from the top of `CHEATSHEET.md`, `ainative .` does the same thing.
+- If you set up the `ainative` shortcut from the top of `ai-native/CHEATSHEET.md`, `ainative .` does the same thing.
 - It prints `add <file>` for each new file and `skip <file> (exists)` for each file you already had.
 - It ends with `Done: N added, M skipped`.
 
@@ -89,7 +89,7 @@ uv add --dev ruff ty pytest pytest-cov pyyaml
 pre-commit install            # should print: pre-commit installed at .git/hooks/pre-commit
 ```
 
-**9. Add the project settings.** Paste the `pyproject.toml` block from `TOOLS.md` §3 into `pyproject.toml`, skipping any sections you already have.
+**9. Add the project settings.** Paste the `pyproject.toml` block from `ai-native/TOOLS.md` §3 into `pyproject.toml`, skipping any sections you already have.
 
 **10. Run the checks.**
 
@@ -99,7 +99,7 @@ scripts/check.sh --quick      # should end: All checks passed.
 
 Use `--quick` for setup. The full `scripts/check.sh` enforces 80% coverage of `src/`, which can fail before the project has code there. Run the full check from the first change on. If something fails, fix it without weakening a rule.
 
-**11. Fill in the placeholders.** Edit the `<…>` lines in `CLAUDE.md` and `CHECKLIST.md`, and rewrite `STANDARDS.md` in your own words.
+**11. Fill in the placeholders.** Edit the `<…>` lines in `CLAUDE.md` and `ai-native/CHECKLIST.md`, and rewrite `STANDARDS.md` in your own words.
 
 **12. Commit the setup.**
 
@@ -115,7 +115,7 @@ cp -r docs/changes/_template docs/changes/<branch>
 uv run python scripts/orchestrate.py --plan-only   # an empty plan says "mode": "solo"
 ```
 
-Then follow `playbook/02-STAGE-1-PLAN.md`.
+Then follow `ai-native/playbook/02-STAGE-1-PLAN.md`.
 
 **Undo before step 12:** `git stash -u` sets aside everything the install added. `git stash drop` throws it away; `git stash pop` brings it back.
 
@@ -235,7 +235,7 @@ chmod +x scripts/check.sh .claude/hooks/*.sh
 ```
 
 Full setup, the `pyproject.toml` settings, how to verify each tool and fixes
-for common snags: `TOOLS.md`.
+for common snags: `ai-native/TOOLS.md`.
 
 ## Exit gate
 

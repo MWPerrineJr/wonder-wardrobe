@@ -4,7 +4,7 @@
 back in as the next intent, without you having to notice everything first.
 
 **Input:** the merged project, running. **Output:** an up-to-date `docs/STATUS.md`,
-monitoring that raises its own alerts, `lessons/`, and new intents.
+monitoring that raises its own alerts, `ai-native/lessons/`, and new intents.
 
 ## 6a. Use it like a real user
 
@@ -12,7 +12,7 @@ After every merge, run the project the way `docs/STATUS.md` says and use it as
 its user would: score a new batch, open the dashboard, follow the main workflow
 end to end. Note what's missing or wrong, then:
 
-Prompt: `PROMPTS.md` → Stage 6, the one starting "Here's what I noticed …".
+Prompt: `ai-native/PROMPTS.md` → Stage 6, the one starting "Here's what I noticed …".
 
 Commit: `Maintain: ideas for later`. Each line is a candidate intent for Stage 1.
 
@@ -43,14 +43,14 @@ Commit: `Maintain: ideas for later`. Each line is a candidate intent for Stage 1
 ## 6d. Lessons
 
 When something surprising happens (an incident, a result that didn't hold up),
-write `lessons/YYYY-MM-DD-short-name.md` from the template, and add the guard
+write `ai-native/lessons/YYYY-MM-DD-short-name.md` from the template, and add the guard
 that stops it recurring: a test, an eval case, a hook or a CLAUDE.md line.
 
 ## Exit gate
 
 - [ ] STATUS.md current; ideas for later recorded
 - [ ] Monitoring running with a named triage owner (production work)
-- [ ] Incidents written up in `lessons/` with a guard added
+- [ ] Incidents written up in `ai-native/lessons/` with a guard added
 - [ ] Committed: `Maintain: …`
 
 **Measure:** time from breach to intent in the queue; share of findings that

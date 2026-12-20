@@ -1,7 +1,7 @@
 # Project checklist: <project name>
 
 The playbook's gates as checkboxes. Tick items as you go and commit this file
-with the artifacts. Details for each step are in `playbook/`; prompts in `PROMPTS.md`.
+with the artifacts. Details for each step are in `ai-native/playbook/`; prompts in `ai-native/PROMPTS.md`.
 
 Started: <YYYY-MM-DD> · Owner: <name> · Source of truth for tickets: <repo | Jira | Notion | none>
 
@@ -102,7 +102,7 @@ Part 3, and fill in the branch name.
 - [ ] Monitoring metric chosen and `monitoring/bands.yaml` configured (production)
 - [ ] `monitoring/detect.py` scheduled (cron / GitHub Actions)
 - [ ] Triage owner named
-- [ ] Incidents written up in `lessons/` and turned into evals or tests
+- [ ] Incidents written up in `ai-native/lessons/` and turned into evals or tests
 - [ ] New intents from ideas, alerts and lessons fed back to Stage 1
 
 ## Changes
