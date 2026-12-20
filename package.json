@@ -18,6 +18,9 @@
     "test": "node --experimental-strip-types --test src/lib/*.test.ts",
     "test:db": "node scripts/run-db-tests.mjs",
     "test:e2e": "playwright test",
+    "e2e:stack": "node scripts/e2e-stack.mjs start",
+    "e2e:stack:stop": "node scripts/e2e-stack.mjs stop",
+    "test:e2e:full": "playwright test -c playwright.full.config.ts",
     "audit": "bun audit --audit-level=high",
     "migrations:check": "node scripts/check-migrations.mjs"
   },

@@ -4,6 +4,9 @@ import { join } from "node:path";
 
 const testsDir = join(process.cwd(), "supabase", "tests");
 
+// Named exactly: these tests write data, and other Supabase projects may be running.
+const DB_CONTAINER = "supabase_db_wonder-wardrobe-e2e";
+
 function dbContainer() {
   let names;
   try {
@@ -11,14 +14,10 @@ function dbContainer() {
   } catch {
     throw new Error("docker is required to run database regression tests.");
   }
-  const found = names
-    .split("\n")
-    .map((name) => name.trim())
-    .find((name) => name.startsWith("supabase_db_"));
-  if (!found) {
-    throw new Error("Local Supabase Postgres is not running. Start it with: supabase db start");
+  if (!names.split("\n").includes(DB_CONTAINER)) {
+    throw new Error("The test database is not running. Start it with: npm run e2e:stack");
   }
-  return found;
+  return DB_CONTAINER;
 }
 
 function psql(container, sql) {

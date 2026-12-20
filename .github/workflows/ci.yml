@@ -40,8 +40,8 @@ jobs:
       - run: bun run test
       - run: bun run audit
 
-  migrations:
-    name: Migration replay
+  full:
+    name: Database and full browser tests
     runs-on: ubuntu-latest
     needs: install
     steps:
@@ -57,9 +57,10 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - run: supabase db start
-      - run: supabase db reset --yes
+      - run: bun run e2e:stack
       - run: bun run test:db
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run test:e2e:full
 
   build:
     name: Production build

@@ -26,6 +26,7 @@ for (const [key, value] of Object.entries({ ...process.env, ...testEnv })) {
 
 export default defineConfig({
   testDir: "e2e",
+  testIgnore: "full/**", // needs a database; see playwright.full.config.ts
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

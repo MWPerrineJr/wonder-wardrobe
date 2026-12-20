@@ -154,3 +154,20 @@ DNS:
 
 TLS: HTTPS only in production. HTTP should redirect to HTTPS at the edge.
 HSTS is not set on local `http://` so development is not pinned.
+
+## Running the tests
+
+| Command                 | Covers                                                        | Needs              |
+| ----------------------- | ------------------------------------------------------------- | ------------------ |
+| `npm test`              | Unit tests                                                    | Nothing            |
+| `npm run test:e2e`      | Sign-in, campaign links, health checks                        | Nothing            |
+| `npm run test:e2e:full` | Sign-up, shop setup, trial, booking, refund, account deletion | The test stack     |
+| `npm run test:db`       | Access rules, occupancy, shop lifecycle, account deletion     | A fresh test stack |
+
+`npm run e2e:stack` starts the test stack: a throwaway local Supabase, built from
+both migration folders, on its own ports. It needs Docker and the Supabase CLI.
+`npm run e2e:stack:stop` removes it and its data; stop and start again before
+re-running `test:db`, which creates fixed accounts.
+
+The full tests fake Stripe (`e2e/full/fake-stripe.mjs`) and block every other
+outside request. They do not replace a real test-card checkout in the preview.

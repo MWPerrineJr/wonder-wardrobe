@@ -1,0 +1,216 @@
+import { createHmac, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+
+import { test as base, expect, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+import type { Database } from "../../src/integrations/supabase/types";
+
+const PASSWORD = "test-password-123";
+const SECONDS_PER_DAY = 24 * 60 * 60;
+
+function requiredEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set; run these tests with playwright.full.config.ts`);
+  return value;
+}
+
+/** Full-access client for arranging and checking data. Local test database only. */
+export const admin = createClient<Database>(
+  requiredEnv("SUPABASE_URL"),
+  requiredEnv("SUPABASE_SERVICE_ROLE_KEY"),
+  { auth: { persistSession: false, autoRefreshToken: false } },
+);
+
+/** Stands in for Stripe's browser script: asks the app for a session, then shows nothing. */
+const FAKE_STRIPE_JS = `window.Stripe = () => {
+  const unused = () => {};
+  return {
+    elements: unused, createToken: unused, createPaymentMethod: unused,
+    confirmCardPayment: unused, registerAppInfo: unused, _registerWrapper: unused,
+    createEmbeddedCheckoutPage: async ({ fetchClientSecret }) => {
+      await fetchClientSecret();
+      return { mount: unused, unmount: unused, destroy: unused };
+    },
+  };
+};`;
+
+/** Browser pages that cannot reach anything beyond this machine. */
+export const test = base.extend({
+  context: async ({ context }, provide) => {
+    await context.route(
+      (url) => url.hostname !== "127.0.0.1",
+      (route) =>
+        new URL(route.request().url()).hostname === "js.stripe.com"
+          ? route.fulfill({ contentType: "text/javascript", body: FAKE_STRIPE_JS })
+          : route.abort(),
+    );
+    await provide(context);
+  },
+});
+export { expect };
+
+/** Supabase returns errors instead of throwing; a test should stop on one. */
+function dataOrThrow<T>(result: { data: T; error: { message: string } | null }): NonNullable<T> {
+  if (result.error) throw new Error(result.error.message);
+  if (result.data === null || result.data === undefined) throw new Error("No row returned");
+  return result.data;
+}
+
+export function uniqueEmail(role: string): string {
+  return `${role}-${randomUUID().slice(0, 8)}@example.com`;
+}
+
+export async function createUser(role: string): Promise<{ id: string; email: string }> {
+  const email = uniqueEmail(role);
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    password: PASSWORD,
+    email_confirm: true,
+  });
+  if (error) throw error;
+  return { id: data.user.id, email };
+}
+
+export type TestShop = {
+  id: string;
+  slug: string;
+  name: string;
+  owner: { id: string; email: string };
+  subscriptionId: string;
+};
+
+/** A shop on a free trial with one $40 service and one provider. */
+export async function createShopOnTrial(
+  options: { prepay?: "off" | "full" } = {},
+): Promise<TestShop> {
+  const owner = await createUser("owner");
+  const suffix = randomUUID().slice(0, 8);
+  const name = `Test Shop ${suffix}`;
+  const prepay = options.prepay ?? "off";
+
+  dataOrThrow(
+    await admin.from("user_roles").insert({ user_id: owner.id, role: "owner" }).select("id"),
+  );
+  const shop = dataOrThrow(
+    await admin
+      .from("shops")
+      .insert({ owner_id: owner.id, slug: `test-${suffix}`, name, prepay_mode: prepay })
+      .select("id, slug")
+      .single(),
+  );
+  dataOrThrow(
+    await admin
+      .from("services")
+      .insert({ shop_id: shop.id, name: "Test Cut", duration_minutes: 30, price_cents: 4000 })
+      .select("id"),
+  );
+  dataOrThrow(
+    await admin
+      .from("providers")
+      .insert({ shop_id: shop.id, user_id: owner.id, display_name: "Test Provider" })
+      .select("id"),
+  );
+  if (prepay !== "off") {
+    dataOrThrow(
+      await admin
+        .from("shop_payout_accounts")
+        .insert({
+          shop_id: shop.id,
+          environment: "sandbox",
+          stripe_account_id: `acct_${suffix}`,
+          charges_enabled: true,
+        })
+        .select("id"),
+    );
+  }
+
+  const subscriptionId = `sub_${suffix}`;
+  await sendSubscriptionEvent({ shopId: shop.id, subscriptionId });
+  return { id: shop.id, slug: shop.slug, name, owner, subscriptionId };
+}
+
+export async function fillSignIn(page: Page, email: string) {
+  await page.getByPlaceholder("you@example.com").fill(email);
+  await page.getByPlaceholder("••••••••").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+}
+
+export async function fillSignUp(page: Page, email: string, fullName: string) {
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await page.getByPlaceholder("Your name").fill(fullName);
+  await page.getByPlaceholder("you@example.com").fill(email);
+  await page.getByPlaceholder("••••••••").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+}
+
+/** Sends the app a signed event, exactly as Stripe would. */
+async function sendStripeEvent(type: string, object: Record<string, unknown>) {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const body = JSON.stringify({
+    id: `evt_${randomUUID()}`,
+    type,
+    created: timestamp,
+    data: { object },
+  });
+  const signature = createHmac("sha256", requiredEnv("PAYMENTS_SANDBOX_WEBHOOK_SECRET"))
+    .update(`${timestamp}.${body}`)
+    .digest("hex");
+  const response = await fetch(
+    `${requiredEnv("APP_URL")}/api/public/payments/webhook?env=sandbox`,
+    { method: "POST", body, headers: { "stripe-signature": `t=${timestamp},v1=${signature}` } },
+  );
+  expect(await response.json()).toEqual({ received: true });
+}
+
+export async function sendSubscriptionEvent(options: {
+  shopId: string;
+  subscriptionId: string;
+  cancelAtPeriodEnd?: boolean;
+}) {
+  const now = Math.floor(Date.now() / 1000);
+  const trialEnd = now + 90 * SECONDS_PER_DAY;
+  await sendStripeEvent("customer.subscription.updated", {
+    id: options.subscriptionId,
+    customer: `cus_${options.shopId}`,
+    status: "trialing",
+    cancel_at_period_end: options.cancelAtPeriodEnd ?? false,
+    trial_start: now,
+    trial_end: trialEnd,
+    metadata: { shop_id: options.shopId },
+    items: { data: [{ price: { lookup_key: "analytics_monthly" }, current_period_end: trialEnd }] },
+  });
+}
+
+export async function sendBookingPaidEvent(booking: {
+  id: string;
+  shop_id: string;
+  stripe_checkout_session_id: string | null;
+  amount_due_cents: number | null;
+}) {
+  await sendStripeEvent("checkout.session.completed", {
+    id: booking.stripe_checkout_session_id,
+    mode: "payment",
+    payment_status: "paid",
+    currency: "usd",
+    amount_total: booking.amount_due_cents,
+    payment_intent: `pi_${booking.id}`,
+    metadata: { booking_id: booking.id, shop_id: booking.shop_id },
+  });
+}
+
+type StripeCall = { method: string; path: string; params: Record<string, string> };
+
+/** What the app asked Stripe to do to one object, oldest first. */
+export function stripeCalls(matches: (call: StripeCall) => boolean): StripeCall[] {
+  return readFileSync(requiredEnv("E2E_STRIPE_LOG"), "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as StripeCall)
+    .filter(matches);
+}
+
+export async function loginExists(userId: string): Promise<boolean> {
+  const { data } = await admin.auth.admin.getUserById(userId);
+  return data.user !== null;
+}
