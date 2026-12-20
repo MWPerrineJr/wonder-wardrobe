@@ -845,7 +845,7 @@ export type Database = {
           shop_id: string
           specialties: string[]
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -858,7 +858,7 @@ export type Database = {
           shop_id: string
           specialties?: string[]
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -870,7 +870,7 @@ export type Database = {
           shop_id?: string
           specialties?: string[]
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -1082,6 +1082,7 @@ export type Database = {
           slug: string
           social_links: NonNullable<Json>
           tiktok_url: string | null
+          timezone: string
           updated_at: string
           website_url: string | null
           whatsapp: string | null
@@ -1117,6 +1118,7 @@ export type Database = {
           slug: string
           social_links?: NonNullable<Json>
           tiktok_url?: string | null
+          timezone?: string
           updated_at?: string
           website_url?: string | null
           whatsapp?: string | null
@@ -1151,6 +1153,7 @@ export type Database = {
           slug?: string
           social_links?: NonNullable<Json>
           tiktok_url?: string | null
+          timezone?: string
           updated_at?: string
           website_url?: string | null
           whatsapp?: string | null
@@ -1501,6 +1504,7 @@ export type Database = {
           slug: string
           social_links: NonNullable<Json>
           tiktok_url: string | null
+          timezone: string
           updated_at: string
           website_url: string | null
           whatsapp: string | null
