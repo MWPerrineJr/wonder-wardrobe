@@ -116,6 +116,7 @@
     "vite": "^8.0.16"
   },
   "overrides": {
+    "@modelcontextprotocol/sdk": "1.32.3",
     "entities": "4.5.0",
     "esbuild": "0.28.1"
   }

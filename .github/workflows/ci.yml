@@ -56,7 +56,8 @@ jobs:
       - run: bun run migrations:check
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # "latest" asks GitHub's API on every run, which can hit its rate limit.
+          version: 3.5.0
       - run: bun run e2e:stack
       - run: bun run test:db
       - run: bunx playwright install --with-deps chromium
