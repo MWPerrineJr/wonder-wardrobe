@@ -1,0 +1,20 @@
+# gitleaks config (TypeScript + Bun stack): the default rules, minus keys that are
+# public by design. Allowed by the key's prefix, not by file, so a real secret is
+# still caught wherever it is, including in a committed .env (Lovable commits .env).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Publishable keys and generated or local folders"
+regexes = [
+  '''sb_publishable_[A-Za-z0-9_-]+''',   # Supabase publishable key
+  '''pk_(test|live)_[A-Za-z0-9]+''',     # Stripe publishable key
+]
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.output/''',
+  '''(^|/)\.wrangler/''',
+  '''(^|/)\.tanstack/''',
+  '''(^|/)test-results/''',
+  '''(^|/)\.claude/settings\.local\.json$''',
+]

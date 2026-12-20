@@ -46,3 +46,9 @@ tsconfig.tsbuildinfo
 # Supabase CLI local state
 supabase/.branches/
 supabase/.temp/
+.env
+.env.*
+!.env.example
+.claude/LOCK_TESTS
+.claude/settings.local.json
+.claude/worktrees/
