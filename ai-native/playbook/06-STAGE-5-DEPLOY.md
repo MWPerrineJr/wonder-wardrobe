@@ -15,7 +15,7 @@ matches spec and plan, described by spec, follows STANDARDS.md), what counts as
 
 1. `/clear`, then run the review. Use the `reviewer` subagent, which a hook
    keeps read-only, so it can only report.
-   Prompt: `PROMPTS.md` → Stage 5, the one starting "Use the reviewer subagent …".
+   Prompt: `ai-native/PROMPTS.md` → Stage 5, the one starting "Use the reviewer subagent …".
 2. For higher-risk changes, get a **second, independent review** (another
    model, Codex, the Claude GitHub app, or `claude-code-action` in CI). Findings
    inform you; they never approve.
@@ -27,7 +27,7 @@ matches spec and plan, described by spec, follows STANDARDS.md), what counts as
 
 In the same session, before the merge:
 
-Prompt: `PROMPTS.md` → Stage 5, the one starting "Follow IMPROVE.md for this …".
+Prompt: `ai-native/PROMPTS.md` → Stage 5, the one starting "Follow IMPROVE.md for this …".
 
 It looks at what went wrong (review findings, your corrections, what the checks
 caught) and turns any repeated mistake into a rule or a check. Commit:
@@ -47,7 +47,7 @@ CI runs on every push and its result shows on the PR. CI runs on Linux, so it
 can fail on something your machine doesn't show. If it fails, paste the error and ask for the root
 cause, not a workaround:
 
-Prompt: `PROMPTS.md` → Stage 5, the one starting "The CI run failed …".
+Prompt: `ai-native/PROMPTS.md` → Stage 5, the one starting "The CI run failed …".
 
 Then read the diff on the PR page and, before merging, ask yourself:
 

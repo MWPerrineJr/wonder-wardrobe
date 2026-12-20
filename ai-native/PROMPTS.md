@@ -2,7 +2,7 @@
 
 Every prompt the loop uses, by stage. Replace `<branch>` with the change's branch
 name and the other `<…>` placeholders. Start a fresh session (`/clear`) where it
-says so. Details for each stage are in `playbook/`.
+says so. Details for each stage are in `ai-native/playbook/`.
 
 ## Setup (once)
 
@@ -168,8 +168,8 @@ for later, one line each.
 ```
 
 ```text
-Write up this incident as lessons/<YYYY-MM-DD-name>.md from the template in
-lessons/README.md, and add the guard that stops it recurring.
+Write up this incident as ai-native/lessons/<YYYY-MM-DD-name>.md from the template in
+ai-native/lessons/README.md, and add the guard that stops it recurring.
 ```
 
 Retro (every 10 changes or monthly, IMPROVE.md loop 2):

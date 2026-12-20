@@ -17,7 +17,7 @@ named in the intent (test output, metrics, screenshots), and your own sign-off.
 4. For visual work (plots, dashboards, apps): give the agent a browser or
    screenshot tool and the target image, and let it compare and fix what differs.
 
-Prompt: `PROMPTS.md` → Stage 4, the one starting "Run scripts/check.sh and fix …".
+Prompt: `ai-native/PROMPTS.md` → Stage 4, the one starting "Run scripts/check.sh and fix …".
 
 ## 4b. Test rules that catch the subtle bugs
 

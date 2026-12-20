@@ -27,7 +27,7 @@ exists in the branch.>
 ## Work packages
 
 <!-- Optional. Leave the table empty for a solo build. Fill it to let the
-orchestrator run builders in parallel (playbook/08 §G); the team size comes from
+orchestrator run builders in parallel (ai-native/playbook/08 §G); the team size comes from
 `uv run python scripts/orchestrate.py --plan-only`, not from judgment.
 - Each package owns files no other package owns. A file two packages need goes
   in a prepare package (often P0) that the others depend on.
