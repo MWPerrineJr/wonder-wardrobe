@@ -3,10 +3,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
+import { bucketKey, bucketKeys, bucketLabel, shopWeekdayAndHour } from "@/lib/analytics-buckets";
 import { dbError } from "@/lib/db-error";
 import {
   granularityForDays,
-  type Granularity,
   type HeatmapCell,
   type ProviderRow,
   type SeriesPoint,
@@ -40,43 +40,6 @@ function customerKey(b: BookingRow): string {
   return b.customer_id ?? `deleted:${b.id}`;
 }
 
-function startOfUtcDay(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-}
-
-function bucketKey(iso: string, granularity: Granularity): string {
-  const d = new Date(iso);
-  if (granularity === "month") {
-    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
-  }
-  const day = startOfUtcDay(d);
-  if (granularity === "week") {
-    // Monday-based week start
-    const shift = (day.getUTCDay() + 6) % 7;
-    day.setUTCDate(day.getUTCDate() - shift);
-  }
-  return day.toISOString().slice(0, 10);
-}
-
-function bucketLabel(key: string, granularity: Granularity): string {
-  const d = new Date(`${key}T00:00:00Z`);
-  if (granularity === "month") {
-    return d.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-  }
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-}
-
-function bucketKeys(start: Date, end: Date, granularity: Granularity): string[] {
-  const keys: string[] = [];
-  const cursor = new Date(bucketKey(start.toISOString(), granularity) + "T00:00:00Z");
-  while (cursor <= end) {
-    keys.push(cursor.toISOString().slice(0, 10));
-    if (granularity === "month") cursor.setUTCMonth(cursor.getUTCMonth() + 1);
-    else cursor.setUTCDate(cursor.getUTCDate() + (granularity === "week" ? 7 : 1));
-  }
-  return keys;
-}
-
 function trend(current: number, previous: number): TrendValue {
   return { current, previous };
 }
@@ -99,9 +62,9 @@ function ratingAverage(values: number[]): number {
 
 export async function buildShopAnalytics(
   supabase: Client,
-  options: { shopId: string; days: number },
+  options: { shopId: string; days: number; timeZone: string },
 ): Promise<Omit<ShopAnalytics, "locked">> {
-  const { shopId, days } = options;
+  const { shopId, days, timeZone } = options;
   const granularity = granularityForDays(days);
   const end = new Date();
   const start = new Date(end.getTime() - days * 86400000);
@@ -192,10 +155,10 @@ export async function buildShopAnalytics(
   const feedbackRating = new Map(feedback.map((f) => [f.id, f.rating]));
 
   // ---------- time series ----------
-  const keys = bucketKeys(start, end, granularity);
+  const keys = bucketKeys(start, end, granularity, timeZone);
   const byBucket = new Map<string, BookingRow[]>(keys.map((k) => [k, []]));
   for (const b of current) {
-    const key = bucketKey(b.starts_at, granularity);
+    const key = bucketKey(b.starts_at, granularity, timeZone);
     const list = byBucket.get(key);
     if (list) list.push(b);
     else byBucket.set(key, [b]);
@@ -332,11 +295,8 @@ export async function buildShopAnalytics(
   const counts = new Map<string, number>();
   for (const b of current) {
     if (b.status === "cancelled" || b.status === "no_show") continue;
-    const d = new Date(b.starts_at);
-    counts.set(
-      `${d.getUTCDay()}-${d.getUTCHours()}`,
-      (counts.get(`${d.getUTCDay()}-${d.getUTCHours()}`) ?? 0) + 1,
-    );
+    const { weekday, hour } = shopWeekdayAndHour(b.starts_at, timeZone);
+    counts.set(`${weekday}-${hour}`, (counts.get(`${weekday}-${hour}`) ?? 0) + 1);
   }
   const cells: HeatmapCell[] = [];
   for (let weekday = 0; weekday < 7; weekday += 1) {

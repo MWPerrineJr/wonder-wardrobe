@@ -51,7 +51,7 @@ async function loadInsights(
 
   const shopRes = await supabase
     .from("shops")
-    .select("id, owner_id")
+    .select("id, owner_id, timezone")
     .eq("id", data.shopId)
     .maybeSingle();
   if (shopRes.error) throw dbError(shopRes.error, "analytics insights");
@@ -69,7 +69,11 @@ async function loadInsights(
   const { buildInsightFacts, generateBriefing } = await import("@/lib/analytics-insights.server");
   const { FEEDBACK_MODEL, classifyGatewayError } = await import("@/lib/ai.server");
 
-  const analytics = await buildShopAnalytics(supabase, { shopId: data.shopId, days: data.days });
+  const analytics = await buildShopAnalytics(supabase, {
+    shopId: data.shopId,
+    days: data.days,
+    timeZone: shopRes.data.timezone,
+  });
   const facts = buildInsightFacts(analytics);
 
   const cachedRes = await db

@@ -2,11 +2,19 @@
  * Loaded into the test server before the app (see playwright.full.config.ts).
  * Answers the app's Stripe calls and refuses every other outside request, so a
  * test run can never charge a card, send an email or reach the hosted site.
+ * It also writes the daily AI shop report; every other AI call is refused.
  * Each Stripe call is appended to E2E_STRIPE_LOG for the tests to check.
  */
 import { appendFileSync } from "node:fs";
 
 const STRIPE_GATEWAY = "https://connector-gateway.lovable.dev/stripe/v1/";
+const AI_GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const AI_REPORT = {
+  summary: "Customers like the cuts.",
+  praise_themes: [],
+  complaint_themes: [],
+  suggestions: [],
+};
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 const realFetch = globalThis.fetch;
 
@@ -39,10 +47,24 @@ function stripeResponse(method, path, params) {
   return null;
 }
 
+/** The report as the AI gateway streams it: one chunk of text, then the end. */
+function aiReportResponse() {
+  const chunk = (delta, finish_reason) =>
+    `data: ${JSON.stringify({ id: "ai_test", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+  const body =
+    chunk({ role: "assistant", content: JSON.stringify(AI_REPORT) }, null) +
+    chunk({}, "stop") +
+    "data: [DONE]\n\n";
+  return new Response(body, { headers: { "content-type": "text/event-stream" } });
+}
+
 globalThis.fetch = async (input, init) => {
   const request = new Request(input, init);
   const url = new URL(request.url);
   if (LOCAL_HOSTS.has(url.hostname)) return realFetch(input, init);
+  if (request.url === AI_GATEWAY && (await request.clone().text()).includes("operations report")) {
+    return aiReportResponse();
+  }
   if (!request.url.startsWith(STRIPE_GATEWAY)) {
     throw new Error(`Blocked an outside request during tests: ${url.origin}${url.pathname}`);
   }

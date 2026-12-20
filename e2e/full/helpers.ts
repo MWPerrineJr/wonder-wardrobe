@@ -275,3 +275,12 @@ export async function loginExists(userId: string): Promise<boolean> {
   const { data } = await admin.auth.admin.getUserById(userId);
   return data.user !== null;
 }
+
+/** Runs a scheduled job the way the hosted scheduler does. */
+export async function runJob(name: string) {
+  const response = await fetch(`${requiredEnv("APP_URL")}/api/public/jobs/${name}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${requiredEnv("JOB_SECRET")}` },
+  });
+  expect(response.status).toBe(200);
+}

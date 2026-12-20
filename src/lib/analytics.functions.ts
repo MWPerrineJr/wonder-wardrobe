@@ -22,7 +22,7 @@ export const getShopAnalytics = createServerFn({ method: "GET" })
     // provider/customer accounts out of the owner dashboard entirely.
     const { data: shop, error: shopErr } = await supabase
       .from("shops")
-      .select("id, owner_id")
+      .select("id, owner_id, timezone")
       .eq("id", data.shopId)
       .maybeSingle();
     if (shopErr) throw dbError(shopErr, "analytics");
@@ -40,6 +40,10 @@ export const getShopAnalytics = createServerFn({ method: "GET" })
     if (!hasAnalytics) return emptyAnalytics(data.days);
 
     const { buildShopAnalytics } = await import("@/lib/analytics.server");
-    const result = await buildShopAnalytics(supabase, { shopId: data.shopId, days: data.days });
+    const result = await buildShopAnalytics(supabase, {
+      shopId: data.shopId,
+      days: data.days,
+      timeZone: shop.timezone,
+    });
     return { locked: false, ...result };
   });
