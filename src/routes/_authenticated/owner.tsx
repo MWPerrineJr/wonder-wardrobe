@@ -279,7 +279,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
             </div>
           )}
           <Tabs value={tab} onValueChange={setTab} className="w-full">
-            <TabsList className="bg-surface border border-border-subtle">
+            <TabsList className="max-w-full justify-start overflow-x-auto bg-surface border border-border-subtle">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="clients">Clients</TabsTrigger>
               <TabsTrigger value="details">Shop details</TabsTrigger>
@@ -1193,12 +1193,12 @@ function HoursPanel({ shopId, timeZone }: { shopId: string; timeZone: string }) 
         {rows.map((r) => (
           <div
             key={r.weekday}
-            className="grid grid-cols-[110px_auto_1fr_auto_1fr] items-center gap-3 py-2 border-b border-border-subtle last:border-0"
+            className="grid grid-cols-[1fr_auto_1fr] sm:grid-cols-[110px_auto_1fr_auto_1fr] items-center gap-3 py-2 border-b border-border-subtle last:border-0"
           >
-            <span className="font-label-md text-label-md text-on-surface">
+            <span className="col-span-2 sm:col-span-1 font-label-md text-label-md text-on-surface">
               {WEEKDAYS[r.weekday]}
             </span>
-            <label className="flex items-center gap-2 text-label-sm text-on-surface-variant">
+            <label className="justify-self-end sm:justify-self-auto flex items-center gap-2 text-label-sm text-on-surface-variant">
               <input
                 type="checkbox"
                 checked={r.is_closed}
@@ -1212,7 +1212,7 @@ function HoursPanel({ shopId, timeZone }: { shopId: string; timeZone: string }) 
               disabled={r.is_closed}
               value={r.open_time}
               onChange={(e) => updateRow(r.weekday, { open_time: e.target.value })}
-              className={`${inputCls} disabled:opacity-40`}
+              className={`${inputCls} min-w-0 disabled:opacity-40`}
             />
             <span className="text-on-surface-variant">to</span>
             <input
@@ -1220,7 +1220,7 @@ function HoursPanel({ shopId, timeZone }: { shopId: string; timeZone: string }) 
               disabled={r.is_closed}
               value={r.close_time}
               onChange={(e) => updateRow(r.weekday, { close_time: e.target.value })}
-              className={`${inputCls} disabled:opacity-40`}
+              className={`${inputCls} min-w-0 disabled:opacity-40`}
             />
           </div>
         ))}

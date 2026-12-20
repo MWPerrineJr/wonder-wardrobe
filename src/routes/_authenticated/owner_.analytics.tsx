@@ -231,7 +231,7 @@ function AnalyticsContent({ shopId, days }: { shopId: string; days: number }) {
       <RevenueTrend series={series} />
       <BookingsTrend series={series} />
 
-      <div className="grid gap-gutter lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-gutter lg:grid-cols-2">
         <LostBookingsTrend series={series} />
         <RetentionPanel retention={retention} />
       </div>
@@ -239,7 +239,7 @@ function AnalyticsContent({ shopId, days }: { shopId: string; days: number }) {
       <ServicePerformance services={services} />
       <ProviderPerformance providers={providers} />
 
-      <div className="grid gap-gutter lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-gutter lg:grid-cols-2">
         <SurveyPanel surveys={surveys} />
         <UtilizationHeatmap utilization={utilization} />
       </div>

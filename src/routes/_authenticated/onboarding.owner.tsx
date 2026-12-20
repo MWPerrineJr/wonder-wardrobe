@@ -186,7 +186,7 @@ function OnboardingOwnerPage() {
             <label className="font-label-md text-label-md text-on-surface-variant block mb-1">
               Shop URL
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <span className="text-on-surface-variant text-body-md">
                 thestandingchair.com/shop/
               </span>
@@ -199,7 +199,7 @@ function OnboardingOwnerPage() {
                   setSlugTouched(true);
                   setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""));
                 }}
-                className="flex-1 bg-surface-container border border-border-subtle rounded p-3 text-on-surface focus:border-primary focus:outline-none font-body-md text-body-md"
+                className="w-full sm:w-auto sm:flex-1 bg-surface-container border border-border-subtle rounded p-3 text-on-surface focus:border-primary focus:outline-none font-body-md text-body-md"
                 placeholder="the-sharp-edge"
               />
             </div>

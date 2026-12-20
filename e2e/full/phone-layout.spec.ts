@@ -1,0 +1,69 @@
+import type { Page } from "@playwright/test";
+
+import { addBooking, createShopOnTrial, createUser, expect, fillSignIn, test } from "./helpers";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const PHONE = { width: 375, height: 812 };
+const DASHBOARD_TABS = [
+  "Overview",
+  "Clients",
+  "Shop details",
+  "Services",
+  "Team",
+  "Hours",
+  "Payments",
+  "Links",
+  "Calendar",
+];
+const PAGES = [
+  { path: "/owner/feedback", content: "Total feedback" },
+  { path: "/owner/analytics", content: "Capacity & peak hours" },
+  { path: "/onboarding/owner", content: "Lowercase letters, numbers, and hyphens only." },
+];
+
+test.use({ viewport: PHONE });
+
+/** The page itself must not scroll sideways; wide parts may scroll inside their own box. */
+async function expectFitsPhone(page: Page, name: string) {
+  // The icon font is blocked in tests, so each icon would be as wide as its name.
+  await page.addStyleTag({
+    content: ".material-symbols-outlined { display: inline-block; width: 1em; overflow: hidden }",
+  });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth), {
+      message: `${name} is wider than a phone`,
+      timeout: 3_000,
+    })
+    .toBeLessThanOrEqual(PHONE.width);
+}
+
+async function openDashboard(page: Page) {
+  const shop = await createShopOnTrial();
+  const customer = await createUser("customer");
+  // The charts only draw once there is something to show.
+  const yesterday = new Date(Date.now() - DAY_MS);
+  await addBooking(shop, customer.id, yesterday, { status: "completed" });
+  await page.goto("/auth?next=/owner");
+  await fillSignIn(page, shop.owner.email);
+  await page.getByRole("button", { name: "Skip tour" }).click();
+}
+
+test("every dashboard tab fits a phone", async ({ page }) => {
+  await openDashboard(page);
+  for (const name of DASHBOARD_TABS) {
+    const tab = page.getByRole("tab", { name, exact: true });
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-selected", "true");
+    await expect.soft(tab).toBeInViewport({ ratio: 0.9 });
+    await expectFitsPhone(page, name);
+  }
+});
+
+for (const { path, content } of PAGES) {
+  test(`${path} fits a phone`, async ({ page }) => {
+    await openDashboard(page);
+    await page.goto(path);
+    await expect(page.getByText(content)).toBeVisible();
+    await expectFitsPhone(page, path);
+  });
+}
