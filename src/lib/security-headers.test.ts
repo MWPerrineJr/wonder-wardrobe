@@ -12,6 +12,18 @@ describe("securityHeaders", () => {
     assert.ok(headers["strict-transport-security"]);
   });
 
+  it("lets the browser reach the configured backend, whatever its domain", () => {
+    const headers = securityHeaders(
+      new Request("https://thestandingchair.com/"),
+      "https://project-prod.lovable.cloud",
+    );
+    const connectSrc = (headers["content-security-policy"] ?? "")
+      .split("; ")
+      .find((directive) => directive.startsWith("connect-src"));
+    assert.ok(connectSrc?.split(" ").includes("https://project-prod.lovable.cloud"));
+    assert.ok(connectSrc?.split(" ").includes("wss://project-prod.lovable.cloud"));
+  });
+
   it("omits HSTS on http", () => {
     const headers = securityHeaders(new Request("http://127.0.0.1:8080/"));
     assert.equal(headers["strict-transport-security"], undefined);
