@@ -278,6 +278,9 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
           <input
             type="date"
             required
+            // Locked until the page is interactive: a date picked earlier would show here
+            // but not be saved, booking the default day instead.
+            disabled={minDate === undefined}
             min={minDate}
             value={date}
             onChange={(e) => setDate(e.target.value)}
