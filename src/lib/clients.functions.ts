@@ -9,11 +9,7 @@ import { summarizeClients, type ClientSummary } from "@/lib/clients";
 
 export type { ClientSummary } from "@/lib/clients";
 
-async function assertShopOwner(
-  supabase: SupabaseClient<Database>,
-  shopId: string,
-  userId: string,
-) {
+async function assertShopOwner(supabase: SupabaseClient<Database>, shopId: string, userId: string) {
   const { data, error } = await supabase
     .from("shops")
     .select("id, name, slug")
@@ -42,10 +38,13 @@ export const listClients = createServerFn({ method: "GET" })
     // Emails live on the sign-in account; fetched only after ownership is verified.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await Promise.all(
-      clients.slice(0, 500).filter((c) => !c.walk_in).map(async (c) => {
-        const { data: u } = await supabaseAdmin.auth.admin.getUserById(c.customer_id);
-        c.email = u?.user?.email ?? null;
-      }),
+      clients
+        .slice(0, 500)
+        .filter((c) => !c.walk_in)
+        .map(async (c) => {
+          const { data: u } = await supabaseAdmin.auth.admin.getUserById(c.customer_id);
+          c.email = u?.user?.email ?? null;
+        }),
     );
     return clients as ClientSummary[];
   });
@@ -77,13 +76,16 @@ export const getClientDetail = createServerFn({ method: "GET" })
     const [bookings, notes] = await Promise.all([
       bq.order("starts_at", { ascending: false }).limit(200),
       data.walkInPhone
-        ? Promise.resolve({ data: [] as { id: string; body: string; created_at: string }[], error: null })
+        ? Promise.resolve({
+            data: [] as { id: string; body: string; created_at: string }[],
+            error: null,
+          })
         : context.supabase
-        .from("client_notes")
-        .select("id, body, created_at")
-        .eq("shop_id", data.shopId)
-        .eq("customer_id", data.customerId)
-        .order("created_at", { ascending: false }),
+            .from("client_notes")
+            .select("id, body, created_at")
+            .eq("shop_id", data.shopId)
+            .eq("customer_id", data.customerId)
+            .order("created_at", { ascending: false }),
     ]);
     if (bookings.error) throw dbError(bookings.error, "clients");
     if (notes.error) throw dbError(notes.error, "clients");

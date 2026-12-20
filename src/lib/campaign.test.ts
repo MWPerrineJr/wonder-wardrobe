@@ -60,4 +60,3 @@ describe("CAMPAIGN_LINKS", () => {
     assert.ok(zeely.path.includes("utm_campaign=zeely-90day-trial"));
   });
 });
-

@@ -37,7 +37,6 @@ export const Route = createFileRoute("/lovable/email/transactional/send")({
           return new Response("Unknown template", { status: 400 });
         }
 
-
         try {
           const result = await sendTemplateEmail(
             parsed.data.templateName,

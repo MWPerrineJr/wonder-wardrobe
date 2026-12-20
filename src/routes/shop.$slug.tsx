@@ -218,7 +218,6 @@ function ShopPage() {
           }}
         />
 
-
         {shop.address && (
           <section className="flex flex-col gap-3">
             <h2 className="font-headline-md text-headline-md text-on-surface flex items-center gap-2">

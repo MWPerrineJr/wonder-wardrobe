@@ -44,7 +44,6 @@ export const getPaymentsDiagnostics = createServerFn({ method: "GET" })
       return base;
     }
 
-
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 

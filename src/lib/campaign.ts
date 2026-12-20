@@ -170,4 +170,3 @@ export const CAMPAIGN_LINKS = [
   label,
   path: `/owners?utm_source=${source}&utm_medium=${medium}&utm_campaign=${campaign}&utm_content=${content ?? "week1-launch"}`,
 }));
-

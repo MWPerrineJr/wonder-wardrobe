@@ -31,9 +31,21 @@ export function PortfolioGallery({ shopId }: { shopId: string }) {
       <h2 className="font-headline-md text-headline-md text-on-surface">Our work</h2>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         {data.map((p) => (
-          <figure key={p.id} className="rounded-lg overflow-hidden border border-border-subtle bg-surface">
-            <img src={p.image_url} alt={p.caption ?? "Work sample"} loading="lazy" className="aspect-square w-full object-cover" />
-            {p.caption && <figcaption className="px-2 py-1.5 text-body-sm text-on-surface-variant">{p.caption}</figcaption>}
+          <figure
+            key={p.id}
+            className="rounded-lg overflow-hidden border border-border-subtle bg-surface"
+          >
+            <img
+              src={p.image_url}
+              alt={p.caption ?? "Work sample"}
+              loading="lazy"
+              className="aspect-square w-full object-cover"
+            />
+            {p.caption && (
+              <figcaption className="px-2 py-1.5 text-body-sm text-on-surface-variant">
+                {p.caption}
+              </figcaption>
+            )}
           </figure>
         ))}
       </div>
@@ -54,7 +66,10 @@ export function PortfolioManager({ shopId }: { shopId: string }) {
     setBusy(true);
     try {
       for (const file of list) {
-        if (file.size > MAX_BYTES) { toast.error(`${file.name} is over 5 MB.`); continue; }
+        if (file.size > MAX_BYTES) {
+          toast.error(`${file.name} is over 5 MB.`);
+          continue;
+        }
         const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
         const path = `${shopId}/portfolio/${crypto.randomUUID()}.${ext}`;
         const { error } = await bucket.upload(path, file, { contentType: file.type });
@@ -62,7 +77,10 @@ export function PortfolioManager({ shopId }: { shopId: string }) {
         const { data: s, error: e2 } = await bucket.createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
         if (e2 || !s) throw e2 ?? new Error("Could not get image link");
         const { error: e3 } = await supabase.from("shop_portfolio").insert({
-          shop_id: shopId, storage_path: path, image_url: s.signedUrl, caption: caption.trim() || null,
+          shop_id: shopId,
+          storage_path: path,
+          image_url: s.signedUrl,
+          caption: caption.trim() || null,
         });
         if (e3) throw e3;
       }
@@ -99,8 +117,18 @@ export function PortfolioManager({ shopId }: { shopId: string }) {
         />
         <label className="cursor-pointer px-4 py-2 rounded-md bg-primary text-on-primary text-label-sm font-bold">
           {busy ? "Uploading…" : "Add photos"}
-          <input type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy}
-            onChange={(e) => { const f = e.target.files; if (f) upload(f); e.target.value = ""; }} />
+          <input
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            disabled={busy}
+            onChange={(e) => {
+              const f = e.target.files;
+              if (f) upload(f);
+              e.target.value = "";
+            }}
+          />
         </label>
       </div>
       {data.length === 0 ? (
@@ -108,13 +136,28 @@ export function PortfolioManager({ shopId }: { shopId: string }) {
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {data.map((p) => (
-            <div key={p.id} className="relative group rounded overflow-hidden border border-border-subtle">
-              <img src={p.image_url} alt={p.caption ?? "Portfolio photo"} className="aspect-square w-full object-cover" />
-              <button type="button" onClick={() => remove(p)} aria-label="Remove photo"
-                className="absolute top-1 right-1 rounded bg-surface/90 px-2 py-0.5 text-label-sm text-error">
+            <div
+              key={p.id}
+              className="relative group rounded overflow-hidden border border-border-subtle"
+            >
+              <img
+                src={p.image_url}
+                alt={p.caption ?? "Portfolio photo"}
+                className="aspect-square w-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => remove(p)}
+                aria-label="Remove photo"
+                className="absolute top-1 right-1 rounded bg-surface/90 px-2 py-0.5 text-label-sm text-error"
+              >
                 Remove
               </button>
-              {p.caption && <p className="px-2 py-1 text-body-sm text-on-surface-variant truncate">{p.caption}</p>}
+              {p.caption && (
+                <p className="px-2 py-1 text-body-sm text-on-surface-variant truncate">
+                  {p.caption}
+                </p>
+              )}
             </div>
           ))}
         </div>

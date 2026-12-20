@@ -124,7 +124,6 @@ const SlotsInput = z.object({
   tzOffsetMinutes: z.number().int().min(-900).max(900),
 });
 
-
 export const getAvailableSlots = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => SlotsInput.parse(input))

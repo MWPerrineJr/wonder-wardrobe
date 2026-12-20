@@ -30,7 +30,9 @@ export const Route = createFileRoute("/demo/embed")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  errorComponent: ({ error }) => <div className="p-6 text-on-surface-variant">{(error as Error).message}</div>,
+  errorComponent: ({ error }) => (
+    <div className="p-6 text-on-surface-variant">{(error as Error).message}</div>
+  ),
   notFoundComponent: () => <div className="p-6 text-on-surface">Not found.</div>,
   component: DemoEmbedPage,
 });

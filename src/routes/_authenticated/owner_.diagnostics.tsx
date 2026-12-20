@@ -79,7 +79,6 @@ function DiagnosticsPage() {
     );
   }
 
-
   return (
     <div className="bg-background text-on-background font-body-md min-h-screen">
       <header className="border-b border-border-subtle bg-surface">

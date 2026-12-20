@@ -208,7 +208,8 @@ function ClientDetail({
   const key = ["client-detail", shopId, client.key];
   const q = useQuery({
     queryKey: key,
-    queryFn: () => fetchDetail({
+    queryFn: () =>
+      fetchDetail({
         data: {
           shopId,
           customerId: client.customer_id,
@@ -249,48 +250,48 @@ function ClientDetail({
 
       {client.walk_in ? (
         <p className="text-label-sm text-text-muted">
-          Walk-in client (signed in at the front desk). Private notes are available for clients
-          with an account.
+          Walk-in client (signed in at the front desk). Private notes are available for clients with
+          an account.
         </p>
       ) : (
-      <section className="flex flex-col gap-2">
-        <h3 className="font-label-md text-on-surface font-semibold">Private notes</h3>
-        <textarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          maxLength={2000}
-          placeholder="Preferences, formulas, allergies… (only your shop sees these)"
-          className="bg-surface-container border border-border-subtle rounded p-3 text-on-surface min-h-[80px] focus:border-primary focus:outline-none"
-        />
-        <button
-          type="button"
-          disabled={!note.trim() || addM.isPending}
-          onClick={() => addM.mutate()}
-          className="self-start bg-primary text-on-primary rounded-lg px-4 py-2 font-semibold disabled:opacity-50"
-        >
-          Add note
-        </button>
-        {(q.data?.notes ?? []).map((n) => (
-          <div
-            key={n.id}
-            className="border border-border-subtle rounded p-3 flex justify-between gap-3"
+        <section className="flex flex-col gap-2">
+          <h3 className="font-label-md text-on-surface font-semibold">Private notes</h3>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={2000}
+            placeholder="Preferences, formulas, allergies… (only your shop sees these)"
+            className="bg-surface-container border border-border-subtle rounded p-3 text-on-surface min-h-[80px] focus:border-primary focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={!note.trim() || addM.isPending}
+            onClick={() => addM.mutate()}
+            className="self-start bg-primary text-on-primary rounded-lg px-4 py-2 font-semibold disabled:opacity-50"
           >
-            <div>
-              <p className="text-on-surface whitespace-pre-wrap">{n.body}</p>
-              <p className="text-label-sm text-text-muted">
-                {new Date(n.created_at).toLocaleString()}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => delM.mutate(n.id)}
-              className="text-label-sm text-error self-start"
+            Add note
+          </button>
+          {(q.data?.notes ?? []).map((n) => (
+            <div
+              key={n.id}
+              className="border border-border-subtle rounded p-3 flex justify-between gap-3"
             >
-              Delete
-            </button>
-          </div>
-        ))}
-      </section>
+              <div>
+                <p className="text-on-surface whitespace-pre-wrap">{n.body}</p>
+                <p className="text-label-sm text-text-muted">
+                  {new Date(n.created_at).toLocaleString()}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => delM.mutate(n.id)}
+                className="text-label-sm text-error self-start"
+              >
+                Delete
+              </button>
+            </div>
+          ))}
+        </section>
       )}
 
       <section className="flex flex-col gap-2">

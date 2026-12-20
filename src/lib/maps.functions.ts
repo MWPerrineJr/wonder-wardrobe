@@ -3,9 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 export const getMapEmbedUrl = createServerFn({ method: "GET" })
-  .inputValidator((input: unknown) =>
-    z.object({ slug: z.string().min(1).max(120) }).parse(input),
-  )
+  .inputValidator((input: unknown) => z.object({ slug: z.string().min(1).max(120) }).parse(input))
   .handler(async ({ data }) => {
     // Only addresses of real shops can be looked up, so the server key can't be
     // used as an open proxy for arbitrary map queries.

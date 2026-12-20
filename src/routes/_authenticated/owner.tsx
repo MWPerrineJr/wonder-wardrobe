@@ -165,10 +165,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
                 Feedback
               </Link>
               {isStaff && (
-                <Link
-                  to="/owner/support"
-                  className="text-on-surface-variant hover:text-on-surface"
-                >
+                <Link to="/owner/support" className="text-on-surface-variant hover:text-on-surface">
                   Support
                 </Link>
               )}

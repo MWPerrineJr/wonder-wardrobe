@@ -52,7 +52,6 @@ export const Route = createFileRoute("/api/public/emails/survey-invite")({
           body: JSON.stringify(parsed.data),
         });
 
-
         // No transactional endpoint yet => email domain not configured.
         if (probe.status === 404) {
           return new Response(

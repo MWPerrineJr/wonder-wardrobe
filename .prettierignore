@@ -16,5 +16,8 @@ blob-report
 coverage
 .lovable
 src/routes/mcp.ts
-src/routes/[.mcp]
-src/routes/[.well-known]
+# Square brackets are escaped because they are wildcards here.
+src/routes/\[.mcp\]
+src/routes/\[.well-known\]
+# Rewritten by Lovable
+src/integrations/supabase

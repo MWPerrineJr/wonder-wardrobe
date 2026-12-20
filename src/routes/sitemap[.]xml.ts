@@ -2,7 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { getRouterInstance } from "@tanstack/react-start";
 
 import type { Database } from "@/integrations/supabase/types";
-import { sitemapPathForLocation, sitemapStaticPaths, sitemapXML, isSitemapRouteIncluded, type SitemapEntry } from "@/lib/sitemap";
+import {
+  sitemapPathForLocation,
+  sitemapStaticPaths,
+  sitemapXML,
+  isSitemapRouteIncluded,
+  type SitemapEntry,
+} from "@/lib/sitemap";
 
 const BASE_URL = "https://thestandingchair.com";
 
@@ -34,7 +40,7 @@ export const Route = createFileRoute("/sitemap.xml")({
 
           const pageSize = 1000;
           const seenSlugs = new Set<string>();
-          for (let offset = 0; ; ) {
+          for (let offset = 0; ;) {
             // No .order(): the hosted API can't sort a function's results.
             // Pages come back in the function's own order; seenSlugs guards
             // against a repeat if that order shifts between pages.

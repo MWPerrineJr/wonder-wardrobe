@@ -20,10 +20,8 @@ async function assertOwner(context: { supabase: SupabaseClient<Database>; userId
   }
 }
 
-
 export type SupportInboxStatus =
-  | { connected: false; reason: "not_connected" | "forbidden" }
-  | { connected: true; email: string };
+  { connected: false; reason: "not_connected" | "forbidden" } | { connected: true; email: string };
 
 export const getSupportInboxStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

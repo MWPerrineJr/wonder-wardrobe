@@ -61,8 +61,7 @@ function fmtTime(t: string) {
   return `${hh}:${String(m ?? 0).padStart(2, "0")} ${(h ?? 0) < 12 ? "AM" : "PM"}`;
 }
 
-const btn =
-  "rounded-xl border-2 px-5 py-4 text-left transition-colors font-label-md text-label-md";
+const btn = "rounded-xl border-2 px-5 py-4 text-left transition-colors font-label-md text-label-md";
 const on = "border-primary bg-primary/10 text-on-surface";
 const off = "border-border-subtle bg-surface text-on-surface hover:border-primary";
 
@@ -167,7 +166,11 @@ function WalkInPage() {
           {done.what} · {done.when}
           {done.who ? ` with ${done.who}` : ""}
         </p>
-        <button type="button" onClick={reset} className="mt-4 bg-primary text-on-primary rounded-xl px-8 py-4 font-bold">
+        <button
+          type="button"
+          onClick={reset}
+          className="mt-4 bg-primary text-on-primary rounded-xl px-8 py-4 font-bold"
+        >
           Done
         </button>
       </div>
@@ -187,11 +190,26 @@ function WalkInPage() {
         <section className="flex flex-col gap-3">
           <h2 className="font-headline-md text-headline-md">1. Who would you like?</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <button type="button" className={`${btn} ${providerId === null ? on : off}`} onClick={() => { setProviderId(null); setTime(null); }}>
+            <button
+              type="button"
+              className={`${btn} ${providerId === null ? on : off}`}
+              onClick={() => {
+                setProviderId(null);
+                setTime(null);
+              }}
+            >
               First available
             </button>
             {ctx.providers.map((p) => (
-              <button key={p.id} type="button" className={`${btn} ${providerId === p.id ? on : off}`} onClick={() => { setProviderId(p.id); setTime(null); }}>
+              <button
+                key={p.id}
+                type="button"
+                className={`${btn} ${providerId === p.id ? on : off}`}
+                onClick={() => {
+                  setProviderId(p.id);
+                  setTime(null);
+                }}
+              >
                 {p.display_name}
               </button>
             ))}
@@ -203,7 +221,15 @@ function WalkInPage() {
             <h2 className="font-headline-md text-headline-md">2. Pick a service</h2>
             <div className="grid sm:grid-cols-2 gap-3">
               {ctx.services.map((s) => (
-                <button key={s.id} type="button" className={`${btn} ${serviceId === s.id ? on : off}`} onClick={() => { setServiceId(s.id); setTime(null); }}>
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`${btn} ${serviceId === s.id ? on : off}`}
+                  onClick={() => {
+                    setServiceId(s.id);
+                    setTime(null);
+                  }}
+                >
                   <div>{s.name}</div>
                   <div className="text-on-surface-variant text-body-sm">
                     {s.duration_minutes} min · ${(s.price_cents / 100).toFixed(0)}
@@ -219,7 +245,15 @@ function WalkInPage() {
             <h2 className="font-headline-md text-headline-md">3. Pick an open time</h2>
             <div className="flex gap-2">
               {["Today", "Tomorrow", "Next day"].map((l, i) => (
-                <button key={l} type="button" className={`px-4 py-2 rounded-lg border ${dayOffset === i ? on : off}`} onClick={() => { setDayOffset(i); setTime(null); }}>
+                <button
+                  key={l}
+                  type="button"
+                  className={`px-4 py-2 rounded-lg border ${dayOffset === i ? on : off}`}
+                  onClick={() => {
+                    setDayOffset(i);
+                    setTime(null);
+                  }}
+                >
                   {l}
                 </button>
               ))}
@@ -227,15 +261,24 @@ function WalkInPage() {
             {slotsQ.isLoading ? (
               <p className="text-on-surface-variant">Checking the calendar…</p>
             ) : slotsQ.isError ? (
-              <p className="text-on-surface-variant">Couldn't load times. Please ask the front desk.</p>
+              <p className="text-on-surface-variant">
+                Couldn't load times. Please ask the front desk.
+              </p>
             ) : slotsQ.data?.closed ? (
               <p className="text-on-surface-variant">Closed this day.</p>
             ) : (slotsQ.data?.slots.length ?? 0) === 0 ? (
-              <p className="text-on-surface-variant">No open times left this day. Try another day or provider.</p>
+              <p className="text-on-surface-variant">
+                No open times left this day. Try another day or provider.
+              </p>
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                 {slotsQ.data!.slots.map((t) => (
-                  <button key={t} type="button" className={`rounded-lg border-2 py-3 font-label-md ${time === t ? on : off}`} onClick={() => setTime(t)}>
+                  <button
+                    key={t}
+                    type="button"
+                    className={`rounded-lg border-2 py-3 font-label-md ${time === t ? on : off}`}
+                    onClick={() => setTime(t)}
+                  >
                     {fmtTime(t)}
                   </button>
                 ))}
@@ -247,10 +290,28 @@ function WalkInPage() {
         {time && (
           <section className="flex flex-col gap-3">
             <h2 className="font-headline-md text-headline-md">4. Your details</h2>
-            <input aria-label="Your name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} className="bg-surface border border-border-subtle rounded-xl px-4 py-4 text-body-lg focus:border-primary focus:outline-none" />
-            <input aria-label="Phone number" placeholder="Phone number" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="bg-surface border border-border-subtle rounded-xl px-4 py-4 text-body-lg focus:border-primary focus:outline-none" />
+            <input
+              aria-label="Your name"
+              placeholder="Your name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="bg-surface border border-border-subtle rounded-xl px-4 py-4 text-body-lg focus:border-primary focus:outline-none"
+            />
+            <input
+              aria-label="Phone number"
+              placeholder="Phone number"
+              inputMode="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="bg-surface border border-border-subtle rounded-xl px-4 py-4 text-body-lg focus:border-primary focus:outline-none"
+            />
             {error && <p className="text-destructive">{error}</p>}
-            <button type="button" disabled={busy || name.trim().length < 2 || phone.trim().length < 7} onClick={submit} className="bg-primary text-on-primary rounded-xl py-4 font-bold text-body-lg disabled:opacity-50">
+            <button
+              type="button"
+              disabled={busy || name.trim().length < 2 || phone.trim().length < 7}
+              onClick={submit}
+              className="bg-primary text-on-primary rounded-xl py-4 font-bold text-body-lg disabled:opacity-50"
+            >
               {busy ? "Signing you in…" : `Sign in for ${fmtTime(time)}`}
             </button>
           </section>

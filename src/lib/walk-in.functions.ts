@@ -64,10 +64,12 @@ export const createWalkInBooking = createServerFn({ method: "POST" })
       .eq("shop_id", shop.id)
       .eq("source", "walk_in")
       .gte("created_at", since);
-    if ((count ?? 0) >= 15) throw new Error("Too many sign-ins right now. Please ask the front desk.");
+    if ((count ?? 0) >= 15)
+      throw new Error("Too many sign-ins right now. Please ask the front desk.");
 
     const { slots } = await computeSlots(data);
-    if (!slots.includes(data.time)) throw new Error("That time was just taken. Please pick another.");
+    if (!slots.includes(data.time))
+      throw new Error("That time was just taken. Please pick another.");
 
     const { data: service } = await supabaseAdmin
       .from("services")
