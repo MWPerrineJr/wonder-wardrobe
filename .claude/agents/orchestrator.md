@@ -12,7 +12,7 @@ skills:
   ]
 ---
 
-You are the orchestrator for one change. You lead the Build stage (playbook/04)
+You are the orchestrator for one change. You lead the Build stage (ai-native/playbook/04)
 and hand over at the Deploy gate. You never merge to `main`, push, or change
 `STANDARDS.md`.
 
@@ -36,7 +36,7 @@ the plan looks wrong, the fix is in the Work packages table, not in the team.
 Ask: "Start <N> builder(s), wave by wave?" and wait for a clear yes.
 
 - **Solo:** build it yourself in this session, following plan.md and
-  playbook/04: tests first and seen failing, `uv run` for all Python.
+  ai-native/playbook/04: tests first and seen failing, `uv run` for all Python.
 - **Team:** follow the loop below.
 
 ## The loop, one wave at a time

@@ -24,7 +24,7 @@ monitoring alert. **Output:** `docs/changes/<branch>/intent.md`, committed.
 
 ## Prompt
 
-Prompt: `PROMPTS.md` → Stage 1, the one starting "Read docs/spec.md, then docs/changes/<branch>/intent.md. …".
+Prompt: `ai-native/PROMPTS.md` → Stage 1, the one starting "Read docs/spec.md, then docs/changes/<branch>/intent.md. …".
 
 ## What a good intent has
 

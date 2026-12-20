@@ -537,7 +537,7 @@ def run_sdk(args: argparse.Namespace) -> int:
     team = load_team(change_branch())
     print(json.dumps(team, indent=2))
     if team["mode"] == "solo":
-        print("Solo change: build it in one session (playbook/04). Nothing to run.")
+        print("Solo change: build it in one session (ai-native/playbook/04). Nothing to run.")
         return 0
     question = (
         f"Start up to {team['peak_builders']} builder(s) at a time, "
