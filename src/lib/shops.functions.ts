@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { addDays, toInstant, toShopDate } from "@/lib/booking-time";
 import { dbError } from "@/lib/db-error";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -75,18 +76,17 @@ export const getMyShops = createServerFn({ method: "GET" })
     const { data: shops, error } = await supabase
       .from("shops")
       .select(
-        "id, slug, name, description, address, cover_image_url, google_review_url, categories, prepay_mode, deposit_percent, cancel_free_hours, late_cancel_fee_percent, reschedule_allowed, reschedule_min_hours, instagram_url, facebook_url, tiktok_url, x_url, youtube_url, website_url, contact_phone, whatsapp, social_links, created_at",
+        "id, slug, name, description, address, timezone, cover_image_url, google_review_url, categories, prepay_mode, deposit_percent, cancel_free_hours, late_cancel_fee_percent, reschedule_allowed, reschedule_min_hours, instagram_url, facebook_url, tiktok_url, x_url, youtube_url, website_url, contact_phone, whatsapp, social_links, created_at",
       )
       .eq("owner_id", userId)
       .order("created_at", { ascending: true });
     if (error) throw dbError(error, "shops");
 
-    const today = new Date();
-    const start = new Date(today.getFullYear(), today.getMonth(), today.getDate()).toISOString();
-    const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1).toISOString();
-
     const enriched = await Promise.all(
       (shops ?? []).map(async (s) => {
+        const today = toShopDate(new Date(), s.timezone);
+        const start = toInstant(today, "00:00", s.timezone).toISOString();
+        const end = toInstant(addDays(today, 1), "00:00", s.timezone).toISOString();
         const [{ count: servicesCount }, { count: providersCount }, { count: todayBookings }] =
           await Promise.all([
             supabase

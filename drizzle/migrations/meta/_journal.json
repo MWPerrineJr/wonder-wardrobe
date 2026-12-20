@@ -92,6 +92,13 @@
       "when": 1797735321103,
       "tag": "0012_providers_without_login",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797765594524,
+      "tag": "0013_shop_time_zone",
+      "breakpoints": true
     }
   ]
 }

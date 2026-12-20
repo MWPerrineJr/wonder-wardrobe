@@ -31,7 +31,13 @@ export type MyBooking = {
   refunded_cents?: number | null;
   cancellation_reason?: string | null;
   notes: string | null;
-  shop: { id: string; name: string; slug: string | null; address?: string | null } | null;
+  shop: {
+    id: string;
+    name: string;
+    slug: string | null;
+    address?: string | null;
+    timeZone: string;
+  } | null;
   service: { id: string; name: string; duration_minutes: number | null } | null;
   provider: { id: string; display_name: string | null } | null;
   cancellation?: CancellationPolicy | null;
@@ -114,7 +120,7 @@ export const listMyBookings = createServerFn({ method: "GET" })
       .from("bookings")
       .select(
         `id, starts_at, ends_at, status, price_cents, payment_status, amount_paid_cents, refunded_cents, cancellation_reason, notes,
-         shop:shops(id, name, slug, address, cancel_free_hours, late_cancel_fee_percent, reschedule_allowed, reschedule_min_hours),
+         shop:shops(id, name, slug, address, timezone, cancel_free_hours, late_cancel_fee_percent, reschedule_allowed, reschedule_min_hours),
          service:services(id, name, duration_minutes),
          provider:providers(id, display_name)`,
       )
@@ -130,6 +136,7 @@ export const listMyBookings = createServerFn({ method: "GET" })
             name: string;
             slug: string | null;
             address?: string | null;
+            timezone: string;
             cancel_free_hours?: number;
             late_cancel_fee_percent?: number;
             reschedule_allowed?: boolean;
@@ -140,7 +147,13 @@ export const listMyBookings = createServerFn({ method: "GET" })
       return {
         ...(row as unknown as MyBooking),
         shop: shop
-          ? { id: shop.id, name: shop.name, slug: shop.slug, address: shop.address ?? null }
+          ? {
+              id: shop.id,
+              name: shop.name,
+              slug: shop.slug,
+              address: shop.address ?? null,
+              timeZone: shop.timezone,
+            }
           : null,
         cancellation: shop
           ? {

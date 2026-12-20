@@ -5,7 +5,7 @@ import { freeSlotTimes } from "./slot-grid.ts";
 
 const base = {
   date: "2026-11-02",
-  tzOffsetMinutes: 0,
+  timeZone: "UTC",
   openMinutes: 9 * 60,
   closeMinutes: 11 * 60,
   durationMinutes: 60,
@@ -46,6 +46,17 @@ describe("walk-in slot list only offers free times", () => {
       ...base,
       occupying: [],
       nowMs: Date.parse("2026-11-02T09:40:00Z"),
+    });
+    assert.deepEqual(slots, ["09:45", "10:00"]);
+  });
+
+  it("keeps opening hours on the shop's clock after the clocks change", () => {
+    const slots = freeSlotTimes({
+      ...base,
+      date: "2026-07-15",
+      timeZone: "America/New_York",
+      nowMs: Date.parse("2026-07-15T13:30:00Z"), // 9:30 AM at the shop
+      occupying: [],
     });
     assert.deepEqual(slots, ["09:45", "10:00"]);
   });

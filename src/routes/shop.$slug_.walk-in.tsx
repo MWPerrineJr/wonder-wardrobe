@@ -3,6 +3,7 @@ import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 
+import { addDays, formatShopTime, toShopDate } from "@/lib/booking-time";
 import { getBookingContext } from "@/lib/booking.functions";
 import { createWalkInBooking, getWalkInSlots } from "@/lib/walk-in.functions";
 
@@ -49,12 +50,6 @@ export const Route = createFileRoute("/shop/$slug_/walk-in")({
   component: WalkInPage,
 });
 
-function localDate(offsetDays: number) {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 function fmtTime(t: string) {
   const [h, m] = t.split(":").map(Number);
   const hh = (h ?? 0) % 12 || 12;
@@ -82,7 +77,12 @@ function WalkInPage() {
   const [done, setDone] = useState<null | { when: string; who: string | null; what: string }>(null);
   const [dates, setDates] = useState<string[]>([]);
 
-  useEffect(() => setDates([localDate(0), localDate(1), localDate(2)]), []);
+  const timeZone = ctx?.shop.timeZone;
+  useEffect(() => {
+    if (!timeZone) return;
+    const today = toShopDate(new Date(), timeZone);
+    setDates([today, addDays(today, 1), addDays(today, 2)]);
+  }, [timeZone]);
 
   const date = dates[dayOffset];
   const ready = !!ctx && providerId !== undefined && !!serviceId && !!date;
@@ -97,7 +97,6 @@ function WalkInPage() {
           serviceId: serviceId!,
           providerId: providerId ?? null,
           date: date!,
-          tzOffsetMinutes: new Date().getTimezoneOffset(),
         },
       }),
   });
@@ -133,13 +132,12 @@ function WalkInPage() {
           providerId: providerId ?? null,
           date,
           time,
-          tzOffsetMinutes: new Date().getTimezoneOffset(),
           customerName: name,
           customerPhone: phone,
         },
       });
       setDone({
-        when: new Date(r.startsAt).toLocaleString([], {
+        when: formatShopTime(r.startsAt, ctx.shop.timeZone, {
           weekday: "long",
           hour: "numeric",
           minute: "2-digit",

@@ -94,7 +94,7 @@ export type TestShop = {
 
 /** A shop on a free trial with one $40 service and one provider. */
 export async function createShopOnTrial(
-  options: { prepay?: "off" | "full" } = {},
+  options: { prepay?: "off" | "full"; timeZone?: string } = {},
 ): Promise<TestShop> {
   const owner = await createUser("owner");
   const suffix = randomUUID().slice(0, 8);
@@ -107,7 +107,13 @@ export async function createShopOnTrial(
   const shop = dataOrThrow(
     await admin
       .from("shops")
-      .insert({ owner_id: owner.id, slug: `test-${suffix}`, name, prepay_mode: prepay })
+      .insert({
+        owner_id: owner.id,
+        slug: `test-${suffix}`,
+        name,
+        prepay_mode: prepay,
+        timezone: options.timeZone,
+      })
       .select("id, slug")
       .single(),
   );

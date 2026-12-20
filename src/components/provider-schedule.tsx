@@ -14,6 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/hooks/use-auth";
+import { formatShopTime, toShopDate } from "@/lib/booking-time";
 import { formatMoney, isClosedPrepaidBooking } from "@/lib/cancellation";
 import {
   getMyProviderRange,
@@ -66,12 +67,12 @@ function money(cents: number) {
   return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
 }
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+function formatTime(iso: string, b: ProviderBooking) {
+  return formatShopTime(iso, b.shop.timezone, { hour: "numeric", minute: "2-digit" });
 }
 
 function timeRange(b: ProviderBooking) {
-  return `${formatTime(b.starts_at)} – ${formatTime(b.ends_at)}`;
+  return `${formatTime(b.starts_at, b)} – ${formatTime(b.ends_at, b)}`;
 }
 
 const statusColor: Record<string, string> = {
@@ -97,12 +98,11 @@ const Icon = ({ name, className = "" }: { name: string; className?: string }) =>
 export function ProviderSchedule() {
   const { user, loading } = useAuth();
   const qc = useQueryClient();
-  const tzOffsetMinutes = useMemo(() => new Date().getTimezoneOffset(), []);
   const todayIso = useMemo(() => isoDate(new Date()), []);
   const [view, setView] = useState<ViewMode>("day");
   const [anchor, setAnchor] = useState(todayIso);
 
-  // Visible date range for the active view (inclusive local dates).
+  // Visible date range for the active view (inclusive dates).
   const range = useMemo(() => {
     if (view === "day") return { start: anchor, end: anchor };
     if (view === "week") {
@@ -114,11 +114,11 @@ export function ProviderSchedule() {
   }, [view, anchor]);
 
   const rangeQuery = useQuery({
-    queryKey: ["provider-range", range.start, range.end, tzOffsetMinutes],
+    queryKey: ["provider-range", range.start, range.end],
     enabled: !!user,
     queryFn: () =>
       getMyProviderRange({
-        data: { startDate: range.start, endDate: range.end, tzOffsetMinutes },
+        data: { startDate: range.start, endDate: range.end },
       }),
   });
 
@@ -147,7 +147,7 @@ export function ProviderSchedule() {
   const byDay = useMemo(() => {
     const map = new Map<string, ProviderBooking[]>();
     for (const b of bookings) {
-      const key = isoDate(new Date(b.starts_at));
+      const key = toShopDate(b.starts_at, b.shop.timezone);
       const list = map.get(key);
       if (list) list.push(b);
       else map.set(key, [b]);
@@ -461,7 +461,7 @@ export function ProviderSchedule() {
                                 statusDot[b.status] ?? "bg-on-surface-variant"
                               }`}
                             />
-                            {formatTime(b.starts_at)}
+                            {formatTime(b.starts_at, b)}
                           </span>
                           <span className="text-label-sm text-on-surface-variant truncate">
                             {b.service?.name ?? "Service"}

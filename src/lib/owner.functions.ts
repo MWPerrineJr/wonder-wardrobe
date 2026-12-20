@@ -4,6 +4,7 @@ import { dbError } from "@/lib/db-error";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { HEARD_ABOUT_VALUES } from "@/lib/attribution";
+import { DEFAULT_TIME_ZONE, isTimeZone } from "@/lib/booking-time";
 import { categorySchema, type ServiceCategory } from "@/lib/categories";
 import {
   normalizeCustomLinks,
@@ -13,6 +14,8 @@ import {
 } from "@/lib/social-links";
 
 const providerNameSchema = z.string().trim().min(2, "Enter the provider's name").max(80);
+
+const timeZoneSchema = z.string().refine(isTimeZone, "Choose a time zone from the list");
 
 const CreateShopInput = z.object({
   name: z.string().min(2).max(80),
@@ -24,6 +27,8 @@ const CreateShopInput = z.object({
     .regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers, and hyphens only"),
   description: z.string().max(500).optional().nullable(),
   address: z.string().max(200).optional().nullable(),
+  // Taken from the owner's device. An odd one must not stop them opening a shop.
+  timezone: timeZoneSchema.catch(DEFAULT_TIME_ZONE),
   categories: categorySchema.optional().default([]),
   heard_about: z.enum(HEARD_ABOUT_VALUES).optional().nullable(),
   heard_about_detail: z.string().trim().max(120).optional().nullable(),
@@ -97,6 +102,7 @@ export const createOwnerShop = createServerFn({ method: "POST" })
         slug: data.slug,
         description: data.description ?? null,
         address: data.address ?? null,
+        timezone: data.timezone,
         categories: data.categories,
       })
       .select("id, slug, name")
@@ -211,6 +217,7 @@ const UpdateShopInput = z.object({
     name: z.string().min(2).max(80).optional(),
     description: z.string().max(1000).nullable().optional(),
     address: z.string().max(200).nullable().optional(),
+    timezone: timeZoneSchema.optional(),
     cover_image_url: z.string().url().max(2048).nullable().optional(),
     categories: categorySchema.optional(),
     prepay_mode: z.enum(["off", "deposit", "full"]).optional(),

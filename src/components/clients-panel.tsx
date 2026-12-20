@@ -10,11 +10,13 @@ import {
   listClients,
   type ClientSummary,
 } from "@/lib/clients.functions";
+import { formatShopTime } from "@/lib/booking-time";
 import { LAPSED_DAYS, recallMessage } from "@/lib/clients";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const money = (c: number) => `$${(c / 100).toFixed(c % 100 === 0 ? 0 : 2)}`;
-const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : "—");
+const day = (iso: string | null, timeZone: string) =>
+  iso ? formatShopTime(iso, timeZone, { dateStyle: "short" }) : "—";
 
 type Filter = "all" | "active" | "lapsed";
 
@@ -22,10 +24,12 @@ export function ClientsPanel({
   shopId,
   shopName,
   shopSlug,
+  timeZone,
 }: {
   shopId: string;
   shopName: string;
   shopSlug: string;
+  timeZone: string;
 }) {
   const fetchClients = useServerFn(listClients);
   const q = useQuery({
@@ -129,14 +133,14 @@ export function ClientsPanel({
                   </td>
                   <td className="p-3">{money(c.total_spent_cents)}</td>
                   <td className="p-3">
-                    {day(c.last_visit)}
+                    {day(c.last_visit, timeZone)}
                     {c.lapsed && (
                       <span className="ml-2 text-[11px] uppercase border border-error text-error rounded px-1.5 py-0.5">
                         Lapsed
                       </span>
                     )}
                   </td>
-                  <td className="p-3">{day(c.next_visit)}</td>
+                  <td className="p-3">{day(c.next_visit, timeZone)}</td>
                   <td className="p-3">
                     <RecallButtons client={c} shopName={shopName} bookUrl={bookUrl} />
                   </td>
@@ -150,7 +154,13 @@ export function ClientsPanel({
       <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
         <DialogContent className="max-w-2xl bg-surface max-h-[85vh] overflow-y-auto">
           {open && (
-            <ClientDetail shopId={shopId} client={open} shopName={shopName} bookUrl={bookUrl} />
+            <ClientDetail
+              shopId={shopId}
+              client={open}
+              shopName={shopName}
+              bookUrl={bookUrl}
+              timeZone={timeZone}
+            />
           )}
         </DialogContent>
       </Dialog>
@@ -195,11 +205,13 @@ function ClientDetail({
   client,
   shopName,
   bookUrl,
+  timeZone,
 }: {
   shopId: string;
   client: ClientSummary;
   shopName: string;
   bookUrl: string;
+  timeZone: string;
 }) {
   const qc = useQueryClient();
   const fetchDetail = useServerFn(getClientDetail);
@@ -242,7 +254,7 @@ function ClientDetail({
         {client.email && <span>{client.email}</span>}
         {client.phone && <span>{client.phone}</span>}
         <span>
-          Client since {day(client.first_visit)} · {client.visits} visits ·{" "}
+          Client since {day(client.first_visit, timeZone)} · {client.visits} visits ·{" "}
           {money(client.total_spent_cents)} spent
         </span>
       </div>
@@ -310,7 +322,10 @@ function ClientDetail({
                   {b.provider && ` · ${b.provider}`}
                 </p>
                 <p className="text-label-sm text-text-muted">
-                  {new Date(b.starts_at).toLocaleString()}
+                  {formatShopTime(b.starts_at, timeZone, {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                  })}
                 </p>
                 {b.notes && <p className="text-label-sm text-on-surface-variant">{b.notes}</p>}
               </div>

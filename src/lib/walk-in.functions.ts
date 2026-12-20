@@ -4,10 +4,7 @@ import { z } from "zod";
 import { dbError } from "@/lib/db-error";
 import { toInstant } from "@/lib/booking-time";
 
-const DateTz = {
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  tzOffsetMinutes: z.number().int().min(-900).max(900),
-};
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 /** Public: open walk-in times for a shop. Only free times are returned. */
 export const getWalkInSlots = createServerFn({ method: "POST" })
@@ -17,7 +14,7 @@ export const getWalkInSlots = createServerFn({ method: "POST" })
         shopId: z.string().uuid(),
         serviceId: z.string().uuid(),
         providerId: z.string().uuid().nullable().optional(),
-        ...DateTz,
+        date: dateSchema,
       })
       .parse(input),
   )
@@ -30,7 +27,7 @@ const WalkInInput = z.object({
   shopId: z.string().uuid(),
   serviceId: z.string().uuid(),
   providerId: z.string().uuid().nullable().optional(),
-  ...DateTz,
+  date: dateSchema,
   time: z.string().regex(/^\d{2}:\d{2}$/),
   customerName: z.string().trim().min(2, "Enter your name").max(80),
   customerPhone: z
@@ -50,7 +47,7 @@ export const createWalkInBooking = createServerFn({ method: "POST" })
 
     const { data: shop, error: shopErr } = await supabaseAdmin
       .from("shops")
-      .select("id, owner_id, name")
+      .select("id, owner_id, name, timezone")
       .eq("id", data.shopId)
       .maybeSingle();
     if (shopErr) throw dbError(shopErr, "booking");
@@ -78,7 +75,7 @@ export const createWalkInBooking = createServerFn({ method: "POST" })
       .single();
     if (!service) throw new Error("Service not found");
 
-    const startsAt = toInstant(data.date, data.time, data.tzOffsetMinutes);
+    const startsAt = toInstant(data.date, data.time, shop.timezone);
     const endsAt = new Date(startsAt.getTime() + service.duration_minutes * 60_000);
 
     // Walk-ins have no account; the shop owner holds the record, tagged as a walk-in.

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { useAuth } from "@/hooks/use-auth";
+import { addDays, formatShopTime, toShopDate, zoneName } from "@/lib/booking-time";
 import { categoryLabel } from "@/lib/categories";
 import { DEFAULT_CANCELLATION_POLICY, policySentences } from "@/lib/cancellation";
 import { AddToCalendar } from "@/components/add-to-calendar";
@@ -20,10 +21,6 @@ function formatPrice(cents: number) {
   return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
 }
 
-function isoDate(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 function label12h(time: string) {
   const [hh, mm] = time.split(":").map(Number);
   const h = hh ?? 0;
@@ -37,19 +34,17 @@ const inputClass =
 
 export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string }) {
   const { user, loading } = useAuth();
-  const tzOffsetMinutes = useMemo(() => new Date().getTimezoneOffset(), []);
+  const { timeZone } = ctx.shop;
   // Computed once, after mount, so the server-rendered markup and the browser agree
-  // even when a request straddles local midnight.
+  // even when a request straddles midnight at the shop.
   const [minDate, setMinDate] = useState<string | undefined>(undefined);
   useEffect(() => {
-    setMinDate(isoDate(new Date()));
-  }, []);
+    setMinDate(toShopDate(new Date(), timeZone));
+  }, [timeZone]);
 
   const [providerId, setProviderId] = useState<string | null>(null);
   const [serviceId, setServiceId] = useState<string | null>(ctx.services[0]?.id ?? null);
-  const [date, setDate] = useState<string>(() =>
-    isoDate(new Date(Date.now() + 24 * 60 * 60 * 1000)),
-  );
+  const [date, setDate] = useState<string>(() => addDays(toShopDate(new Date(), timeZone), 1));
   const [time, setTime] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -63,7 +58,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
   }, [providerId, serviceId, date]);
 
   const slotsQuery = useQuery({
-    queryKey: ["slots", ctx.shop.id, serviceId, providerId, date, tzOffsetMinutes],
+    queryKey: ["slots", ctx.shop.id, serviceId, providerId, date],
     enabled: !!user && !!serviceId,
     queryFn: () =>
       getAvailableSlots({
@@ -72,7 +67,6 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
           serviceId: serviceId!,
           providerId,
           date,
-          tzOffsetMinutes,
         },
       }),
   });
@@ -86,7 +80,6 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
           providerId,
           date,
           time: time!,
-          tzOffsetMinutes,
           customerName: customerName.trim(),
           customerPhone: customerPhone.trim(),
           notes: notes.trim() || null,
@@ -144,8 +137,16 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
           {confirmed.service?.name} at {confirmed.shop?.name}
         </p>
         <p className="text-on-surface-variant text-body-md">
-          {new Date(confirmed.starts_at).toLocaleString()} • {confirmed.service?.duration_minutes}{" "}
-          mins
+          {formatShopTime(confirmed.starts_at, timeZone, {
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+            timeZoneName: "short",
+          })}{" "}
+          • {confirmed.service?.duration_minutes} mins
         </p>
         <p className="text-on-surface-variant text-body-md">
           {confirmed.provider?.display_name ?? "No provider preference"} •{" "}
@@ -286,6 +287,9 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
             onChange={(e) => setDate(e.target.value)}
             className={inputClass}
           />
+          <p className="mt-1 text-label-sm text-on-surface-variant">
+            Times are on the shop's clock ({zoneName(timeZone)}).
+          </p>
         </div>
         {!user ? (
           <p className="text-on-surface-variant text-body-md">

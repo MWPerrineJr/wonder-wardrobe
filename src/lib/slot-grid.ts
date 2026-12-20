@@ -11,7 +11,7 @@ export function toMinutes(t: string): number {
 /** Every start time in opening hours that is in the future and still free. */
 export function freeSlotTimes(args: {
   date: string;
-  tzOffsetMinutes: number;
+  timeZone: string;
   openMinutes: number;
   closeMinutes: number;
   durationMinutes: number;
@@ -28,7 +28,7 @@ export function freeSlotTimes(args: {
     mins += SLOT_STEP_MINUTES
   ) {
     const time = `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
-    const start = toInstant(args.date, time, args.tzOffsetMinutes).getTime();
+    const start = toInstant(args.date, time, args.timeZone).getTime();
     const end = start + args.durationMinutes * 60_000;
     if (start <= args.nowMs) continue;
     const r = canReserveSlot({

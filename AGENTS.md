@@ -17,3 +17,4 @@
 - New SQL migrations go in `drizzle/migrations/` with a `meta/_journal.json` entry; `supabase/migrations/` is the pre-October history.
 - Client recall uses owner-sent mailto/sms links, not app emails. Why: re-engagement mail is marketing and is not allowed on the app email channel.
 - Only the server (service role) writes `bookings`; the database refuses signed-in users, so server functions must check who is asking. Every cancellation goes through `cancelBooking` in `src/lib/booking-cancellation.server.ts`. Why: customers could mark a booking paid, and a cancellation that skips that function skips the refund.
+- Appointment times follow the shop's clock (`shops.timezone`): convert and display them only with `src/lib/booking-time.ts`, never the browser's or server's own zone. Why: the customer's offset was used before, which moved opening hours for travellers and shifted bookings across clock changes by an hour.

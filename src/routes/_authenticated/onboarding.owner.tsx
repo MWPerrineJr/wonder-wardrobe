@@ -14,6 +14,7 @@ import {
   type Campaign,
 } from "@/lib/campaign";
 import { useAuth } from "@/hooks/use-auth";
+import { deviceTimeZone } from "@/lib/booking-time";
 import { createOwnerShop } from "@/lib/owner.functions";
 import { SERVICE_CATEGORIES, type ServiceCategory } from "@/lib/categories";
 
@@ -122,6 +123,7 @@ function OnboardingOwnerPage() {
           slug: slug || slugify(name),
           description: description || null,
           address: address || null,
+          timezone: deviceTimeZone(),
           categories,
           heard_about: heardAbout,
           heard_about_detail: wantsHeardAboutDetail(heardAbout)

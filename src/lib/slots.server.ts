@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { toInstant } from "@/lib/booking-time";
+import { addDays, toInstant } from "@/lib/booking-time";
 import { dbError } from "@/lib/db-error";
 import { freeSlotTimes, toMinutes } from "@/lib/slot-grid";
 
@@ -12,8 +12,16 @@ export async function computeSlots(input: {
   serviceId: string;
   providerId?: string | null;
   date: string;
-  tzOffsetMinutes: number;
 }): Promise<{ slots: string[]; closed: boolean }> {
+  const { data: shop, error: shopErr } = await supabaseAdmin
+    .from("shops")
+    .select("timezone")
+    .eq("id", input.shopId)
+    .maybeSingle();
+  if (shopErr) throw dbError(shopErr, "booking");
+  if (!shop) throw new Error("Shop not found");
+  const timeZone = shop.timezone;
+
   const { data: service, error: svcErr } = await supabaseAdmin
     .from("services")
     .select("id, duration_minutes, shop_id, is_active")
@@ -43,8 +51,8 @@ export async function computeSlots(input: {
   if (input.providerId && !(providerRows ?? []).some((p) => p.id === input.providerId))
     throw new Error("Provider not found for this shop");
 
-  const dayStart = toInstant(input.date, "00:00", input.tzOffsetMinutes);
-  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60_000);
+  const dayStart = toInstant(input.date, "00:00", timeZone);
+  const dayEnd = toInstant(addDays(input.date, 1), "00:00", timeZone);
   const { data: rows, error } = await supabaseAdmin
     .from("bookings")
     .select("starts_at, ends_at, provider_id, status, hold_expires_at")
@@ -62,7 +70,7 @@ export async function computeSlots(input: {
 
   const slots = freeSlotTimes({
     date: input.date,
-    tzOffsetMinutes: input.tzOffsetMinutes,
+    timeZone,
     openMinutes: toMinutes((hours?.open_time ?? DEFAULT_OPEN).slice(0, 5)),
     closeMinutes: toMinutes((hours?.close_time ?? DEFAULT_CLOSE).slice(0, 5)),
     durationMinutes: service.duration_minutes,

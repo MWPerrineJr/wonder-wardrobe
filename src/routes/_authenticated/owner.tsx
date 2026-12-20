@@ -31,6 +31,7 @@ import {
   updateShop,
   upsertShopHours,
 } from "@/lib/owner.functions";
+import { zoneName } from "@/lib/booking-time";
 import { categoryLabel, SERVICE_CATEGORIES, type ServiceCategory } from "@/lib/categories";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PortfolioManager } from "@/components/shop-portfolio";
@@ -386,7 +387,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
 
             <TabsContent value="hours" className="mt-6">
               <div data-tour="hours">
-                <HoursPanel shopId={selected.id} />
+                <HoursPanel shopId={selected.id} timeZone={selected.timezone} />
               </div>
             </TabsContent>
 
@@ -418,6 +419,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
                 shopId={selected.id}
                 shopName={selected.name}
                 shopSlug={selected.slug}
+                timeZone={selected.timezone}
               />
             </TabsContent>
           </Tabs>
@@ -1074,7 +1076,49 @@ function normalizeTime(t: string) {
   return t.length >= 5 ? t.slice(0, 5) : t;
 }
 
-function HoursPanel({ shopId }: { shopId: string }) {
+const US_TIME_ZONES = [
+  "America/New_York",
+  "America/Chicago",
+  "America/Denver",
+  "America/Phoenix",
+  "America/Los_Angeles",
+  "America/Anchorage",
+  "Pacific/Honolulu",
+];
+
+function TimeZoneSelect({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (timeZone: string) => void;
+}) {
+  // The shop's own zone may go by an older name that the browser's list leaves out.
+  const others = [...new Set([value, ...Intl.supportedValuesOf("timeZone")])]
+    .filter((zone) => !US_TIME_ZONES.includes(zone))
+    .sort();
+  const placeName = (zone: string) => zone.replaceAll("_", " ");
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={inputCls}>
+      <optgroup label="United States">
+        {US_TIME_ZONES.map((zone) => (
+          <option key={zone} value={zone}>
+            {zoneName(zone)} ({placeName(zone.split("/")[1]!)})
+          </option>
+        ))}
+      </optgroup>
+      <optgroup label="Everywhere else">
+        {others.map((zone) => (
+          <option key={zone} value={zone}>
+            {placeName(zone)}
+          </option>
+        ))}
+      </optgroup>
+    </select>
+  );
+}
+
+function HoursPanel({ shopId, timeZone }: { shopId: string; timeZone: string }) {
   const qc = useQueryClient();
   const queryKey = ["owner", "hours", shopId] as const;
   const { data: existing } = useSuspenseQuery(
@@ -1110,11 +1154,19 @@ function HoursPanel({ shopId }: { shopId: string }) {
     setRows(base);
   }, [shopId, existing]);
 
+  const [zone, setZone] = useState(timeZone);
+  useEffect(() => setZone(timeZone), [shopId, timeZone]);
+
   const save = useMutation({
-    mutationFn: () => upsertShopHours({ data: { shopId, hours: rows } }),
+    mutationFn: async () => {
+      if (zone !== timeZone) await updateShop({ data: { shopId, patch: { timezone: zone } } });
+      await upsertShopHours({ data: { shopId, hours: rows } });
+    },
     onSuccess: () => {
       toast.success("Schedule saved.");
       qc.invalidateQueries({ queryKey });
+      qc.invalidateQueries({ queryKey: ["owner", "shops"] });
+      qc.invalidateQueries({ queryKey: ["public"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -1128,6 +1180,15 @@ function HoursPanel({ shopId }: { shopId: string }) {
       <h2 className="font-headline-md text-[20px] font-semibold text-on-surface mb-4">
         Weekly hours
       </h2>
+      <div className="mb-4 flex flex-col gap-1">
+        <Field label="Time zone">
+          <TimeZoneSelect value={zone} onChange={setZone} />
+        </Field>
+        <p className="text-label-sm text-on-surface-variant">
+          Your hours and appointments follow this clock. Appointments already booked keep their
+          exact moment.
+        </p>
+      </div>
       <div className="flex flex-col gap-3">
         {rows.map((r) => (
           <div

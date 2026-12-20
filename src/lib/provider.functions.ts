@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { addDays, toInstant, toShopDate } from "@/lib/booking-time";
 import { isClosedPrepaidBooking } from "@/lib/cancellation";
 import { dbError } from "@/lib/db-error";
 
@@ -22,6 +23,7 @@ export type ProviderBooking = {
   service: { id: string; name: string; duration_minutes: number } | null;
   /** Null when the customer was happy with anyone. */
   provider: { display_name: string } | null;
+  shop: { timezone: string };
 };
 
 export type ProviderDay = {
@@ -30,10 +32,7 @@ export type ProviderDay = {
   bookings: ProviderBooking[];
 };
 
-const DayInput = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  tzOffsetMinutes: z.number().int().min(-900).max(900),
-});
+const MAX_RANGE_DAYS = 62;
 
 export type ProviderProfile = {
   displayName: string;
@@ -106,8 +105,8 @@ async function findScheduleScope(
 }
 
 /**
- * Appointments between two local dates (YYYY-MM-DD, inclusive) for the day, week and
- * month calendar views; the range is capped at 62 days.
+ * Appointments between two dates (YYYY-MM-DD, inclusive) on each shop's own calendar, for
+ * the day, week and month views.
  */
 export const getMyProviderRange = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -116,7 +115,6 @@ export const getMyProviderRange = createServerFn({ method: "POST" })
       .object({
         startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-        tzOffsetMinutes: z.number().int().min(-900).max(900),
       })
       .parse(input),
   )
@@ -125,34 +123,32 @@ export const getMyProviderRange = createServerFn({ method: "POST" })
     const scope = await findScheduleScope(supabase, userId);
     if (!scope) return { schedule: null, bookings: [] };
 
-    const toUtcMidnight = (iso: string) => {
-      const [y, m, d] = iso.split("-").map(Number);
-      return new Date(Date.UTC(y!, (m ?? 1) - 1, d ?? 1) + data.tzOffsetMinutes * 60_000);
-    };
-    const rangeStart = toUtcMidnight(data.startDate);
-    let rangeEnd = new Date(toUtcMidnight(data.endDate).getTime() + 24 * 60 * 60_000);
-    if (rangeEnd.getTime() <= rangeStart.getTime()) {
-      rangeEnd = new Date(rangeStart.getTime() + 24 * 60 * 60_000);
-    }
-    const MAX_RANGE_MS = 62 * 24 * 60 * 60_000;
-    if (rangeEnd.getTime() - rangeStart.getTime() > MAX_RANGE_MS) {
+    if (data.endDate >= addDays(data.startDate, MAX_RANGE_DAYS)) {
       throw new Error("Date range too large");
     }
+    // Shops can be in different zones, and no zone is more than a day from UTC. So fetch
+    // a day extra on each side, then keep what falls in the range at its own shop.
+    const fetchFrom = toInstant(addDays(data.startDate, -1), "00:00", "UTC");
+    const fetchUntil = toInstant(addDays(data.endDate, 2), "00:00", "UTC");
 
     const { data: bookings, error } = await supabase
       .from("bookings")
       .select(
         `id, starts_at, ends_at, status, price_cents, customer_name, customer_phone, notes,
          payment_status, amount_paid_cents, refunded_cents,
-         service:services(id, name, duration_minutes), provider:providers(display_name)`,
+         service:services(id, name, duration_minutes), provider:providers(display_name), shop:shops(timezone)`,
       )
       .or(scope.filter)
-      .gte("starts_at", rangeStart.toISOString())
-      .lt("starts_at", rangeEnd.toISOString())
+      .gte("starts_at", fetchFrom.toISOString())
+      .lt("starts_at", fetchUntil.toISOString())
       .order("starts_at");
     if (error) throw dbError(error, "provider");
 
-    return { schedule: scope.schedule, bookings: bookings ?? [] };
+    const inRange = bookings.filter((b) => {
+      const date = toShopDate(b.starts_at, b.shop.timezone);
+      return date >= data.startDate && date <= data.endDate;
+    });
+    return { schedule: scope.schedule, bookings: inRange };
   });
 
 /** The booking, if this person owns its shop or is its provider. Its customer may not. */

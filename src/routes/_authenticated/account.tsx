@@ -21,6 +21,7 @@ import {
 } from "@/lib/account.functions";
 import { DELETE_CONFIRMATION_WORD, isDeletionConfirmed } from "@/lib/account-deletion";
 import { useAuth } from "@/hooks/use-auth";
+import { DEFAULT_TIME_ZONE, formatShopTime } from "@/lib/booking-time";
 import {
   DEFAULT_CANCELLATION_POLICY,
   formatMoney,
@@ -301,13 +302,18 @@ function BookingRow({ b }: { b: MyBooking }) {
   });
 
   const start = new Date(b.starts_at);
-  const dateStr = start.toLocaleDateString(undefined, {
+  const timeZone = b.shop?.timeZone ?? DEFAULT_TIME_ZONE;
+  const dateStr = formatShopTime(start, timeZone, {
     weekday: "short",
     month: "short",
     day: "numeric",
     year: "numeric",
   });
-  const timeStr = start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const timeStr = formatShopTime(start, timeZone, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
   const price = b.price_cents != null ? `$${(b.price_cents / 100).toFixed(2)}` : null;
   const policy = b.cancellation ?? DEFAULT_CANCELLATION_POLICY;
   const canCancel =

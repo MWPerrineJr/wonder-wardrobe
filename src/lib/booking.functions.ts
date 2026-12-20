@@ -23,7 +23,7 @@ function publicClient() {
 }
 
 export type BookingContext = {
-  shop: { id: string; slug: string; name: string; address: string | null };
+  shop: { id: string; slug: string; name: string; address: string | null; timeZone: string };
   providers: Array<{
     id: string;
     display_name: string;
@@ -55,7 +55,7 @@ export const getBookingContext = createServerFn({ method: "GET" })
     const { data: shop, error } = await supabase
       .from("shops")
       .select(
-        "id, slug, name, address, prepay_mode, deposit_percent, cancel_free_hours, late_cancel_fee_percent, reschedule_allowed, reschedule_min_hours",
+        "id, slug, name, address, timezone, prepay_mode, deposit_percent, cancel_free_hours, late_cancel_fee_percent, reschedule_allowed, reschedule_min_hours",
       )
       .eq("slug", data.slug)
       .maybeSingle();
@@ -98,7 +98,13 @@ export const getBookingContext = createServerFn({ method: "GET" })
     }
 
     return {
-      shop: { id: shop.id, slug: shop.slug, name: shop.name, address: shop.address ?? null },
+      shop: {
+        id: shop.id,
+        slug: shop.slug,
+        name: shop.name,
+        address: shop.address ?? null,
+        timeZone: shop.timezone,
+      },
       providers: providersRes.data ?? [],
       services: servicesRes.data ?? [],
       hours: hoursRes.data ?? [],
@@ -121,7 +127,6 @@ const SlotsInput = z.object({
   serviceId: z.string().uuid(),
   providerId: z.string().uuid().nullable().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  tzOffsetMinutes: z.number().int().min(-900).max(900),
 });
 
 export const getAvailableSlots = createServerFn({ method: "POST" })
@@ -138,7 +143,6 @@ const CreateBookingInput = z.object({
   providerId: z.string().uuid().nullable().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   time: z.string().regex(/^\d{2}:\d{2}$/),
-  tzOffsetMinutes: z.number().int().min(-900).max(900),
   customerName: z.string().trim().min(2, "Enter your full name").max(80),
   customerPhone: z
     .string()
@@ -189,7 +193,7 @@ export const createBooking = createServerFn({ method: "POST" })
 
     const { data: shopRow, error: shopErr } = await supabase
       .from("shops")
-      .select("id, name, prepay_mode, deposit_percent")
+      .select("id, name, timezone, prepay_mode, deposit_percent")
       .eq("id", data.shopId)
       .maybeSingle();
     if (shopErr) throw dbError(shopErr, "booking");
@@ -214,7 +218,7 @@ export const createBooking = createServerFn({ method: "POST" })
     const returnTo =
       due > 0 ? resolveAppReturnUrl(data.returnUrl, { fallbackPath: RETURN_PATHS.booking }) : null;
 
-    const startsAt = toInstant(data.date, data.time, data.tzOffsetMinutes);
+    const startsAt = toInstant(data.date, data.time, shopRow.timezone);
     if (startsAt.getTime() <= Date.now()) throw new Error("Pick a time in the future");
     const endsAt = new Date(startsAt.getTime() + service.duration_minutes * 60_000);
 
