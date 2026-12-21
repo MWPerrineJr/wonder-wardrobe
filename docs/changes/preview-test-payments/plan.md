@@ -1,0 +1,198 @@
+# Plan: test payments in the preview
+
+Branch: `preview-test-payments` · From: intent.md (b678dce) and spec.md (R27, R28, C9–C15, 2026-12-21) · Approved by: Michael Perrine on 2026-12-21
+
+## Files that change
+
+- `src/lib/payments-mode.ts` (new): the address rule (`PREVIEW_HOST`,
+  `paymentsModeForHost`, `isTestRequest`). A plain module, so the browser, the
+  server and the unit tests share it.
+- `src/lib/payments-mode.test.ts` (new)
+- `src/lib/payments-env.ts`, `payments-env.test.ts`: check one mode's settings
+  (`requireModeConfig(mode)`), so the preview can use `sandbox` while
+  `PAYMENTS_ENV` is `live`; `requirePaymentsEnv(requested, mode)` compares with
+  the request's mode, not `PAYMENTS_ENV`.
+- `src/lib/payments-request.server.ts` (new): `requestPaymentsMode()` reads
+  the host from `getRequest()`; `assertShopKind(shop)` refuses the other kind
+  of shop (R28).
+- `src/lib/stripe.ts`: the mode from the page's own address
+  (`createIsomorphicFn`: `location.hostname` in the browser, the request's
+  host during server rendering); the key from `VITE_PAYMENTS_SANDBOX_CLIENT_TOKEN`
+  in `sandbox` on the preview, `VITE_PAYMENTS_CLIENT_TOKEN` otherwise.
+- `src/lib/return-url.ts`, `return-url.test.ts`: a relative path resolves
+  against the request's origin when it's allowed, else `APP_URL` (C12).
+- Server functions that take a mode: `billing.functions.ts`,
+  `payouts.functions.ts`, `feedback.functions.ts`, `analytics.functions.ts`,
+  `analytics-insights.functions.ts`, `booking.functions.ts`,
+  `walk-in.functions.ts`, `shops.functions.ts` (public shop page),
+  `owner.functions.ts` (`createShop` sets `is_test`).
+- `src/lib/payments-webhook.server.ts`, `payments-webhook.server.test.ts`:
+  both modes (R28).
+- `src/lib/booking-cancellation.server.ts`, `shop-deletion.server.ts`: refund
+  and cancel in the payment's own mode.
+- `drizzle/migrations/0017_test_shops.sql` (new) and `meta/_journal.json`:
+  `shops.is_test`, the triggers, `list_live_shops()`.
+- `src/integrations/supabase/types.ts`: `shops.is_test`.
+- `supabase/tests/60_test_shops.sql` (new)
+- `e2e/full/test-shops.spec.ts` (new): a test shop's page doesn't open on a
+  live address.
+- `docs/SETUP-BILLING.md`: the two modes, test shops, the settings.
+- `.env.example`: placeholders for `VITE_PAYMENTS_SANDBOX_CLIENT_TOKEN` and
+  `APP_URL_ALLOWLIST` (see Risks: this file can't be read here).
+- `docs/spec.md`: already updated in Design (R3, R14, R27, R28, Fallbacks,
+  Architecture, Testing).
+
+## Order of work
+
+Each phase ends with `scripts/check.sh --quick` green; phases 2 and 4 also run
+the database or full browser tests. Every new test is seen failing for the
+right reason first.
+
+### Phase 1: the mode rule — to do
+
+1. `payments-mode.test.ts`: the preview gives `sandbox`; thestandingchair.com,
+   `www.thestandingchair.com`, `cheerful-code-cottage.lovable.app`, look-alikes
+   (`preview--cheerful-code-cottage.lovable.app.example.com`,
+   `xpreview--cheerful-code-cottage.lovable.app`, a port, upper case, a
+   trailing dot) and unknown addresses give `PAYMENTS_ENV`. Then
+   `payments-mode.ts`.
+2. `payments-env.test.ts`: with `PAYMENTS_ENV=live`, the preview's `sandbox`
+   is allowed when the sandbox settings are there, and refused (never live)
+   when they're missing. Then the change in `payments-env.ts`.
+3. `payments-request.server.ts` and `stripe.ts`. The test banner follows the
+   page's mode.
+
+### Phase 2: the database — to do
+
+1. `supabase/tests/60_test_shops.sql`: owners can't set or change `is_test`;
+   a test shop refuses a `live` subscription, a `live` booking payment and a
+   `live` payout account; `list_live_shops()` leaves out a live test shop;
+   real shops are unchanged.
+2. `0017_test_shops.sql`: the column (default false), the guard trigger
+   (only the service role sets it), the three refusal triggers, and
+   `list_live_shops()` without test shops. `shop_is_live()` doesn't change.
+   Journal entry, types.
+3. `bun run test:db` and the migrations check.
+
+### Phase 3: server rules — to do
+
+1. Unit tests for `assertShopKind` and `requirePaymentsEnv(requested, mode)`:
+   a test request on a real shop and a live request on a test shop are
+   refused with a plain message ("This is a real shop. Manage its payments on
+   thestandingchair.com." / "This test shop only opens in the preview.").
+2. Use them in each server function above. `createShop` sets `is_test` from
+   `isTestRequest`. The public shop page and booking return "not found" for
+   the other kind.
+3. `return-url.test.ts`, then the request-origin change (C12).
+
+### Phase 4: webhook and money paths — to do
+
+1. `payments-webhook.server.test.ts`: a `sandbox` event and a `live` event,
+   each verified with its own secret, with `PAYMENTS_ENV=live`; an event in
+   the other mode for a real shop is recorded and changes nothing; a mode
+   whose settings are missing gets 503 as today.
+2. The webhook change. Then refunds (`chargedEnv` uses the booking's own mode
+   when its settings exist) and shop deletion (cancel each subscription in its
+   own mode; a live one still needs the live settings, as today).
+3. `e2e/full/test-shops.spec.ts`, then `scripts/check.sh`.
+
+### Phase 5: docs and release check — to do
+
+1. `docs/SETUP-BILLING.md`, `.env.example`, `sessions.md`.
+2. Push; CI green.
+3. The person runs the checks below (C9, C10), merges, and runs intent
+   criterion 6 by hand in the preview.
+
+## Checks the person runs in Lovable
+
+### C9: real shops live only through a test subscription (read-only)
+
+For the record: `shop_is_live()` doesn't change, so these shops stay live.
+Paste into Lovable's chat and ask it to run it read-only:
+
+```sql
+-- Read-only: real shops that are live only because of a sandbox subscription.
+SELECT s.id, s.slug, s.name, s.created_at
+FROM public.shops s
+WHERE public.shop_is_live(s.id)
+  AND NOT (s.free_until IS NOT NULL AND s.free_until > now())
+  AND NOT public.shop_has_active_analytics(s.id, 'live')
+ORDER BY s.created_at;
+```
+
+`shop_has_active_analytics(id, 'live')` also counts comp grants, so a shop on
+a comp code isn't listed. Any row is a shop on the live site that never paid
+in live mode.
+
+### C10: settings for test mode
+
+In Lovable (names only; never paste a secret into chat):
+
+1. Payments tab, Test: Stripe is connected.
+2. Secrets: `STRIPE_SANDBOX_API_KEY` and `PAYMENTS_SANDBOX_WEBHOOK_SECRET` are
+   set, next to the live ones. `PAYMENTS_ENV` and `VITE_PAYMENTS_ENV` stay
+   `live`.
+3. New: `VITE_PAYMENTS_SANDBOX_CLIENT_TOKEN` = the sandbox publishable key
+   (`pk_test_…`, Stripe sandbox, Developers, API keys). Publishable keys are
+   safe in the browser.
+4. `APP_URL_ALLOWLIST` includes `https://preview--cheerful-code-cottage.lovable.app`.
+5. Stripe sandbox, Developers, Webhooks: an enabled endpoint ending
+   `/api/public/payments/webhook?env=sandbox`.
+6. After publishing: `/owner/diagnostics` (admin) on thestandingchair.com
+   still says live, with no issues.
+
+## Work packages
+
+Solo build: the phases depend on each other in order, and phases 3 and 4
+touch the same server files.
+
+| ID  | Owns (files) | Depends on | Size | Skill |
+| --- | ------------ | ---------- | ---- | ----- |
+
+## Risks
+
+- **The live site starts charging in test mode.** Checked by the address
+  tests (look-alikes included) and the rule that anything but the exact
+  preview uses `PAYMENTS_ENV`.
+- **A real shop's owner uses the preview.** Payment actions for a real shop
+  are refused with a message pointing to thestandingchair.com; read-only
+  pages (analytics, feedback) use test mode and may show the shop as not
+  subscribed there. Checked by the unit tests in phase 3.
+- **Server-rendered pages pick a different mode from the browser.** Both use
+  `paymentsModeForHost` on the same host; checked by the unit tests and the
+  full browser run.
+- **Local tests and CI change behaviour.** They run with
+  `PAYMENTS_ENV=sandbox` on `127.0.0.1`, so there are no test requests or test
+  shops and `shop_is_live()` is unchanged. Checked by the existing database
+  and browser tests passing unchanged.
+- **`.env.example` can't be read here** (the settings deny reading `.env.*`).
+  The plan adds the placeholders by appending two lines, or the person adds
+  them; to be decided at phase 5.
+
+## Alternatives considered and rejected
+
+- A separate test database (second Supabase and Lovable project): rejected by
+  the person on 2026-12-21 (intent Decisions).
+- Lovable's original design, the browser's key choosing the mode: rejected
+  (C15); it let a test card make a real shop paid.
+- Real shops counting only `live` subscriptions in `shop_is_live()`: rejected
+  in Design (C9); it would break local tests and CI, which run in `sandbox`,
+  and could take real shops offline.
+- New dependencies: none.
+
+## Proof
+
+| Success criterion                              | Proved by                                                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 1. `scripts/check.sh` passes                   | `scripts/check.sh`                                                                               |
+| 2. The mode for each address                   | `payments-mode.test.ts`, `payments-env.test.ts`                                                  |
+| 3. A test shop doesn't appear on the live site | `supabase/tests/60_test_shops.sql` (listing, refusals), phase 3 unit tests, `test-shops.spec.ts` |
+| 4. Webhook events change only their own kind   | `payments-webhook.server.test.ts`                                                                |
+| 5. Existing payment tests pass unchanged       | `scripts/check.sh` (no existing test edited)                                                     |
+| 6. By hand in the preview                      | The person, after the C10 checks (phase 5)                                                       |
+
+## Deviations log
+
+| Date | What changed from the plan | Why |
+| ---- | -------------------------- | --- |
+|      |                            |     |
