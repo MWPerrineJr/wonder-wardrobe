@@ -3,6 +3,7 @@ name: builder
 description: Builds one work package from plan.md inside its own git worktree, editing only the files the package owns. Started by the orchestrator with a brief; not for general use.
 tools: Read, Edit, Write, Bash, Grep, Glob, Skill
 skills: [test-first, stay-in-owned-paths]
+model: sonnet
 hooks:
   PreToolUse:
     - matcher: "Edit|Write|MultiEdit|NotebookEdit"
