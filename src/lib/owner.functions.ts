@@ -8,6 +8,7 @@ import {
   CreateShopInput,
   HourRow,
   providerNameSchema,
+  CreateServiceFields,
   ServiceFields,
   ShopLinksInput,
   UpdateShopInput,
@@ -216,7 +217,7 @@ export const updateShop = createServerFn({ method: "POST" })
 export const createService = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
-    z.object({ shopId: z.string().uuid(), fields: ServiceFields }).parse(data),
+    z.object({ shopId: z.string().uuid(), fields: CreateServiceFields }).parse(data),
   )
   .handler(async ({ data, context }) => {
     const { data: saved, error } = await context.supabase

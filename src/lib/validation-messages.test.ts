@@ -6,6 +6,7 @@ import type { z } from "zod";
 import { DeleteAccountInput, UpdateProfileInput } from "./account.schemas.ts";
 import { CreateBookingInput } from "./booking.schemas.ts";
 import {
+  CreateServiceFields,
   CreateShopInput,
   HourRow,
   ServiceFields,
@@ -307,7 +308,7 @@ describe("service category (spec R19 and fallbacks)", () => {
   });
 
   it("a new service without a category gets hair_barber", () => {
-    assert.equal(ServiceFields.parse(service).category, "hair_barber");
+    assert.equal(CreateServiceFields.parse(service).category, "hair_barber");
   });
 
   it("onboarding category defaults to hair_barber", () => {

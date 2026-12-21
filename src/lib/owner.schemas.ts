@@ -112,19 +112,23 @@ export const ServiceFields = z.object({
   duration_minutes: z.number().int().min(5, "Duration must be at least 5 minutes").max(600),
   price_cents: z.number().int().nonnegative().max(1_000_000),
   is_active: z.boolean().optional(),
-  category: z
-    .enum([
-      "hair_barber",
-      "nails",
-      "waxing",
-      "makeup",
-      "massage",
-      "skincare_facials",
-      "brows_lashes",
-      "spa_wellness",
-      "esthetician",
-    ] as const)
-    .default("hair_barber"),
+  category: z.enum([
+    "hair_barber",
+    "nails",
+    "waxing",
+    "makeup",
+    "massage",
+    "skincare_facials",
+    "brows_lashes",
+    "spa_wellness",
+    "esthetician",
+  ] as const),
+});
+
+// Only new services get the default. Zod 4 fills in defaults inside optional fields,
+// so a default on ServiceFields would reset the category on every partial update (R19).
+export const CreateServiceFields = ServiceFields.extend({
+  category: ServiceFields.shape.category.default("hair_barber"),
 });
 
 export const HourRow = z

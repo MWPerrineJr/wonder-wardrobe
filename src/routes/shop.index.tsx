@@ -1,6 +1,5 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { zodValidator } from "@tanstack/zod-adapter";
 
 import { SiteBrand } from "@/components/site-brand";
 import { shopSearchSchema } from "@/lib/shop-search";
@@ -13,7 +12,7 @@ const shopsQuery = queryOptions({
 
 export const Route = createFileRoute("/shop/")({
   staticData: { sitemap: true },
-  validateSearch: zodValidator(shopSearchSchema),
+  validateSearch: shopSearchSchema,
   beforeLoad: ({ search }) => {
     if (search.slug) {
       throw redirect({ to: "/shop/$slug", params: { slug: search.slug } });

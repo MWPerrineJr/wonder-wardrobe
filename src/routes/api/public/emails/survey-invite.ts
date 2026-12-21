@@ -8,7 +8,7 @@ const payloadSchema = z.object({
   templateName: z.literal("survey-invite"),
   recipientEmail: z.string().email(),
   idempotencyKey: z.string().min(8),
-  templateData: z.record(z.unknown()),
+  templateData: z.record(z.string(), z.unknown()),
 });
 
 /**
