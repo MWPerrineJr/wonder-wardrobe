@@ -6,6 +6,8 @@ import {
   inspectPaymentsConfig,
   parsePaymentsEnv,
   PaymentsConfigError,
+  isTestRequestFor,
+  requireModeSettings,
   requirePaymentsEnv,
   requirePaymentsEnvFor,
 } from "./payments-env.ts";
@@ -169,6 +171,45 @@ describe("requirePaymentsEnvFor", () => {
           PAYMENTS_ENV: "live",
           LOVABLE_API_KEY: "lovable_key",
         }),
+      PaymentsConfigError,
+    );
+  });
+});
+
+// Shop pages and sign-up ask only whether a request is a test request, so they
+// must not depend on the payment keys being set.
+describe("isTestRequestFor", () => {
+  it("is true only on the preview of a live deployment", () => {
+    assert.equal(isTestRequestFor(PREVIEW_HOST, live), true);
+    assert.equal(isTestRequestFor("thestandingchair.com", live), false);
+    assert.equal(isTestRequestFor(PREVIEW_HOST, sandbox), false);
+  });
+
+  it("reads PAYMENTS_ENV alone, without the payment keys", () => {
+    assert.equal(isTestRequestFor(PREVIEW_HOST, { PAYMENTS_ENV: "live" }), true);
+  });
+
+  it("is false when PAYMENTS_ENV is unset or wrong", () => {
+    assert.equal(isTestRequestFor(PREVIEW_HOST, {}), false);
+    assert.equal(isTestRequestFor(PREVIEW_HOST, { PAYMENTS_ENV: "production" }), false);
+  });
+});
+
+// The Stripe client for one mode: the request's mode is checked by the caller,
+// so this checks only that the deployment and that mode are set up.
+describe("requireModeSettings", () => {
+  it("allows sandbox on a live deployment that has the sandbox settings", () => {
+    assert.equal(requireModeSettings("sandbox", liveWithSandbox), "sandbox");
+    assert.equal(requireModeSettings("live", liveWithSandbox), "live");
+  });
+
+  it("refuses a mode whose settings are missing", () => {
+    assert.throws(() => requireModeSettings("sandbox", live), /STRIPE_SANDBOX_API_KEY/);
+  });
+
+  it("refuses when the deployment itself isn't set up", () => {
+    assert.throws(
+      () => requireModeSettings("sandbox", { PAYMENTS_ENV: "live" }),
       PaymentsConfigError,
     );
   });

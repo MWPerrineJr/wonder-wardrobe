@@ -4,6 +4,7 @@ import { z } from "zod";
 import { dbError } from "@/lib/db-error";
 import { toInstant } from "@/lib/booking-time";
 import { dateSchema, WalkInInput } from "@/lib/walk-in.schemas";
+import { shopShownHere } from "@/lib/payments-request.server";
 
 /** Public: open walk-in times for a shop. Only free times are returned. */
 export const getWalkInSlots = createServerFn({ method: "POST" })
@@ -31,11 +32,12 @@ export const createWalkInBooking = createServerFn({ method: "POST" })
 
     const { data: shop, error: shopErr } = await supabaseAdmin
       .from("shops")
-      .select("id, owner_id, name, timezone")
+      .select("id, owner_id, name, timezone, is_test")
       .eq("id", data.shopId)
       .maybeSingle();
     if (shopErr) throw dbError(shopErr, "booking");
-    if (!shop) throw new Error("Shop not found");
+    // The other kind of shop (R28) reads as not found.
+    if (!shop || !shopShownHere(shop.is_test)) throw new Error("Shop not found");
 
     // Abuse guard: cap walk-in sign-ins per shop in a short window.
     const since = new Date(Date.now() - 10 * 60_000).toISOString();

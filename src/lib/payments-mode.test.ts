@@ -2,11 +2,15 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  assertShopKind,
   clientTokenForMode,
   isTestRequest,
   paymentsModeForHost,
   PREVIEW_HOST,
   publicHostOf,
+  publicOriginOf,
+  ShopKindError,
+  shopKindError,
 } from "./payments-mode.ts";
 
 // Spec R27: only the exact preview address is test mode; every other address,
@@ -97,6 +101,68 @@ describe("publicHostOf", () => {
 
   it("gives nothing for a URL it can't read", () => {
     assert.equal(publicHostOf("not a url", PREVIEW_HOST), undefined);
+  });
+});
+
+describe("publicOriginOf", () => {
+  it("uses the request URL's origin outside the sandbox", () => {
+    assert.equal(
+      publicOriginOf("https://thestandingchair.com/owner", null),
+      "https://thestandingchair.com",
+    );
+    assert.equal(publicOriginOf("http://127.0.0.1:4173/owner", null), "http://127.0.0.1:4173");
+  });
+
+  it("ignores a forged x-forwarded-host on the live site", () => {
+    assert.equal(
+      publicOriginOf("https://thestandingchair.com/owner", PREVIEW_HOST),
+      "https://thestandingchair.com",
+    );
+  });
+
+  it("uses https and x-forwarded-host behind the sandbox's localhost rewrite", () => {
+    assert.equal(
+      publicOriginOf("http://localhost:8080/owner", `${PREVIEW_HOST}, proxy.internal`),
+      `https://${PREVIEW_HOST}`,
+    );
+  });
+
+  it("falls back to the request's own origin when the forwarded host is empty or unreadable", () => {
+    assert.equal(publicOriginOf("http://localhost:8080/", null), "http://localhost:8080");
+    assert.equal(publicOriginOf("http://localhost:8080/", "bad host/"), "http://localhost:8080");
+  });
+
+  it("gives nothing for a URL it can't read", () => {
+    assert.equal(publicOriginOf("not a url", PREVIEW_HOST), undefined);
+  });
+});
+
+// Spec R28: test requests act only on test shops, and other requests only on
+// real shops.
+describe("assertShopKind", () => {
+  it("refuses a test request on a real shop, pointing to the live site", () => {
+    assert.throws(
+      () => assertShopKind(false, true),
+      (error: unknown) =>
+        error instanceof ShopKindError &&
+        error.message === "This is a real shop. Manage its payments on thestandingchair.com.",
+    );
+  });
+
+  it("refuses a live request on a test shop", () => {
+    assert.throws(
+      () => assertShopKind(true, false),
+      (error: unknown) =>
+        error instanceof ShopKindError &&
+        error.message === "This test shop only opens in the preview.",
+    );
+  });
+
+  it("allows a test request on a test shop and a live request on a real shop", () => {
+    assert.doesNotThrow(() => assertShopKind(true, true));
+    assert.doesNotThrow(() => assertShopKind(false, false));
+    assert.equal(shopKindError(true, true), null);
+    assert.equal(shopKindError(false, false), null);
   });
 });
 

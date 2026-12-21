@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { dbError } from "@/lib/db-error";
-import { requirePaymentsEnv } from "@/lib/payments-env";
+import { requireRequestPaymentsEnv } from "@/lib/payments-request.server";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
@@ -9,7 +9,7 @@ const FILTER_ALL = "all";
 
 const filtersSchema = z.object({
   shopId: z.string().uuid(),
-  environment: z.enum(["sandbox", "live"]).default("live"),
+  environment: z.enum(["sandbox", "live"]).optional(),
   source: z.string().optional(),
   sentiment: z.string().optional(),
   urgency: z.string().optional(),
@@ -52,7 +52,7 @@ export const listFeedback = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => filtersSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const environment = requirePaymentsEnv(data.environment);
+    const environment = requireRequestPaymentsEnv(data.environment);
 
     // Analytics is the paid plan: without an active subscription the page
     // renders an upgrade prompt instead of data. Checked server-side so the
@@ -201,7 +201,7 @@ export const regenerateShopReport = createServerFn({ method: "POST" })
     z
       .object({
         shopId: z.string().uuid(),
-        environment: z.enum(["sandbox", "live"]).default("live"),
+        environment: z.enum(["sandbox", "live"]).optional(),
       })
       .parse(input),
   )
@@ -217,7 +217,7 @@ export const regenerateShopReport = createServerFn({ method: "POST" })
     if (shopErr) throw dbError(shopErr, "feedback");
     if (!shop || shop.owner_id !== userId) throw new Error("Not your shop");
 
-    const environment = requirePaymentsEnv(data.environment);
+    const environment = requireRequestPaymentsEnv(data.environment);
 
     const { data: hasAnalytics, error: gateErr } = await supabase.rpc("shop_has_active_analytics", {
       _shop_id: data.shopId,

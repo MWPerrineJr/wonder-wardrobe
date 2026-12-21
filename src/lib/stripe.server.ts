@@ -1,7 +1,12 @@
 // Server-only Stripe access. All calls are routed through the Lovable
 // connector gateway, which holds the real Stripe secret key — the
 // STRIPE_*_API_KEY values in this project are gateway connection ids.
-import { configuredPaymentsEnv, requirePaymentsEnv, type StripeEnv } from "./payments-env.ts";
+import {
+  configuredPaymentsEnv,
+  requireModeSettings,
+  requirePaymentsEnv,
+  type StripeEnv,
+} from "./payments-env.ts";
 import Stripe from "stripe";
 
 const getEnv = (key: string): string => {
@@ -14,8 +19,10 @@ export type { StripeEnv } from "./payments-env.ts";
 
 const GATEWAY_STRIPE_BASE = "https://connector-gateway.lovable.dev/stripe";
 
+// `env` is a mode the caller has already checked: the request's (R27) or a
+// stored payment's. The preview of a live deployment uses sandbox here.
 function getConnectionApiKey(env: StripeEnv = configuredPaymentsEnv()): string {
-  const mode = requirePaymentsEnv(env);
+  const mode = requireModeSettings(env);
   return mode === "sandbox" ? getEnv("STRIPE_SANDBOX_API_KEY") : getEnv("STRIPE_LIVE_API_KEY");
 }
 

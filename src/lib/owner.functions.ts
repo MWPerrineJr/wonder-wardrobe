@@ -3,6 +3,7 @@ import { z } from "zod";
 import { dbError } from "@/lib/db-error";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isCurrentTestRequest } from "@/lib/payments-request.server";
 import type { ServiceCategory } from "@/lib/categories";
 import {
   CreateShopInput,
@@ -54,6 +55,8 @@ export const createOwnerShop = createServerFn({ method: "POST" })
         address: data.address ?? null,
         timezone: data.timezone,
         categories: data.categories,
+        // A shop made from the preview of the live site is a test shop (R28).
+        is_test: isCurrentTestRequest(),
       })
       .select("id, slug, name")
       .single();

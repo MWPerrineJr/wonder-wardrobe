@@ -207,6 +207,16 @@ export function requirePaymentsEnvFor(
   if (requested !== mode) {
     throw new PaymentsConfigError(`This address charges in ${mode} mode`);
   }
+  return requireModeSettings(mode, env);
+}
+
+/**
+ * Stripe access in `mode`: the deployment must be set up, and so must that
+ * mode. The caller has already checked the mode against the request (R27) or
+ * taken it from a stored payment.
+ */
+export function requireModeSettings(mode: StripeEnv, env: EnvBag = process.env): StripeEnv {
+  configuredPaymentsEnv(env);
   const missing = missingModeSettings(mode, env);
   if (missing.length > 0) {
     throw new PaymentsConfigError(
@@ -214,4 +224,22 @@ export function requirePaymentsEnvFor(
     );
   }
   return mode;
+}
+
+/**
+ * Whether a request to `host` is a test request (R28). It reads PAYMENTS_ENV
+ * alone, so shop pages and sign-up don't depend on the payment keys; unset or
+ * wrong, no request is a test request.
+ */
+export function isTestRequestFor(
+  host: string | null | undefined,
+  env: EnvBag = process.env,
+): boolean {
+  let configured: StripeEnv;
+  try {
+    configured = parsePaymentsEnv(env["PAYMENTS_ENV"]);
+  } catch {
+    return false;
+  }
+  return paymentsModeForHost(host, configured) !== configured;
 }

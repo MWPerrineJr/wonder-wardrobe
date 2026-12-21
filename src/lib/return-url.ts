@@ -89,14 +89,21 @@ export function withSearchParams(url: string, params: Record<string, string>): s
   return resolved.toString();
 }
 
-/** Build a same-app return URL for Stripe-hosted flows. Relative paths use APP_URL. */
+/**
+ * Build a same-app return URL for Stripe-hosted flows. Relative paths use the
+ * request's own origin when it's allowed (spec R27, so the preview returns to
+ * the preview), and APP_URL otherwise.
+ */
 export function resolveAppReturnUrl(
   raw: string | null | undefined,
-  options: { fallbackPath?: string; env?: EnvLike } = {},
+  options: { fallbackPath?: string; env?: EnvLike; requestOrigin?: string } = {},
 ): string {
   const env = options.env ?? process.env;
-  const appOrigin = configuredAppOrigin(env);
   const allowed = allowedReturnOrigins(env);
+  const appOrigin =
+    options.requestOrigin && allowed.has(options.requestOrigin)
+      ? options.requestOrigin
+      : configuredAppOrigin(env);
   const fallback = options.fallbackPath ?? "/";
   const input = (raw ?? fallback).trim() || fallback;
 

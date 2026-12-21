@@ -59,3 +59,46 @@ export function clientTokenForMode(
   }
   return sandboxToken;
 }
+
+/**
+ * The origin a request was made to, for return addresses (spec R27). The same
+ * trust rule as publicHostOf; the sandbox serves the preview over https. The
+ * caller still checks the result against APP_URL and APP_URL_ALLOWLIST.
+ */
+export function publicOriginOf(
+  url: string,
+  forwardedHost: string | null | undefined,
+): string | undefined {
+  if (!URL.canParse(url)) return undefined;
+  const request = new URL(url);
+  if (request.hostname !== "localhost") return request.origin;
+  const forwarded = forwardedHost?.split(",")[0]?.trim();
+  const candidate = `https://${forwarded}`;
+  if (!forwarded || !URL.canParse(candidate)) return request.origin;
+  const parsed = new URL(candidate);
+  return parsed.host === forwarded ? parsed.origin : request.origin;
+}
+
+export class ShopKindError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ShopKindError";
+  }
+}
+
+/**
+ * Why a request can't act on a shop, or null when it can (spec R28): test
+ * requests act only on test shops, and other requests only on real shops.
+ */
+export function shopKindError(isTestShop: boolean, testRequest: boolean): string | null {
+  if (testRequest && !isTestShop) {
+    return "This is a real shop. Manage its payments on thestandingchair.com.";
+  }
+  if (!testRequest && isTestShop) return "This test shop only opens in the preview.";
+  return null;
+}
+
+export function assertShopKind(isTestShop: boolean, testRequest: boolean): void {
+  const message = shopKindError(isTestShop, testRequest);
+  if (message) throw new ShopKindError(message);
+}
