@@ -33,7 +33,7 @@ Branch: `preview-test-payments` · From: intent.md (b678dce) and spec.md (R27, R
 - `drizzle/migrations/0017_test_shops.sql` (new) and `meta/_journal.json`:
   `shops.is_test`, the triggers, `list_live_shops()`.
 - `src/integrations/supabase/types.ts`: `shops.is_test`.
-- `supabase/tests/60_test_shops.sql` (new)
+- `supabase/tests/45_test_shops.sql` (new)
 - `e2e/full/test-shops.spec.ts` (new): a test shop's page doesn't open on a
   live address.
 - `docs/SETUP-BILLING.md`: the two modes, test shops, the settings.
@@ -62,9 +62,9 @@ right reason first.
 3. `payments-request.server.ts` and `stripe.ts`. The test banner follows the
    page's mode.
 
-### Phase 2: the database — to do
+### Phase 2: the database — done
 
-1. `supabase/tests/60_test_shops.sql`: owners can't set or change `is_test`;
+1. `supabase/tests/45_test_shops.sql`: owners can't set or change `is_test`;
    a test shop refuses a `live` subscription, a `live` booking payment and a
    `live` payout account; `list_live_shops()` leaves out a live test shop;
    real shops are unchanged.
@@ -165,6 +165,7 @@ touch the same server files.
   `PAYMENTS_ENV=sandbox` on `127.0.0.1`, so there are no test requests or test
   shops and `shop_is_live()` is unchanged. Checked by the existing database
   and browser tests passing unchanged.
+- **The code reaches Lovable before migration 0017.** From phase 3, `createShop` writes `shops.is_test`; without the column, creating a shop fails. Checked at release: the person confirms 0017 is applied in Lovable Cloud (a read-only query for the column) before publishing.
 - **`.env.example` can't be read here** (the settings deny reading `.env.*`).
   The plan adds the placeholders by appending two lines, or the person adds
   them; to be decided at phase 5.
@@ -186,7 +187,7 @@ touch the same server files.
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | 1. `scripts/check.sh` passes                   | `scripts/check.sh`                                                                               |
 | 2. The mode for each address                   | `payments-mode.test.ts`, `payments-env.test.ts`                                                  |
-| 3. A test shop doesn't appear on the live site | `supabase/tests/60_test_shops.sql` (listing, refusals), phase 3 unit tests, `test-shops.spec.ts` |
+| 3. A test shop doesn't appear on the live site | `supabase/tests/45_test_shops.sql` (listing, refusals), phase 3 unit tests, `test-shops.spec.ts` |
 | 4. Webhook events change only their own kind   | `payments-webhook.server.test.ts`                                                                |
 | 5. Existing payment tests pass unchanged       | `scripts/check.sh` (no existing test edited)                                                     |
 | 6. By hand in the preview                      | The person, after the C10 checks (phase 5)                                                       |
@@ -198,3 +199,4 @@ touch the same server files.
 | 2026-12-21 | `stripe.ts` reads `window.location.hostname` instead of using `createIsomorphicFn`.                                                                                                                                                                                                                                      | Every caller runs in the browser: signed-in pages are `ssr: false`. Outside a browser it keeps the deployment's own mode, as before.                                                                                                       |
 | 2026-12-21 | `payments-mode.ts` also has `publicHostOf` (the request's public host) and `clientTokenForMode` (which publishable key to load).                                                                                                                                                                                         | In Lovable's sandbox, where the preview runs, the request URL is `localhost` and the public host is in `x-forwarded-host`, which is trusted only then (as in `maps.functions.ts`). Both are plain functions, so the unit tests cover them. |
 | 2026-12-21 | The new mode check is `requirePaymentsEnvFor(requested, host)`, with `missingModeSettings(mode)`; `requirePaymentsEnv(requested)` is unchanged. `payments-request.server.ts` has `currentRequestHost`, `currentPaymentsMode`, `isCurrentTestRequest` and `requireRequestPaymentsEnv`; `assertShopKind` comes in phase 3. | Existing callers and tests keep working until phase 3 moves each server function over.                                                                                                                                                     |
+| 2026-12-21 | The database test is `supabase/tests/45_test_shops.sql`, not `60_test_shops.sql`.                                                                                                                                                                                                                                        | `60_account_deletion.sql` already uses 60; 45 runs it right after the paid-only shop tests it builds on.                                                                                                                                   |

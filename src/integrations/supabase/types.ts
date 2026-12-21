@@ -1069,6 +1069,7 @@ export type Database = {
           google_review_url: string | null
           id: string
           instagram_url: string | null
+          is_test: boolean
           late_cancel_fee_percent: number
           logo_url: string | null
           name: string
@@ -1105,6 +1106,7 @@ export type Database = {
           google_review_url?: string | null
           id?: string
           instagram_url?: string | null
+          is_test?: boolean
           late_cancel_fee_percent?: number
           logo_url?: string | null
           name: string
@@ -1140,6 +1142,7 @@ export type Database = {
           google_review_url?: string | null
           id?: string
           instagram_url?: string | null
+          is_test?: boolean
           late_cancel_fee_percent?: number
           logo_url?: string | null
           name?: string
