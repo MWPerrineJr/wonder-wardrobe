@@ -155,13 +155,14 @@ change in behaviour shows up as a failing test.
 9. Run `scripts/check.sh`. It ends with `All checks passed.` Commit:
    `Build: zod 4`.
 
-### Phase 3: docs and release check — step 1 done, step 2 done locally, 3 and 4 to do
+### Phase 3: docs and release check — steps 1 and 3 done, step 2 done locally, 4 to do
 
 1. `docs/spec.md`: Architecture lists the new plain modules; Testing names
    the new test files. R16 to R26 already describe the result.
 2. `sessions.md`: record the upgrade as done. Done locally; `sessions.md` is
    kept out of git by `.git/info/exclude`, so the branch doesn't show it.
-3. Push. CI on PR #6 goes green, the audit step included.
+3. Push. CI on PR #6 goes green, the audit step included. Done: all 7
+   checks pass on `c67da75`.
 4. After the merge and publish, the person does the C8 check on the Lovable
    preview: refresh one AI briefing and one shop report. Both come back
    without "unusable" messages.

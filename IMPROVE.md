@@ -46,7 +46,11 @@ If the change goes through more than one review, run this after each round's fix
    the correction to CLAUDE.md or REVIEW.md, or suggest a change to STANDARDS.md
    for the person to make. **If a tool can catch it, add it to the checks
    instead.** Take it off the "Seen once" list. Tag every new rule with the next
-   free id: `(R<n>, added <branch>, <YYYY-MM-DD>)`.
+   free id: `(R<n>, added <branch>, <YYYY-MM-DD>)`. `docs/spec.md` also numbers
+   its requirements `R<n>`, so a rule id can read like a spec requirement
+   (rule R19 vs spec R19). Until `scripts/improve_report.py` uses its own
+   prefix (a change of its own), write rule ids in `rules_triggered` only
+   when they come from CLAUDE.md or REVIEW.md tags, never from the spec.
 4. Add each mistake that has happened only once to "Seen once" in
    `docs/STATUS.md`, with the change's name and the lesson in one line.
 5. Look at the rules in `rules_triggered`. A rule that didn't stop its mistake

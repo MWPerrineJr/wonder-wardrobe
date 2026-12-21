@@ -46,6 +46,8 @@ weaken a rule or add a disable comment (`eslint-disable`, `@ts-ignore`,
 
 - When a change alters what the project does, update `docs/spec.md` in the same change.
 - Mark a plan step Done only when it exists in the branch; anything else is a to-do.
+  Check with `git ls-files <path>` first: a file kept out of git (`.gitignore`,
+  `.git/info/exclude`) isn't in the branch, so the step reads "done locally".
 - If the build departs from `plan.md`, update it (deviations log) in the same commit.
 - Update the status file when a piece of work finishes, then fix what it made stale.
 - Leave the commits to the person unless asked. Never force-push, rebase or amend
