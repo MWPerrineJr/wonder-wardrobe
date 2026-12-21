@@ -1,5 +1,5 @@
 import { defineTool } from "@lovable.dev/mcp-js";
-import { z } from "zod";
+import { listShopBookingsInput } from "../../mcp-tool-schemas";
 import { createSupabaseForUser } from "../supabase";
 
 export default defineTool({
@@ -7,16 +7,7 @@ export default defineTool({
   title: "List shop bookings",
   description:
     "List upcoming or historical bookings for a shop owned by the signed-in user, optionally filtered by date range.",
-  inputSchema: {
-    shop_id: z.string().uuid().describe("The shop UUID."),
-    from: z
-      .string()
-      .datetime()
-      .optional()
-      .describe("ISO timestamp lower bound (starts_at >= from)."),
-    to: z.string().datetime().optional().describe("ISO timestamp upper bound (starts_at <= to)."),
-    limit: z.number().int().min(1).max(200).optional().describe("Max rows to return (default 50)."),
-  },
+  inputSchema: listShopBookingsInput,
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ shop_id, from, to, limit }, ctx) => {
     if (!ctx.isAuthenticated()) {

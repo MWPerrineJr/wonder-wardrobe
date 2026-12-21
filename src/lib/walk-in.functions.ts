@@ -3,8 +3,7 @@ import { z } from "zod";
 
 import { dbError } from "@/lib/db-error";
 import { toInstant } from "@/lib/booking-time";
-
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+import { dateSchema, WalkInInput } from "@/lib/walk-in.schemas";
 
 /** Public: open walk-in times for a shop. Only free times are returned. */
 export const getWalkInSlots = createServerFn({ method: "POST" })
@@ -22,21 +21,6 @@ export const getWalkInSlots = createServerFn({ method: "POST" })
     const { computeSlots } = await import("@/lib/slots.server");
     return computeSlots(data);
   });
-
-const WalkInInput = z.object({
-  shopId: z.string().uuid(),
-  serviceId: z.string().uuid(),
-  providerId: z.string().uuid().nullable().optional(),
-  date: dateSchema,
-  time: z.string().regex(/^\d{2}:\d{2}$/),
-  customerName: z.string().trim().min(2, "Enter your name").max(80),
-  customerPhone: z
-    .string()
-    .trim()
-    .min(7, "Enter a valid phone number")
-    .max(30)
-    .regex(/^[+()\d\s.-]+$/, "Phone can only contain digits and + ( ) - . spaces"),
-});
 
 /** Public: front-desk sign-in. Creates a confirmed walk-in appointment on the shop calendar. */
 export const createWalkInBooking = createServerFn({ method: "POST" })

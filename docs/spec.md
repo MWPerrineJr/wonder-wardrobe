@@ -1,103 +1,335 @@
-# Spec: <project name>
+# Spec: The Standing Chair
 
 What this project is and does, as it stands. It's the authority: where another
 document disagrees, this one wins. On `main` it matches the code. On a change
 branch it's updated first, in Stage 2, and spec and code must match by the merge.
 Describe the project; don't narrate the change.
 
-Skills applied: <e.g. ds-modeling-standards v1> · Changes that shaped it: see `docs/changes/`
+Skills applied: none (no data or model work) · Changes that shaped it: see `docs/changes/`
 
 ## The project
 
 ### The problem
 
-<What couldn't be done before this project, and who feels it.>
+Small beauty and wellness businesses (hair, nails, waxing, makeup, massage,
+skincare, brows, spa) need online booking, payments, a team calendar and
+honest customer feedback. Most can't run a separate tool for each, or tell
+which reviews are fake.
 
 ### What it is
 
-<Two or three sentences: what it does, for whom, and how success is judged.>
+The Standing Chair (thestandingchair.com) is a paid SaaS web app. Customers
+find a shop, book and pay for an appointment, and leave feedback afterwards.
+Owners run the shop from a dashboard: services, team, hours, payments, billing,
+analytics, AI briefings, feedback and client notes. It's judged by shops that
+stay live and paying, bookings that arrive without the owner's help, and
+feedback the owner can trust.
 
 ## Concerns
 
 <!-- Open risks a careful engineer or analyst would escalate. Each one resolved
 or explicitly accepted before Build. -->
 
-| Concern           | Why it matters | Owner | Resolution |
-| ----------------- | -------------- | ----- | ---------- |
-| Leakage risk: <…> |                |       |            |
+| Concern                                                                                                                                                                                                                                                       | Why it matters                                                                                                                                                                                                                                                     | Owner   | Resolution                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1. Service categories reset. Zod 4 fills in defaults inside optional fields, so `ServiceFields.partial()` would write `category: "hair_barber"` on every update that leaves it out, such as the active/paused toggle (checked against zod 4.6.6)             | Changes shop data without anyone noticing; nail and massage services would be listed as barbering                                                                                                                                                                  | Michael | Resolved in design, confirmed 2026-12-20: R19 keeps the rule that an update writes only the fields it sends, and a test proves it                                                                                                                                             |
+| C2. Zod 4's `uuid()` refuses ids whose version or variant digits aren't RFC 9562, such as `00000000-0000-0000-0000-000000000001`. Zod 3 accepted any 8-4-4-4-12 hex                                                                                           | The intent says each schema accepts the same input. All ids the app makes are version 4, and the repo has no others except the nil UUID, which zod 4 accepts and which appears only in SQL. Rows made by hand or through Lovable's chat can't be checked from here | Michael | Resolved 2026-12-20: keep `uuid()`. Before the build, a read-only query in Lovable's chat counts stored ids that break the rule; if any do, stop and decide again                                                                                                             |
+| C3. Zod 4's `datetime()` requires seconds, so `2026-12-20T15:30Z` is now refused                                                                                                                                                                              | The app always builds timestamps with `toISOString()`, which includes seconds; only an outside MCP client that sends `from` or `to` without seconds is affected                                                                                                    | Michael | Accepted 2026-12-20. R18 says it                                                                                                                                                                                                                                              |
+| C4. "Word for word" covers each issue's `message`, not the whole toast. The toast shows zod's JSON list of issues (R21), and zod 4 changes the JSON around our text (`origin` instead of `type`, no `exact`, different key order)                             | Someone could read the intent's constraint as "the toast is unchanged"                                                                                                                                                                                             | Michael | Accepted 2026-12-20. R20 and R21 say what's kept. Plain-language toasts are listed under "Not in the project yet"                                                                                                                                                             |
+| C5. The intent's criterion 6 names 7 files. Custom zod messages are in 6: the analytics-insights "message" is a normal result, not a zod message. One message the intent didn't count, "The review link must start with https://", is in `owner.functions.ts` | The proof would look for a message that doesn't exist                                                                                                                                                                                                              | Michael | Resolved 2026-12-20: the intent's file list and criterion 6 now name the 6 files (R20 has the full list)                                                                                                                                                                      |
+| C6. Unit tests can't load the schemas. They live in `*.functions.ts`, `*.server.ts` and the MCP tool files, which use the `@/` alias or TanStack Start, and the test runner is plain Node                                                                     | Criteria 6 and 7 need tests on those schemas; "minimal port" says to change only what zod 4 breaks                                                                                                                                                                 | Michael | Resolved 2026-12-20: move the schemas those criteria cover into plain modules, as `social-links.ts` and `provider-profile.ts` already are, and write the tests against zod 3 first so they prove nothing changed. The intent's minimal-port constraint records this exception |
+| C7. How exposed the live site is can't be verified. TanStack Start doesn't limit POST bodies (R26), and the host's limit is unknown                                                                                                                           | Decides how urgent this change is, not how it works. Anyone who signs up can reach the array schemas; no function open without sign-in takes an array                                                                                                              | Michael | Accepted: the change removes the cause either way                                                                                                                                                                                                                             |
+| C8. The AI SDK and MCP SDK turn zod 4 schemas into JSON Schema differently from zod 3                                                                                                                                                                         | The model and MCP clients see a slightly different schema. Tests never call the real model, so this can't be proved before release                                                                                                                                 | Michael | Accepted 2026-12-20: after publishing, check one AI briefing and one shop report on the Lovable preview                                                                                                                                                                       |
 
 ## Requirements
 
-<Numbered, so plans and tests can cite them. Describe behaviour, not code.>
+### Product
 
-- **R1** <…>
-- **R2** <…>
-- Non-functional: reproducible from a clean checkout with one command; seeds
-  fixed; <runtime / cost / speed limits, each saying what it's measured on>
+- **R1 Roles.** There are four roles: customer, provider, owner and admin.
+  Sign-in uses Supabase Auth. Authorization happens on the server; checks in
+  the browser only decide what to show.
+- **R2 Public pages.** Anyone can open the landing pages (`/`, `/owners`), the
+  demo, the list of live shops (`/shop`), a shop's page (`/shop/<slug>`), the
+  walk-in page (`/shop/<slug>/walk-in`), a survey link (`/survey/<token>`) and
+  the policies (`/terms`, `/privacy`, `/cancellation`, linked from every
+  footer). `/sitemap.xml` lists live shops.
+- **R3 Paid-only shops.** A shop is live only with a trial, a paid plan, a comp
+  grant or the one-time 30-day free window. `shop_is_live()` gates the public
+  page, listings, the sitemap and, by trigger, every new booking. An offline
+  shop's dashboard is locked behind "Choose a plan".
+- **R4 Booking.** A customer picks a service, a provider or "any provider", a
+  date and a time. Times follow the shop's clock (`shops.timezone`), converted
+  and displayed only through `src/lib/booking-time.ts`. The server checks
+  opening hours and holds the slot. A shop can ask for no prepayment, a
+  deposit or full payment through Stripe. Only the server (service role)
+  writes `bookings`.
+- **R5 Cancellation and refunds.** Every cancellation goes through
+  `cancelBooking` in `src/lib/booking-cancellation.server.ts`. It applies the
+  shop's policy (free-cancellation window, late fee, rescheduling). When the
+  shop cancels, the customer gets a full refund and the Google Calendar event
+  is removed. A payment for a time that's no longer available is refunded in
+  full. Refunds come out of the shop's Stripe balance. A refund that fails
+  shows "Refund failed" on the schedule, with no retry button.
+- **R6 Walk-ins.** The walk-in page books the next free slot without signing
+  in. Walk-ins get no survey.
+- **R7 Owner dashboard.** Onboarding creates a shop with up to 10 services.
+  The dashboard has tabs for services, Team (the owner is the first provider;
+  providers are added by name, renamed and paused), hours and time zone,
+  links, cancellation policy, payouts and prepayment, billing, analytics,
+  feedback, clients and support. Providers added by name can't sign in.
+- **R8 Providers.** A signed-in provider sees their schedule for a date range
+  and sets a booking's status.
+- **R9 Analytics.** Analytics cover 7 to 365 days (default 30) on the shop's
+  clock. An AI briefing explains the numbers once the range has enough
+  appointments. Below that, the page says how many appointments it needs.
+- **R10 Feedback.** After an appointment, the customer gets a survey link and
+  gives a 1 to 5 rating and a message. Every feedback source is scored in two
+  server-side steps: the `score_feedback_fraud` insert trigger (fixed rules),
+  then the `enrich-feedback` AI job (authenticity and abuse), combined by
+  `src/lib/feedback-moderation.ts`. Quarantined rows are left out of feedback
+  KPIs, analytics ratings and AI reports. An owner's decision
+  (`owner_reviewed_at`) always wins. AI moderation only watches until
+  `AI_MODERATION_ENFORCE=true`. Shop reports are written daily, longest-waiting
+  shops first, at most five per run.
+- **R11 Clients.** Owners keep notes on clients and see each client's history.
+  Recall uses mailto and sms links the owner sends, never app email.
+- **R12 Billing and end of term.** Owners start a trial, choose a plan, redeem
+  comp codes, turn auto-renew off and on and open Stripe's portal. The daily
+  `shop-lifecycle` job (08:15 UTC) takes a lapsed shop offline and emails the
+  owner. It sends a reminder 7 days before deletion and deletes the shop 30
+  days after it went offline, but only once `SHOP_DELETION_ENABLED=true`.
+  Until then it only logs what it would delete.
+- **R13 Account deletion.** The person types DELETE to confirm. For owners,
+  their Stripe subscriptions are cancelled at once with no refund, and their
+  shops are deleted. For customers, `anonymize_customer_records` strips their
+  name and contact details, and the shop keeps the records. Upcoming
+  appointments must be cancelled first. `bookings.customer_id` becomes NULL
+  when the login is deleted, so code that reads bookings handles a NULL
+  customer.
+- **R14 Integrations.**
+  - Payments: Stripe subscriptions, plus Stripe Connect for shop payouts.
+  - Calendar: Google Calendar, through Lovable's connector.
+  - Email: Lovable email, for auth emails, transactional emails and survey
+    invites.
+  - AI: the Lovable AI gateway, model `openai/gpt-5.6-sol`.
+  - Support: a Gmail support inbox, for admins only.
+  - MCP: an MCP endpoint at `/mcp` with OAuth, offering five tools for an
+    owner's own shops.
+- **R15 Scheduled jobs.** `booking-maintenance` (every 5 minutes),
+  `send-surveys`, `enrich-feedback`, `build-reports`, `plan-notices` and
+  `shop-lifecycle` run as `/api/public/jobs/<name>`. Each needs the
+  `JOB_SECRET` bearer token.
+
+### Input validation
+
+Input is checked at every boundary before it's used: server functions, HTTP
+routes, URL search params, MCP tool arguments and AI output. The database
+(constraints, row-level security and triggers) is the last layer, and the only
+one every path passes.
+
+- **R16 Library.** Schemas are written with zod and imported from `"zod"`.
+  `package.json` asks for `zod ^4.6.6`, and no zod version below 4.6.6 is
+  installed anywhere in the dependency tree, so GHSA-mrhx-c7xc-m3w5 doesn't
+  apply and `bun run audit` passes. The search-param schema on `/shop` goes
+  straight to `validateSearch`, with no adapter package.
+- **R17 Server functions.** There are 66 server functions. 53 validate their
+  input with a zod schema:
+  `.inputValidator((input: unknown) => Schema.parse(input))`. 12 take no
+  input. One, `listOwnerTrialEvents` (admin), checks its input by hand (a shop
+  id of at least 10 characters) and throws "A shop id is required".
+  Order: sign-in middleware (`requireSupabaseAuth`), then the schema, then
+  the handler. So a caller who isn't signed in is refused before their input
+  is parsed. The handler gets the parsed value (trimmed, with defaults filled
+  in) and checks ownership itself. Eight server functions need no sign-in,
+  and none of them takes an array: `getBookingContext`, `getMapEmbedUrl`,
+  `listPublicShops`, `getPublicShopBySlug`, `getSurveyInvite`,
+  `submitSurveyFeedback`, `getWalkInSlots` and `createWalkInBooking`.
+- **R18 Field rules.** The same kinds of field follow the same rules everywhere:
+
+  | Field                                        | Rule                                                                                                                                                                                               |
+  | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Row id (`shopId`, `bookingId`, …)            | `uuid()`: an RFC 9562 UUID (version digit 1 to 8, variant digit 8, 9, a or b), or the nil or max UUID. Every id the app makes is a version 4 UUID (`gen_random_uuid()`, Supabase Auth). See C2     |
+  | Support thread id, OAuth `code`, slug lookup | Non-empty string                                                                                                                                                                                   |
+  | Date / time                                  | `YYYY-MM-DD` / `HH:MM`; opening hours `HH:MM` or `HH:MM:SS`                                                                                                                                        |
+  | Timestamp (`datetime()`)                     | ISO 8601 in UTC (`Z`) with seconds, and any fraction; a time without seconds, or with an offset such as `+01:00`, is refused                                                                       |
+  | Person's name                                | Trimmed, 2 to 80 characters                                                                                                                                                                        |
+  | Phone                                        | Trimmed, 7 to 30 characters of digits, `+ ( ) - .` and spaces; may be empty on the profile                                                                                                         |
+  | Shop slug                                    | 2 to 60 characters of `a-z`, `0-9` and `-`                                                                                                                                                         |
+  | Time zone                                    | A zone from the list (`isTimeZone`). When creating a shop, an unknown zone falls back to `America/Chicago` instead of being refused                                                                |
+  | Money / duration                             | Whole cents, 0 to 1,000,000; whole minutes, 5 to 600 (onboarding: 1 to 600)                                                                                                                        |
+  | Free text                                    | Booking notes up to 500; survey message 5 to 2,000; client note 1 to 2,000; support reply 1 to 20,000; shop description up to 500 (create) or 1,000 (edit)                                         |
+  | Link (`url()`)                               | Anything `new URL()` accepts, any scheme. The Google review link must also start with `https://`. Social and custom links are cleaned up by `src/lib/social-links.ts`, which keeps only `https://` |
+  | Return URL                                   | Up to 2,048 characters, then checked by `src/lib/return-url.ts`                                                                                                                                    |
+  | Environment                                  | `sandbox` or `live` (feedback, analytics and insights default to `live`)                                                                                                                           |
+  | Lists                                        | Categories: values from a fixed list; onboarding services: up to 10; custom links: up to 5; opening hours: exactly 7 rows                                                                          |
+
+- **R19 Partial updates.** An update writes only the fields the request sends.
+  `updateService` validates with `UpdateServiceFields` (`ServiceFields.partial()`). A request that
+  leaves out `category` (such as the active/paused toggle, which sends only
+  `is_active`) keeps the stored category, even though new services get
+  `hair_barber` by default (`createService` validates with
+  `CreateServiceFields`, which adds it). Zod 4 fills in defaults inside
+  optional fields, so the schema for a partial update carries no defaults (C1).
+- **R20 Our own messages.** These messages are written by us and must read
+  exactly as below, in each issue's `message`. Every other refusal uses zod
+  4's default wording, such as "Too small: expected string to have >=2
+  characters".
+
+  | File                           | Messages                                                                                                                                                                                                                                                                                                                  |
+  | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `src/lib/booking.functions.ts` | "Enter your full name", "Enter a valid phone number", "Phone can only contain digits and + ( ) - . spaces"                                                                                                                                                                                                                |
+  | `src/lib/walk-in.functions.ts` | "Enter your name", "Enter a valid phone number", "Phone can only contain digits and + ( ) - . spaces"                                                                                                                                                                                                                     |
+  | `src/lib/account.functions.ts` | "Enter your full name", "Phone can only contain digits and + ( ) - . spaces", "Type DELETE to confirm"                                                                                                                                                                                                                    |
+  | `src/lib/survey.functions.ts`  | "Tell us a little more"                                                                                                                                                                                                                                                                                                   |
+  | `src/lib/owner.functions.ts`   | "Enter the provider's name", "Choose a time zone from the list", "Use lowercase letters, numbers, and hyphens only", "Enter a full link starting with https://", "The review link must start with https://", "Service name is required", "Duration must be at least 5 minutes", "Closing time must be after opening time" |
+  | `src/lib/social-links.ts`      | "Add a label", "Labels can be 30 characters max", "You can add up to 5 custom links"                                                                                                                                                                                                                                      |
+
+  In `updateShopLinks`, `ShopLinksInput` checks label length (30) and the
+  number of links (5) before `normalizeCustomLinks` runs. So "Labels can be
+  30 characters max" and "You can add up to 5 custom links" never reach a
+  person: a long label or a sixth link gets zod's default wording instead.
+  "Add a label" does show, for a link with no label.
+
+- **R21 What a person sees when input is refused.** Most forms check the same
+  rules in the browser first (for example name length, survey length and
+  minimum duration), so a refusal from the server is rare. When it happens,
+  TanStack Start sends the `ZodError` back, and the form shows its `message`
+  in a toast. That message is zod 4's JSON list of issues. Each issue has a
+  `code`, a `path` and a `message` (the text from R20 or zod's default), plus
+  fields that depend on the code, such as `origin` and `minimum` (C4).
+- **R22 HTTP routes.** None of these routes includes zod's issues in its reply.
+  - `/api/public/calendar-event` (GET) checks its query: a title of 1 to 200
+    characters, start and end as timestamps, and optional description,
+    location, URL and uid. A bad query gets 400 "Invalid calendar request".
+    The app builds these links with `toISOString()`.
+  - `/api/public/emails/survey-invite` and `/lovable/email/transactional/send`
+    check the job bearer token first, then the body: a template name, a
+    recipient email, an idempotency key of at least 8 characters and
+    `templateData` (an object of any values). Bad JSON or a bad body gets 400
+    "Invalid JSON", "Invalid payload" or "Unknown template".
+  - Job routes refuse a missing or wrong bearer token with 401 and repeated
+    failures with 429, and answer 503 while the server secret is missing or
+    too weak. The Stripe webhook verifies Stripe's signature, and the auth
+    email webhook is verified by Lovable's email package.
+- **R23 Search params.** On `/shop`, `?slug=<slug>` redirects to
+  `/shop/<slug>`. A missing slug, or one that isn't a string, is treated as
+  no slug (the schema catches it and gives `undefined`), and the shop list
+  shows. It never leads to an error page.
+- **R24 MCP tools.** Arguments are checked against each tool's zod shape
+  before the tool runs, and refused arguments come back as an MCP error
+  result. The shapes are published to MCP clients as JSON Schema.
+
+  | Tool                     | Arguments                                                                                                             |
+  | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+  | `list_my_shops`          | none                                                                                                                  |
+  | `list_shop_services`     | `shop_id` (uuid)                                                                                                      |
+  | `list_shop_bookings`     | `shop_id` (uuid); optional `from`, `to` (timestamps) and `limit` (1 to 200)                                           |
+  | `list_shop_feedback`     | `shop_id` (uuid); optional `status`, `sentiment`, `urgency` (fixed lists), `limit` (1 to 200) and `include_held_back` |
+  | `update_feedback_status` | `id` (uuid) and `status`                                                                                              |
+
+- **R25 AI output.** The model's answer is parsed against a zod schema: the
+  analytics briefing (`briefingSchema`), the review analysis (`reviewSchema`)
+  and the shop report (`reportSchema`). The schemas are sent to the model as
+  JSON Schema. After parsing, lists are cut to size (for example at most 5
+  drivers and 4 actions in a briefing) and scores are clamped. An answer that
+  doesn't fit gives "The model returned an unusable briefing. Try refreshing
+  again." or "The model returned an unusable report; it will retry on the
+  next run."
+- **R26 Request size.** TanStack Start refuses a GET server-function payload
+  over 1 MB. It doesn't limit POST bodies; any limit there comes from the
+  hosting platform.
+- Non-functional: reproducible from a clean checkout with `bun install` and
+  `scripts/check.sh`. Tests use one clock and one seed each, and never call
+  real external services or models.
 
 ### Fallbacks
 
-<What happens with no data, bad data, no connection, a timeout, a model that
-fails. Each one needs a test.>
+Each needs a test.
 
-- <…>
-
-## Data and model (data / model work)
-
-### Data
-
-| Source | Grain (one row = …) | Time range | Owner / access | Known issues |
-| ------ | ------------------- | ---------- | -------------- | ------------ |
-|        |                     |            |                |              |
-
-- Joins and keys: <…>
-- PII / sensitive fields and how they are handled: <…>
-
-### Target and timing
-
-- Target / outcome definition: <exact definition, including edge cases>
-- Prediction point: <when the model runs and what is known at that moment>
-- Observation window: <period used to build features>
-- Label window: <period over which the outcome is observed>
-
-### Evaluation design
-
-- Split strategy: <time-based / grouped by entity / stratified random, and why it matches deployment>
-- Primary metric: <metric> because <link to the decision and error costs>
-- Guardrail metrics: <calibration, fairness slices, latency, cost per call, …>
-- Baseline: <what and its score>
-- Acceptance threshold: <primary metric ≥ X and ≥ Y above baseline> (copied into evals/thresholds.yaml)
-- Uncertainty: <bootstrap CI, CV folds, or repeated seeds>
-
-### Approach
-
-- Candidate methods, simplest first: <baseline → linear/GLM → tree ensemble → …>
-- For causal work: identification strategy and assumptions (<DAG, confounders, design>)
-- For LLM work: model, prompt strategy, retrieval, eval set
+- An unknown time zone when creating a shop: saved as `America/Chicago`.
+- `/shop` with a missing slug, or one that isn't a string: the shop list.
+- Leaving out an optional field: its default (`environment` `live`, `days` 30,
+  support inbox filter `all`, onboarding service category `hair_barber`).
+- Stored custom links that are malformed or not `https://`: left out when
+  shown (`parseCustomLinks`).
+- Too few appointments for an AI briefing: a message saying how many it needs.
+- An AI answer that doesn't fit its schema: the messages in R25.
+- A bad body or query on an HTTP route: 400 with a fixed message (R22).
 
 ## Architecture and deliverables
 
-<Notebook / report / package / API / dashboard / model artifact, and where each lives.>
+A TanStack Start (React 19) app, built with Vite and run with Bun, and hosted
+and edited through Lovable. Commits to the connected branch sync to Lovable's
+editor.
 
-- How the code is laid out: <src/<pkg>/ modules and what each owns>
-- Libraries, and why each: <…>
+- `src/routes/`: pages and HTTP routes, using file-based routing;
+  `routeTree.gen.ts` is generated.
+- `src/lib/*.functions.ts`: server functions, each with its input schema.
+  `*.server.ts`: server-only logic. Plain modules (for example
+  `booking-time.ts`, `social-links.ts`, `provider-profile.ts`) hold logic and
+  schemas the unit tests can import.
+- Input schemas in plain modules: `booking.schemas.ts`, `walk-in.schemas.ts`,
+  `account.schemas.ts`, `survey.schemas.ts` and `owner.schemas.ts` (the
+  server functions import them); `shop-search.ts` (the `/shop` search params);
+  `mcp-tool-schemas.ts` (the MCP tools' arguments); `ai-output-schemas.ts`
+  (`briefingSchema`, `reviewSchema`, `reportSchema`). Other input schemas stay
+  inline in their `*.functions.ts` file or HTTP route.
+- `src/lib/mcp/`: the MCP server and its tools.
+- `src/integrations/supabase/`: Supabase clients, auth middleware and generated
+  types.
+- `drizzle/migrations/`: SQL migrations, each with a `meta/_journal.json`
+  entry. `supabase/migrations/` is the history from before October.
+- Libraries: Supabase (database, auth, row-level security), Stripe, the Vercel
+  AI SDK (`ai`), `@lovable.dev/mcp-js`, zod (validation), Tailwind and shadcn/ui.
 
 ### API / interfaces (if any)
 
-<Endpoints, CLI commands or functions other code relies on, with inputs and outputs.>
-
-### Visual design (if any)
-
-<Chosen mockup and why; fonts, colors, tone, or a pointer to the brand skill.>
+- The server functions in `src/lib/*.functions.ts` (R17).
+- HTTP routes under `src/routes/api/public/` and `src/routes/lovable/` (R22).
+- The MCP endpoint `/mcp` and its OAuth metadata at
+  `/.well-known/oauth-protected-resource` (R24).
 
 ## Testing
 
-- Unit: <pytest / testthat, what they cover>
-- Data contracts and leakage: <…>
-- Model gate and evals: <thresholds.yaml, evals/cases/>
-- End-to-end / visual: <if any>
-- Coverage floor: <80%>
+- **Unit:** `bun run test` runs `node --test` on `src/lib/*.test.ts`. Tests
+  import plain modules by relative path; files that use the `@/` alias or
+  TanStack Start can't be loaded.
+- **Input validation:** unit tests pin the behaviour of R18 to R25 against the
+  schemas in plain modules (C6):
+  - each message in R20, word for word, for an input that breaks its rule
+    (`validation-messages.test.ts`);
+  - a partial service update that leaves out `category` doesn't contain one
+    (R19), a new or onboarding service without one gets `hair_barber`, and an
+    unknown time zone on a new shop becomes `America/Chicago`
+    (`validation-messages.test.ts`);
+  - `/shop` search params: a slug passes, and a missing or non-string slug
+    gives none (R23, `shop-search.test.ts`); the full journeys check that
+    `/shop?slug=` redirects and a non-string slug shows the list
+    (`e2e/full/customer.spec.ts`);
+  - each MCP tool accepts a valid argument set and refuses an invalid one
+    (R24, `mcp-tool-schemas.test.ts`);
+  - each AI output schema accepts a known-good answer and refuses a malformed
+    one, using fixtures rather than a model (R25, `ai-output-schemas.test.ts`);
+  - `package.json` asks for zod 4.6.6 or later, `bun.lock` has no older zod,
+    and `@tanstack/zod-adapter` is in neither (R16, `dependencies.test.ts`);
+  - `ProviderSelfPatch` refuses fields a provider may not change
+    (`provider-profile.test.ts`).
+- **Database:** `bun run test:db` runs `supabase/tests/*.sql` against a local
+  database, inside one transaction that's rolled back.
+- **Browser:** the Playwright smoke tests (`e2e/*.spec.ts`) use fake auth and
+  a fake backend. The full journeys (`e2e/full/`) run against the local
+  database and a fake Stripe.
+- **Other checks:** `scripts/check.sh` also runs format, lint, typecheck, the
+  migrations check, gitleaks and `bun run audit` (`--audit-level=high`).
 
 ## Not in the project yet
 
-- <Things people might assume it does, and doesn't.>
+- Staff sign-in. Providers added by name can't sign in.
+- A retry button for failed refunds.
+- Tested against real Google Calendar, real Stripe refunds, or `/mcp` with a
+  real signed-in user.
+- An unsubscribe link in survey emails.
+- Plain-language server validation errors. The toast shows zod's JSON (R21).
+- Rejecting non-`https` links in `url()` fields (`avatar_url`,
+  `cover_image_url`).
+- A server function that uses `ProviderSelfPatch`. Today only its test does.

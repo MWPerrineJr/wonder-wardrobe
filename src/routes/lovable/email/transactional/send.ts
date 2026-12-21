@@ -11,7 +11,7 @@ const payloadSchema = z.object({
   templateName: z.string().min(1),
   recipientEmail: z.string().email(),
   idempotencyKey: z.string().min(8),
-  templateData: z.record(z.unknown()).optional(),
+  templateData: z.record(z.string(), z.unknown()).optional(),
 });
 
 const ALLOWED = new Set(["survey-invite"]);

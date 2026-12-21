@@ -1,14 +1,9 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { zodValidator, fallback } from "@tanstack/zod-adapter";
-import { z } from "zod";
 
 import { SiteBrand } from "@/components/site-brand";
+import { shopSearchSchema } from "@/lib/shop-search";
 import { listPublicShops } from "@/lib/shops.functions";
-
-const searchSchema = z.object({
-  slug: fallback(z.string().optional(), undefined).optional(),
-});
 
 const shopsQuery = queryOptions({
   queryKey: ["public", "shops"],
@@ -17,7 +12,7 @@ const shopsQuery = queryOptions({
 
 export const Route = createFileRoute("/shop/")({
   staticData: { sitemap: true },
-  validateSearch: zodValidator(searchSchema),
+  validateSearch: shopSearchSchema,
   beforeLoad: ({ search }) => {
     if (search.slug) {
       throw redirect({ to: "/shop/$slug", params: { slug: search.slug } });
