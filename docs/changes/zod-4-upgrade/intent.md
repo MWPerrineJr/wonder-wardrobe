@@ -51,16 +51,16 @@ today, and shows the same messages we wrote ourselves.
 - The AI structured outputs in `analytics-insights.server.ts` and
   `feedback-analysis.server.ts`, which pass zod schemas to `Output.object`.
 - The five MCP tools, whose `inputSchema` is built from zod.
-- The custom validation messages in the 7 files that define them:
-  `walk-in`, `booking`, `account`, `survey`, `owner`, `analytics-insights`
-  and `social-links`.
+- The custom validation messages in the 6 files that define them:
+  `walk-in`, `booking`, `account`, `survey`, `owner` and `social-links`.
 - CI (`.github/workflows/ci.yml`, the audit step).
 
 ## Constraints
 
 - **Minimal port.** Change only what zod 4 breaks, or what fails lint or
   typecheck. Deprecated forms that still work, such as `z.string().email()`,
-  stay as they are.
+  stay as they are. One exception, agreed in Design (spec C6): the schemas
+  the tests cover move into plain modules so unit tests can load them.
 - **Our own messages stay word for word.** Every validation message we wrote
   must read exactly as it does today. Where we never set a message, zod 4's
   default wording is acceptable.
@@ -98,7 +98,7 @@ today, and shows the same messages we wrote ourselves.
 5. A test proves that `/shop?slug=<slug>` still redirects to `/shop/<slug>`,
    and that `/shop` with no slug, or with a slug that isn't a string, shows the
    shop list instead of an error.
-6. Unit tests prove that each custom validation message in the 7 files above
+6. Unit tests prove that each custom validation message in the 6 files above
    is returned word for word for an input that breaks its rule.
 7. Tests using the project's fakes prove two things. Each of the five MCP
    tools accepts a valid input and refuses an invalid one. Each AI output
