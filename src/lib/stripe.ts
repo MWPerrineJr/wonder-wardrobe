@@ -1,13 +1,16 @@
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 
+import { clientTokenForMode, paymentsModeForHost } from "@/lib/payments-mode";
 import { TRIAL_DAYS } from "@/lib/trial";
 
 type StripeEnv = "sandbox" | "live";
 
 const clientToken = import.meta.env.VITE_PAYMENTS_CLIENT_TOKEN as string | undefined;
+const sandboxClientToken = import.meta.env.VITE_PAYMENTS_SANDBOX_CLIENT_TOKEN as string | undefined;
 const vitePaymentsEnv = import.meta.env.VITE_PAYMENTS_ENV as string | undefined;
 
-function paymentsEnvironment(): StripeEnv {
+/** The deployment's own mode, as built into this bundle (PAYMENTS_ENV's twin). */
+function configuredEnvironment(): StripeEnv {
   if (vitePaymentsEnv === "sandbox" || vitePaymentsEnv === "live") {
     return vitePaymentsEnv;
   }
@@ -18,12 +21,26 @@ function paymentsEnvironment(): StripeEnv {
   );
 }
 
+/**
+ * This page's mode, from its own address with the server's rule (spec R27).
+ * The server never trusts it; it only picks which publishable key to load.
+ * Callers run in the browser (signed-in pages are ssr: false).
+ */
+function paymentsEnvironment(): StripeEnv {
+  const configured = configuredEnvironment();
+  if (typeof window === "undefined") return configured;
+  return paymentsModeForHost(window.location.hostname, configured);
+}
+
 let stripePromise: Promise<Stripe | null> | null = null;
 
 export function getStripe(): Promise<Stripe | null> {
   if (!stripePromise) {
-    paymentsEnvironment();
-    stripePromise = loadStripe(clientToken as string);
+    const token = clientTokenForMode(paymentsEnvironment(), configuredEnvironment(), {
+      configuredToken: clientToken,
+      sandboxToken: sandboxClientToken,
+    });
+    stripePromise = loadStripe(token);
   }
   return stripePromise;
 }

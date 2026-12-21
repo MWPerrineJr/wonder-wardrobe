@@ -48,7 +48,7 @@ Each phase ends with `scripts/check.sh --quick` green; phases 2 and 4 also run
 the database or full browser tests. Every new test is seen failing for the
 right reason first.
 
-### Phase 1: the mode rule — to do
+### Phase 1: the mode rule — done
 
 1. `payments-mode.test.ts`: the preview gives `sandbox`; thestandingchair.com,
    `www.thestandingchair.com`, `cheerful-code-cottage.lovable.app`, look-alikes
@@ -193,6 +193,8 @@ touch the same server files.
 
 ## Deviations log
 
-| Date | What changed from the plan | Why |
-| ---- | -------------------------- | --- |
-|      |                            |     |
+| Date       | What changed from the plan                                                                                                                                                                                                                                                                                               | Why                                                                                                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2026-12-21 | `stripe.ts` reads `window.location.hostname` instead of using `createIsomorphicFn`.                                                                                                                                                                                                                                      | Every caller runs in the browser: signed-in pages are `ssr: false`. Outside a browser it keeps the deployment's own mode, as before.                                                                                                       |
+| 2026-12-21 | `payments-mode.ts` also has `publicHostOf` (the request's public host) and `clientTokenForMode` (which publishable key to load).                                                                                                                                                                                         | In Lovable's sandbox, where the preview runs, the request URL is `localhost` and the public host is in `x-forwarded-host`, which is trusted only then (as in `maps.functions.ts`). Both are plain functions, so the unit tests cover them. |
+| 2026-12-21 | The new mode check is `requirePaymentsEnvFor(requested, host)`, with `missingModeSettings(mode)`; `requirePaymentsEnv(requested)` is unchanged. `payments-request.server.ts` has `currentRequestHost`, `currentPaymentsMode`, `isCurrentTestRequest` and `requireRequestPaymentsEnv`; `assertShopKind` comes in phase 3. | Existing callers and tests keep working until phase 3 moves each server function over.                                                                                                                                                     |

@@ -1,5 +1,7 @@
 /** Deployment payment mode. Live is never inferred from the presence of a live key. */
 
+import { paymentsModeForHost } from "./payments-mode.ts";
+
 export type StripeEnv = "sandbox" | "live";
 
 export class PaymentsConfigError extends Error {
@@ -178,4 +180,38 @@ export function logPaymentsConfigOnce(env: EnvBag = process.env): void {
   };
   if (diagnostic.ok) console.log(JSON.stringify(payload));
   else console.error(JSON.stringify(payload));
+}
+
+const MODE_SETTINGS: Record<StripeEnv, readonly string[]> = {
+  sandbox: ["STRIPE_SANDBOX_API_KEY", "PAYMENTS_SANDBOX_WEBHOOK_SECRET", "LOVABLE_API_KEY"],
+  live: ["STRIPE_LIVE_API_KEY", "PAYMENTS_LIVE_WEBHOOK_SECRET", "LOVABLE_API_KEY"],
+};
+
+/** The server settings `mode` needs that are missing. */
+export function missingModeSettings(mode: StripeEnv, env: EnvBag = process.env): string[] {
+  return MODE_SETTINGS[mode].filter((name) => !present(env[name]));
+}
+
+/**
+ * The mode a request to `host` charges in (spec R27), checked against the mode
+ * the browser asked for. The preview of a live deployment is sandbox, and if
+ * the sandbox settings are missing it is refused, never charged in live mode.
+ */
+export function requirePaymentsEnvFor(
+  requested: StripeEnv,
+  host: string | null | undefined,
+  env: EnvBag = process.env,
+): StripeEnv {
+  const configured = configuredPaymentsEnv(env);
+  const mode = paymentsModeForHost(host, configured);
+  if (requested !== mode) {
+    throw new PaymentsConfigError(`This address charges in ${mode} mode`);
+  }
+  const missing = missingModeSettings(mode, env);
+  if (missing.length > 0) {
+    throw new PaymentsConfigError(
+      `Payments aren't set up for ${mode} mode: ${missing[0]} is missing`,
+    );
+  }
+  return mode;
 }

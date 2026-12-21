@@ -7,7 +7,9 @@ import {
   parsePaymentsEnv,
   PaymentsConfigError,
   requirePaymentsEnv,
+  requirePaymentsEnvFor,
 } from "./payments-env.ts";
+import { PREVIEW_HOST } from "./payments-mode.ts";
 
 const sandbox = {
   PAYMENTS_ENV: "sandbox",
@@ -117,5 +119,57 @@ describe("inspectPaymentsConfig", () => {
     assert.equal(diagnostic.ok, false);
     assert.equal(diagnostic.environment, null);
     assert.ok(diagnostic.issues[0]?.includes("PAYMENTS_ENV"));
+  });
+});
+
+// Spec R27: the live deployment's preview charges in sandbox; every other
+// address keeps PAYMENTS_ENV, and a preview without test settings never falls
+// back to live.
+const live = {
+  PAYMENTS_ENV: "live",
+  STRIPE_LIVE_API_KEY: "conn_live",
+  PAYMENTS_LIVE_WEBHOOK_SECRET: "whsec_live",
+  LOVABLE_API_KEY: "lovable_key",
+};
+const liveWithSandbox = {
+  ...live,
+  STRIPE_SANDBOX_API_KEY: "conn_sandbox",
+  PAYMENTS_SANDBOX_WEBHOOK_SECRET: "whsec_sandbox",
+};
+
+describe("requirePaymentsEnvFor", () => {
+  it("lets the preview of a live deployment charge in sandbox", () => {
+    assert.equal(requirePaymentsEnvFor("sandbox", PREVIEW_HOST, liveWithSandbox), "sandbox");
+  });
+
+  it("refuses live mode on the preview", () => {
+    assert.throws(
+      () => requirePaymentsEnvFor("live", PREVIEW_HOST, liveWithSandbox),
+      PaymentsConfigError,
+    );
+  });
+
+  it("refuses the preview when the sandbox settings are missing, and never uses live", () => {
+    assert.throws(() => requirePaymentsEnvFor("sandbox", PREVIEW_HOST, live), PaymentsConfigError);
+    assert.throws(() => requirePaymentsEnvFor("live", PREVIEW_HOST, live), PaymentsConfigError);
+  });
+
+  it("keeps PAYMENTS_ENV on the live site and refuses sandbox there", () => {
+    assert.equal(requirePaymentsEnvFor("live", "thestandingchair.com", liveWithSandbox), "live");
+    assert.throws(
+      () => requirePaymentsEnvFor("sandbox", "thestandingchair.com", liveWithSandbox),
+      PaymentsConfigError,
+    );
+  });
+
+  it("refuses the live site when its own settings are missing", () => {
+    assert.throws(
+      () =>
+        requirePaymentsEnvFor("live", "thestandingchair.com", {
+          PAYMENTS_ENV: "live",
+          LOVABLE_API_KEY: "lovable_key",
+        }),
+      PaymentsConfigError,
+    );
   });
 });
