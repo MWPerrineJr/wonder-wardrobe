@@ -167,8 +167,9 @@ one every path passes.
   `updateService` validates with `ServiceFields.partial()`. A request that
   leaves out `category` (such as the active/paused toggle, which sends only
   `is_active`) keeps the stored category, even though new services get
-  `hair_barber` by default. Zod 4 fills in defaults inside optional fields, so
-  the schema for a partial update carries no defaults (C1).
+  `hair_barber` by default (`createService` validates with
+  `CreateServiceFields`, which adds it). Zod 4 fills in defaults inside
+  optional fields, so the schema for a partial update carries no defaults (C1).
 - **R20 Our own messages.** These messages are written by us and must read
   exactly as below, in each issue's `message`. Every other refusal uses zod
   4's default wording, such as "Too small: expected string to have >=2
@@ -267,6 +268,12 @@ editor.
   `*.server.ts`: server-only logic. Plain modules (for example
   `booking-time.ts`, `social-links.ts`, `provider-profile.ts`) hold logic and
   schemas the unit tests can import.
+- Input schemas in plain modules: `booking.schemas.ts`, `walk-in.schemas.ts`,
+  `account.schemas.ts`, `survey.schemas.ts` and `owner.schemas.ts` (the
+  server functions import them); `shop-search.ts` (the `/shop` search params);
+  `mcp-tool-schemas.ts` (the MCP tools' arguments); `ai-output-schemas.ts`
+  (`briefingSchema`, `reviewSchema`, `reportSchema`). Other input schemas stay
+  inline in their `*.functions.ts` file or HTTP route.
 - `src/lib/mcp/`: the MCP server and its tools.
 - `src/integrations/supabase/`: Supabase clients, auth middleware and generated
   types.
@@ -287,17 +294,24 @@ editor.
 - **Unit:** `bun run test` runs `node --test` on `src/lib/*.test.ts`. Tests
   import plain modules by relative path; files that use the `@/` alias or
   TanStack Start can't be loaded.
-- **Input validation:** unit tests pin the behaviour of R18 to R25 (the schemas
-  they cover move into plain modules so the tests can load them: C6):
-  - each message in R20, word for word, for an input that breaks its rule;
+- **Input validation:** unit tests pin the behaviour of R18 to R25 against the
+  schemas in plain modules (C6):
+  - each message in R20, word for word, for an input that breaks its rule
+    (`validation-messages.test.ts`);
   - a partial service update that leaves out `category` doesn't contain one
-    (R19);
+    (R19), a new or onboarding service without one gets `hair_barber`, and an
+    unknown time zone on a new shop becomes `America/Chicago`
+    (`validation-messages.test.ts`);
   - `/shop` search params: a slug passes, and a missing or non-string slug
-    gives none (R23);
+    gives none (R23, `shop-search.test.ts`); the full journeys check that
+    `/shop?slug=` redirects and a non-string slug shows the list
+    (`e2e/full/customer.spec.ts`);
   - each MCP tool accepts a valid argument set and refuses an invalid one
-    (R24);
+    (R24, `mcp-tool-schemas.test.ts`);
   - each AI output schema accepts a known-good answer and refuses a malformed
-    one, using fixtures rather than a model (R25);
+    one, using fixtures rather than a model (R25, `ai-output-schemas.test.ts`);
+  - `package.json` asks for zod 4.6.6 or later, `bun.lock` has no older zod,
+    and `@tanstack/zod-adapter` is in neither (R16, `dependencies.test.ts`);
   - `ProviderSelfPatch` refuses fields a provider may not change
     (`provider-profile.test.ts`).
 - **Database:** `bun run test:db` runs `supabase/tests/*.sql` against a local

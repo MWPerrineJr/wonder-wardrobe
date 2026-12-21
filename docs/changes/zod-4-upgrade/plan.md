@@ -155,7 +155,7 @@ change in behaviour shows up as a failing test.
 9. Run `scripts/check.sh`. It ends with `All checks passed.` Commit:
    `Build: zod 4`.
 
-### Phase 3: docs and release check — to do
+### Phase 3: docs and release check — steps 1 and 2 done, 3 and 4 to do
 
 1. `docs/spec.md`: Architecture lists the new plain modules; Testing names
    the new test files. R16 to R26 already describe the result.
