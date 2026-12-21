@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  acceptsPaymentsMode,
   assertShopKind,
   clientTokenForMode,
   isTestRequest,
@@ -197,5 +198,23 @@ describe("clientTokenForMode", () => {
         }),
       /pk_test_/,
     );
+  });
+});
+
+// Spec R28: the webhook, refunds and cancellations work in the payment's own
+// mode. Only sandbox can differ from the deployment's mode: a sandbox
+// deployment never touches live payments.
+describe("acceptsPaymentsMode", () => {
+  it("takes the deployment's own mode", () => {
+    assert.equal(acceptsPaymentsMode("live", "live"), true);
+    assert.equal(acceptsPaymentsMode("sandbox", "sandbox"), true);
+  });
+
+  it("takes sandbox on a live deployment", () => {
+    assert.equal(acceptsPaymentsMode("sandbox", "live"), true);
+  });
+
+  it("refuses live on a sandbox deployment", () => {
+    assert.equal(acceptsPaymentsMode("live", "sandbox"), false);
   });
 });

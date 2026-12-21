@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
-import { configuredPaymentsEnv } from "@/lib/payments-env";
+import { configuredPaymentsEnv, missingModeSettings, type StripeEnv } from "@/lib/payments-env";
+import { acceptsPaymentsMode } from "@/lib/payments-mode";
 import { createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 
 type Admin = SupabaseClient<Database>;
@@ -68,17 +69,20 @@ async function cancelShopSubscriptions(admin: Admin, shopId: string): Promise<vo
   const configured = configuredPaymentsEnv();
   for (const sub of data ?? []) {
     if (!sub.stripe_subscription_id || !CHARGEABLE_STATUSES.has(sub.status)) continue;
-    if (sub.environment !== configured) {
-      // A test subscription never charges real money, so it may be left behind.
-      // A live one must be cancelled, which only the live deployment can do.
-      if (sub.environment === "live") {
-        throw new Error(`shop ${shopId} has a live subscription; delete it from the live app`);
-      }
+    // Each subscription is cancelled in its own mode (R28). A live one must be
+    // cancelled, which only the live deployment can do.
+    const mode = sub.environment as StripeEnv;
+    if (!acceptsPaymentsMode(mode, configured)) {
+      throw new Error(`shop ${shopId} has a live subscription; delete it from the live app`);
+    }
+    if (missingModeSettings(mode).length > 0) {
+      // Only sandbox can get here: a test subscription never charges real
+      // money, so without the test-mode settings it may be left behind.
       console.warn("shop-deletion: test subscription left in Stripe", { shop_id: shopId });
       continue;
     }
     try {
-      await createStripeClient(configured).subscriptions.cancel(sub.stripe_subscription_id);
+      await createStripeClient(mode).subscriptions.cancel(sub.stripe_subscription_id);
     } catch (e) {
       // Already gone in Stripe is the outcome we want.
       if ((e as { code?: string }).code === "resource_missing") continue;

@@ -2,7 +2,8 @@ import type { StripeEnv } from "./stripe.server.ts";
 import { refundBookingPayment } from "./booking-refund.server.ts";
 import { enqueueCalendarSync } from "./booking-calendar-outbox.ts";
 import { LATE_PAYMENT_REASON } from "./cancellation.ts";
-import { configuredPaymentsEnv, PaymentsConfigError } from "./payments-env.ts";
+import { configuredPaymentsEnv, missingModeSettings, PaymentsConfigError } from "./payments-env.ts";
+import { acceptsPaymentsMode, shopKindError } from "./payments-mode.ts";
 import { shouldRecordTrialEvent, trialEventForPlanState } from "./trial-events.ts";
 import {
   assertBookingPaymentMatches,
@@ -43,6 +44,26 @@ function requireOk(result: { error: { message: string } | null }, message: strin
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+}
+
+/**
+ * R28: an event in the deployment's own mode applies only to real shops, and a
+ * test event (sandbox on a live deployment) only to test shops. Any other event
+ * is recorded as ignored and changes nothing.
+ */
+function assertEventShopKind(isTestShop: boolean, testEvent: boolean) {
+  if (shopKindError(isTestShop, testEvent)) {
+    throw new WebhookError(
+      testEvent ? "Sandbox event for a real shop" : "Live event for a test shop",
+      "permanent",
+    );
+  }
+}
+
+async function requireEventShop(admin: Admin, shopId: string, testEvent: boolean) {
+  const result = await admin.from("shops").select("is_test").eq("id", shopId).maybeSingle();
+  if (result.error) throw new WebhookError(result.error.message, "retryable");
+  assertEventShopKind(result.data?.is_test === true, testEvent);
 }
 
 async function finishEvent(
@@ -152,6 +173,7 @@ async function markBookingPaid(
   env: StripeEnv,
   eventType: string,
   session: CheckoutSessionLike,
+  testEvent: boolean,
 ) {
   if (!shouldCaptureBookingPayment(eventType, session)) return;
   const meta = checkoutMetadata(session);
@@ -161,6 +183,7 @@ async function markBookingPaid(
 
   const booking = await loadBooking(admin, meta.bookingId);
   assertBookingPaymentMatches(env, session, booking);
+  await requireEventShop(admin, booking.shop_id, testEvent);
   if (SETTLED_PAYMENTS.has(booking.payment_status)) return;
   if (booking.status === "cancelled") {
     // Already paid for, then cancelled with nothing to refund: the late fee was all of it.
@@ -239,6 +262,7 @@ async function releaseBooking(
   env: StripeEnv,
   eventType: string,
   session: CheckoutSessionLike,
+  testEvent: boolean,
 ) {
   if (!shouldReleaseBookingHold(eventType)) return;
   const meta = checkoutMetadata(session);
@@ -248,6 +272,7 @@ async function releaseBooking(
 
   const booking = await loadBooking(admin, meta.bookingId);
   assertBookingPaymentMatches(env, session, booking);
+  await requireEventShop(admin, booking.shop_id, testEvent);
   if (!canReleaseBookingHold(booking)) return;
 
   const result = await admin
@@ -314,6 +339,7 @@ async function upsertSubscription(
   env: StripeEnv,
   eventCreated: number,
   subscription: Record<string, unknown>,
+  testEvent: boolean,
 ) {
   const metadata = asRecord(subscription.metadata);
   const shopId = typeof metadata.shop_id === "string" ? metadata.shop_id : null;
@@ -321,9 +347,10 @@ async function upsertSubscription(
     throw new WebhookError("Subscription is missing shop_id metadata", "permanent");
   }
 
-  const shop = await admin.from("shops").select("id").eq("id", shopId).maybeSingle();
+  const shop = await admin.from("shops").select("id, is_test").eq("id", shopId).maybeSingle();
   if (shop.error) throw new WebhookError(shop.error.message, "retryable");
   if (!shop.data) throw new WebhookError("Subscription shop_id does not match a shop", "permanent");
+  assertEventShopKind(shop.data.is_test === true, testEvent);
 
   const existing = await admin
     .from("subscriptions")
@@ -397,6 +424,7 @@ async function markCanceled(
   env: StripeEnv,
   eventCreated: number,
   subscription: Record<string, unknown>,
+  testEvent: boolean,
 ) {
   const subId = typeof subscription.id === "string" ? subscription.id : null;
   if (!subId) throw new WebhookError("Subscription id missing", "permanent");
@@ -409,6 +437,7 @@ async function markCanceled(
     .maybeSingle();
   if (existing.error) throw new WebhookError(existing.error.message, "retryable");
   if (!existing.data) return;
+  await requireEventShop(admin, existing.data.shop_id, testEvent);
   if (!shouldApplySubscriptionEvent(eventCreated, existing.data)) return;
 
   const result = await admin
@@ -427,9 +456,24 @@ async function markCanceled(
   await syncOwnerSignup(admin, existing.data.shop_id, { plan_state: "canceled" });
 }
 
-async function syncPayoutAccount(admin: Admin, env: StripeEnv, account: Record<string, unknown>) {
+async function syncPayoutAccount(
+  admin: Admin,
+  env: StripeEnv,
+  account: Record<string, unknown>,
+  testEvent: boolean,
+) {
   const accountId = typeof account.id === "string" ? account.id : null;
   if (!accountId) throw new WebhookError("Connected account id missing", "permanent");
+
+  const payoutAccount = await admin
+    .from("shop_payout_accounts")
+    .select("shop_id")
+    .eq("stripe_account_id", accountId)
+    .eq("environment", env)
+    .maybeSingle();
+  if (payoutAccount.error) throw new WebhookError(payoutAccount.error.message, "retryable");
+  if (!payoutAccount.data) return;
+  await requireEventShop(admin, payoutAccount.data.shop_id, testEvent);
 
   const result = await admin
     .from("shop_payout_accounts")
@@ -445,26 +489,26 @@ async function syncPayoutAccount(admin: Admin, env: StripeEnv, account: Record<s
   requireOk(result, "Payout account sync failed");
 }
 
-async function dispatch(admin: Admin, env: StripeEnv, event: StripeEvent) {
+async function dispatch(admin: Admin, env: StripeEnv, testEvent: boolean, event: StripeEvent) {
   const object = asRecord(event.data.object);
   switch (event.type) {
     case "customer.subscription.created":
     case "customer.subscription.updated":
-      await upsertSubscription(admin, env, event.created, object);
+      await upsertSubscription(admin, env, event.created, object, testEvent);
       return;
     case "customer.subscription.deleted":
-      await markCanceled(admin, env, event.created, object);
+      await markCanceled(admin, env, event.created, object, testEvent);
       return;
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded":
-      await markBookingPaid(admin, env, event.type, object);
+      await markBookingPaid(admin, env, event.type, object, testEvent);
       return;
     case "checkout.session.expired":
     case "checkout.session.async_payment_failed":
-      await releaseBooking(admin, env, event.type, object);
+      await releaseBooking(admin, env, event.type, object, testEvent);
       return;
     case "account.updated":
-      await syncPayoutAccount(admin, env, object);
+      await syncPayoutAccount(admin, env, object, testEvent);
       return;
     default:
       return;
@@ -476,17 +520,18 @@ export async function handlePaymentsWebhook(
   verify: (req: Request, env: StripeEnv) => Promise<StripeEvent>,
   admin?: Admin,
   deploymentEnv?: StripeEnv,
+  settings: Record<string, string | undefined> = process.env,
 ): Promise<Response> {
-  let queryEnv: StripeEnv;
+  let env: StripeEnv;
   try {
-    queryEnv = parseStripeEnv(new URL(request.url).searchParams.get("env"));
+    env = parseStripeEnv(new URL(request.url).searchParams.get("env"));
   } catch (error) {
     return new Response(error instanceof Error ? error.message : "Invalid env", { status: 400 });
   }
 
-  let env: StripeEnv;
+  let configured: StripeEnv;
   try {
-    env = deploymentEnv ?? configuredPaymentsEnv();
+    configured = deploymentEnv ?? configuredPaymentsEnv(settings);
   } catch (error) {
     const message =
       error instanceof PaymentsConfigError
@@ -496,9 +541,17 @@ export async function handlePaymentsWebhook(
           : "Payments are not configured";
     return new Response(message, { status: 503 });
   }
-  if (queryEnv !== env) {
-    return new Response(`Webhook env=${queryEnv} does not match PAYMENTS_ENV=${env}`, {
+  if (!acceptsPaymentsMode(env, configured)) {
+    return new Response(`Webhook env=${env} does not match PAYMENTS_ENV=${configured}`, {
       status: 400,
+    });
+  }
+  // A sandbox event on a live deployment: it comes from the preview (R28).
+  const testEvent = env !== configured;
+  const missing = testEvent ? missingModeSettings(env, settings) : [];
+  if (missing.length > 0) {
+    return new Response(`Payments aren't set up for ${env} mode: ${missing[0]} is missing`, {
+      status: 503,
     });
   }
 
@@ -517,7 +570,7 @@ export async function handlePaymentsWebhook(
     const claim = await claimEvent(supabaseAdmin, event, env);
     if (claim === "skip") return Response.json({ received: true, duplicate: true });
 
-    await dispatch(supabaseAdmin, env, event);
+    await dispatch(supabaseAdmin, env, testEvent, event);
     await finishEvent(supabaseAdmin, event.id, "completed");
     return Response.json({ received: true });
   } catch (error) {

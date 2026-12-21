@@ -10,6 +10,7 @@ import {
   requireModeSettings,
   requirePaymentsEnv,
   requirePaymentsEnvFor,
+  storedPaymentMode,
 } from "./payments-env.ts";
 import { PREVIEW_HOST } from "./payments-mode.ts";
 
@@ -211,6 +212,29 @@ describe("requireModeSettings", () => {
     assert.throws(
       () => requireModeSettings("sandbox", { PAYMENTS_ENV: "live" }),
       PaymentsConfigError,
+    );
+  });
+});
+
+// Refunds and checkout closing use the mode the booking was paid in (R28).
+describe("storedPaymentMode", () => {
+  it("uses the payment's own mode when its settings exist", () => {
+    assert.equal(storedPaymentMode("sandbox", liveWithSandbox), "sandbox");
+    assert.equal(storedPaymentMode("live", liveWithSandbox), "live");
+  });
+
+  it("uses the deployment's mode for a payment with none stored", () => {
+    assert.equal(storedPaymentMode(null, liveWithSandbox), "live");
+  });
+
+  it("refuses a sandbox payment when the sandbox settings are missing", () => {
+    assert.throws(() => storedPaymentMode("sandbox", live), /STRIPE_SANDBOX_API_KEY/);
+  });
+
+  it("refuses a live payment on a sandbox deployment, as before", () => {
+    assert.throws(
+      () => storedPaymentMode("live", { ...sandbox, ...live, PAYMENTS_ENV: "sandbox" }),
+      /made in live mode; this app is sandbox/,
     );
   });
 });

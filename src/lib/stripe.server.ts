@@ -1,12 +1,7 @@
 // Server-only Stripe access. All calls are routed through the Lovable
 // connector gateway, which holds the real Stripe secret key — the
 // STRIPE_*_API_KEY values in this project are gateway connection ids.
-import {
-  configuredPaymentsEnv,
-  requireModeSettings,
-  requirePaymentsEnv,
-  type StripeEnv,
-} from "./payments-env.ts";
+import { configuredPaymentsEnv, requireModeSettings, type StripeEnv } from "./payments-env.ts";
 import Stripe from "stripe";
 
 const getEnv = (key: string): string => {
@@ -86,12 +81,16 @@ export function getStripeErrorMessage(error: unknown): string {
   return "Stripe request failed";
 }
 
-/** Verify a webhook signature (HMAC-SHA256 over "<timestamp>.<body>"). */
+/**
+ * Verify a webhook signature (HMAC-SHA256 over "<timestamp>.<body>") with the
+ * secret of the event's own mode. The webhook has already checked that this
+ * deployment takes that mode (R28).
+ */
 export async function verifyWebhook(
   req: Request,
   env: StripeEnv = configuredPaymentsEnv(),
 ): Promise<Record<string, unknown>> {
-  const mode = requirePaymentsEnv(env);
+  const mode = requireModeSettings(env);
   const signature = req.headers.get("stripe-signature");
   const body = await req.text();
   const secret =

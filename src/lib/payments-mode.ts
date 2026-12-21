@@ -102,3 +102,13 @@ export function assertShopKind(isTestShop: boolean, testRequest: boolean): void 
   const message = shopKindError(isTestShop, testRequest);
   if (message) throw new ShopKindError(message);
 }
+
+/**
+ * Whether a deployment in `configured` mode may act on a payment or webhook
+ * event in `mode` (R28). Only sandbox can differ: the preview of a live
+ * deployment takes test payments, and a sandbox deployment never touches live
+ * ones.
+ */
+export function acceptsPaymentsMode(mode: StripeEnv, configured: StripeEnv): boolean {
+  return mode === configured || mode === "sandbox";
+}

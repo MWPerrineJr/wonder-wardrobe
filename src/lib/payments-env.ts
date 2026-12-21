@@ -1,6 +1,6 @@
 /** Deployment payment mode. Live is never inferred from the presence of a live key. */
 
-import { paymentsModeForHost } from "./payments-mode.ts";
+import { acceptsPaymentsMode, paymentsModeForHost } from "./payments-mode.ts";
 
 export type StripeEnv = "sandbox" | "live";
 
@@ -242,4 +242,23 @@ export function isTestRequestFor(
     return false;
   }
   return paymentsModeForHost(host, configured) !== configured;
+}
+
+/**
+ * The mode to refund or close a stored payment in: the one it was made in
+ * (R28), or the deployment's when none is stored. That mode's settings must
+ * exist, and a sandbox deployment never acts on a live payment.
+ */
+export function storedPaymentMode(
+  stored: StripeEnv | null | undefined,
+  env: EnvBag = process.env,
+): StripeEnv {
+  const configured = configuredPaymentsEnv(env);
+  const mode = stored ?? configured;
+  if (!acceptsPaymentsMode(mode, configured)) {
+    throw new PaymentsConfigError(
+      `This payment was made in ${mode} mode; this app is ${configured}`,
+    );
+  }
+  return requireModeSettings(mode, env);
 }
