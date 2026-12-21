@@ -15,6 +15,7 @@ function contentSecurityPolicy(backendUrl: string | undefined): string {
     "https://*.supabase.co",
     "wss://*.supabase.co",
     "https://api.stripe.com",
+    "https://checkout.stripe.com",
     "https://connector-gateway.lovable.dev",
     "https://maps.googleapis.com",
     "https://*.googleapis.com",
@@ -25,12 +26,13 @@ function contentSecurityPolicy(backendUrl: string | undefined): string {
     "form-action 'self'",
     "frame-ancestors 'self'",
     "object-src 'none'",
-    "script-src 'self' 'unsafe-inline' https://js.stripe.com https://maps.googleapis.com",
+    // Stripe's CSP guide: Stripe.js needs *.js.stripe.com; embedded Checkout needs checkout.stripe.com.
+    "script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com https://maps.googleapis.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
     `connect-src ${connectSources.join(" ")}`,
-    "frame-src https://js.stripe.com https://hooks.stripe.com https://www.google.com",
+    "frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://www.google.com",
   ].join("; ");
 }
 

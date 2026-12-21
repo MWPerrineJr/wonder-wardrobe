@@ -24,6 +24,32 @@ describe("securityHeaders", () => {
     assert.ok(connectSrc?.split(" ").includes("wss://project-prod.lovable.cloud"));
   });
 
+  // Stripe's CSP guide (docs.stripe.com/security/guide): embedded Checkout draws its form
+  // from checkout.stripe.com, and Stripe.js loads from *.js.stripe.com. Without them the
+  // subscribe page shows an empty box where the payment form should be.
+  it("lets Stripe's embedded checkout load", () => {
+    const policy = securityHeaders(new Request("https://thestandingchair.com/"))[
+      "content-security-policy"
+    ];
+    const sources = (name: string) =>
+      (policy ?? "")
+        .split("; ")
+        .find((directive) => directive.startsWith(`${name} `))
+        ?.split(" ") ?? [];
+    for (const directive of ["frame-src", "script-src", "connect-src"]) {
+      assert.ok(
+        sources(directive).includes("https://checkout.stripe.com"),
+        `${directive} allows https://checkout.stripe.com`,
+      );
+    }
+    for (const directive of ["frame-src", "script-src"]) {
+      assert.ok(
+        sources(directive).includes("https://*.js.stripe.com"),
+        `${directive} allows https://*.js.stripe.com`,
+      );
+    }
+  });
+
   it("omits HSTS on http", () => {
     const headers = securityHeaders(new Request("http://127.0.0.1:8080/"));
     assert.equal(headers["strict-transport-security"], undefined);
