@@ -76,7 +76,7 @@ Docs:
 Each phase ends with a commit that builds and works, because commits reach the
 Lovable editor once merged (intent, Lovable sync).
 
-### Phase 1: pin today's behaviour on zod 3 — to do
+### Phase 1: pin today's behaviour on zod 3 — done
 
 The schemas move first, and the tests run against zod 3 first. That way they
 record what's accepted today, not what zod 4 does.
@@ -248,6 +248,10 @@ touched in both phase 1 and phase 2.
 
 ## Deviations log
 
-| Date | What changed from the plan | Why |
-| ---- | -------------------------- | --- |
-|      |                            |     |
+| Date       | What changed from the plan                                                                                                                                                                                                           | Why                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-21 | `walk-in.schemas.ts` also exports `dateSchema`, which `getWalkInSlots` imports back.                                                                                                                                                 | `WalkInInput` and `getWalkInSlots` share it; one copy keeps them the same.                                                         |
+| 2026-12-21 | `owner.schemas.ts` also imports `DEFAULT_TIME_ZONE` from `./booking-time.ts`.                                                                                                                                                        | `CreateShopInput` falls back to it (`timeZoneSchema.catch(DEFAULT_TIME_ZONE)`); the plan listed only `isTimeZone`.                 |
+| 2026-12-21 | `shop-search.ts` imports `fallback` from `@tanstack/zod-adapter` in phase 1, and `shop.index.tsx` keeps `zodValidator` until phase 2.                                                                                                | The schema moves verbatim first, so the phase 1 tests record today's behaviour. Phase 2 step 5 removes both.                       |
+| 2026-12-21 | The new schema names are `DeleteAccountInput` (account), `SubmitSurveyFeedbackInput` (survey), `shopSearchSchema`, and `listShopServicesInput`, `listShopBookingsInput`, `listShopFeedbackInput`, `updateFeedbackStatusInput` (MCP). | Those schemas were inline and had no name. The plan didn't name them.                                                              |
+| 2026-12-21 | `validation-messages.test.ts` has two tests the Proof table doesn't list: "a new service without a category gets hair_barber" and "an unknown time zone when creating a shop is saved as America/Chicago".                           | Spec Fallbacks: "Each needs a test". The first also guards the R19 fix in phase 2 step 4 ("new services still get `hair_barber`"). |

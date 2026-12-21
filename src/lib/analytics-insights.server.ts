@@ -1,36 +1,10 @@
 // Server-only: turn the aggregated analytics DTO into a briefing for the owner.
 // All arithmetic happens here; the model only explains and prioritises.
 import { streamText, Output, NoObjectGeneratedError } from "ai";
-import { z } from "zod";
-
+import { briefingSchema } from "./ai-output-schemas";
 import { createGateway, FEEDBACK_MODEL } from "./ai.server";
 import type { ShopAnalytics } from "./analytics-types";
 import type { AnalyticsBriefing } from "./analytics-insights-types";
-
-const briefingSchema = z.object({
-  headline: z.string(),
-  drivers: z
-    .array(
-      z.object({
-        metric: z.string(),
-        movement: z.string(),
-        cause: z.string(),
-        tone: z.enum(["positive", "negative", "watch"]),
-      }),
-    )
-    .min(1),
-  actions: z
-    .array(
-      z.object({
-        title: z.string(),
-        detail: z.string(),
-        impact: z.enum(["high", "medium", "low"]),
-        evidence: z.string(),
-      }),
-    )
-    .min(1),
-  risks: z.array(z.string()),
-});
 
 const SYSTEM = [
   "You are an operations analyst for a small beauty or wellness business (hair, nails, waxing, makeup, massage, skincare, brows, spa).",

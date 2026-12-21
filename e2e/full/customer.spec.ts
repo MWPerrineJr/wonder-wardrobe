@@ -139,3 +139,17 @@ test("a prepaid booking is confirmed by Stripe and refunded when cancelled", asy
     refunded_cents: 4000,
   });
 });
+
+test("/shop?slug redirects to the shop", async ({ page }) => {
+  const shop = await createShopOnTrial();
+
+  await page.goto(`/shop?slug=${shop.slug}`);
+  await expect(page).toHaveURL(`/shop/${shop.slug}`);
+  await expect(page.getByRole("heading", { level: 1, name: shop.name })).toBeVisible();
+});
+
+test("/shop with a non-string slug shows the list", async ({ page }) => {
+  await page.goto("/shop?slug=123");
+  await expect(page.getByRole("heading", { level: 1, name: "Browse shops" })).toBeVisible();
+  await expect(page.getByText(/Couldn't load shops|Something went wrong/)).toHaveCount(0);
+});

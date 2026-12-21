@@ -2,35 +2,8 @@ import { streamText, Output, NoObjectGeneratedError, type LanguageModel } from "
 import { z } from "zod";
 
 import { createGateway, FEEDBACK_MODEL } from "./ai.server";
-import {
-  ABUSE_CATEGORIES,
-  ABUSE_SEVERITIES,
-  AUTHENTICITY_FLAGS,
-  normalizeModeration,
-  redactContactDetails,
-  type Moderation,
-} from "./feedback-moderation";
-
-const SENTIMENTS = ["very_positive", "positive", "neutral", "negative", "very_negative"] as const;
-const URGENCIES = ["low", "medium", "high"] as const;
-
-const reviewSchema = z.object({
-  sentiment_label: z.enum(SENTIMENTS),
-  sentiment_score: z.number(),
-  emotion: z.string(),
-  urgency: z.enum(URGENCIES),
-  summary: z.string(),
-  explanation: z.string(),
-  key_phrases: z.array(z.string()),
-  recommended_response: z.string(),
-  moderation: z.object({
-    authenticity_risk: z.number(),
-    authenticity_flags: z.array(z.enum(AUTHENTICITY_FLAGS)),
-    abuse_categories: z.array(z.enum(ABUSE_CATEGORIES)),
-    abuse_severity: z.enum(ABUSE_SEVERITIES),
-    reason: z.string(),
-  }),
-});
+import { reportSchema, reviewSchema } from "./ai-output-schemas";
+import { normalizeModeration, redactContactDetails, type Moderation } from "./feedback-moderation";
 
 export type ReviewAnalysis = Omit<z.infer<typeof reviewSchema>, "moderation">;
 
@@ -98,26 +71,6 @@ export async function analyzeReview(
     moderation: normalizeModeration(moderation),
   };
 }
-
-const themeSchema = z.object({
-  theme: z.string(),
-  mentions: z.number(),
-  evidence: z.array(z.string()),
-});
-
-const suggestionSchema = z.object({
-  title: z.string(),
-  detail: z.string(),
-  impact: z.enum(["high", "medium", "low"]),
-  evidence: z.array(z.string()),
-});
-
-const reportSchema = z.object({
-  summary: z.string(),
-  praise_themes: z.array(themeSchema),
-  complaint_themes: z.array(themeSchema),
-  suggestions: z.array(suggestionSchema),
-});
 
 export type ShopReport = z.infer<typeof reportSchema>;
 

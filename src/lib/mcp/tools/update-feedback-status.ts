@@ -1,5 +1,5 @@
 import { defineTool } from "@lovable.dev/mcp-js";
-import { z } from "zod";
+import { updateFeedbackStatusInput } from "../../mcp-tool-schemas";
 import { createSupabaseForUser } from "../supabase";
 
 export default defineTool({
@@ -7,10 +7,7 @@ export default defineTool({
   title: "Update feedback status",
   description:
     "Mark a customer feedback row as reviewed, responded, or archived. Only works on shops owned by the signed-in user.",
-  inputSchema: {
-    id: z.string().uuid().describe("The customer_feedback row UUID."),
-    status: z.enum(["new", "reviewed", "responded", "archived"]),
-  },
+  inputSchema: updateFeedbackStatusInput,
   annotations: {
     readOnlyHint: false,
     destructiveHint: false,

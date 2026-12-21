@@ -1,14 +1,12 @@
 import { defineTool } from "@lovable.dev/mcp-js";
-import { z } from "zod";
+import { listShopServicesInput } from "../../mcp-tool-schemas";
 import { createSupabaseForUser } from "../supabase";
 
 export default defineTool({
   name: "list_shop_services",
   title: "List shop services",
   description: "List all services for a shop owned by the signed-in user.",
-  inputSchema: {
-    shop_id: z.string().uuid().describe("The shop UUID (from list_my_shops)."),
-  },
+  inputSchema: listShopServicesInput,
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ shop_id }, ctx) => {
     if (!ctx.isAuthenticated()) {

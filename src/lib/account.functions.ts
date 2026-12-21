@@ -4,12 +4,8 @@ import { dbError } from "@/lib/db-error";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { CancellationPolicy } from "@/lib/cancellation";
-import {
-  AccountDeletionBlockedError,
-  DELETE_CONFIRMATION_WORD,
-  isDeletionConfirmed,
-  type AccountDeletionSummary,
-} from "@/lib/account-deletion";
+import { AccountDeletionBlockedError, type AccountDeletionSummary } from "@/lib/account-deletion";
+import { DeleteAccountInput, UpdateProfileInput } from "@/lib/account.schemas";
 import { SUPPORT_EMAIL } from "@/lib/support";
 
 export type MyProfile = {
@@ -61,18 +57,6 @@ export const getMyProfile = createServerFn({ method: "GET" })
       phone: data?.phone ?? null,
     };
   });
-
-const UpdateProfileInput = z.object({
-  full_name: z.string().trim().min(2, "Enter your full name").max(80).nullable().optional(),
-  avatar_url: z.string().trim().url().max(500).nullable().optional().or(z.literal("")),
-  phone: z
-    .string()
-    .trim()
-    .max(30)
-    .regex(/^[+()\d\s.-]*$/, "Phone can only contain digits and + ( ) - . spaces")
-    .nullable()
-    .optional(),
-});
 
 export const updateMyProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -178,14 +162,7 @@ export const getMyAccountDeletionSummary = createServerFn({ method: "GET" })
 
 export const deleteMyAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
-    z
-      .object({ confirmation: z.string() })
-      .refine((d) => isDeletionConfirmed(d.confirmation), {
-        message: `Type ${DELETE_CONFIRMATION_WORD} to confirm`,
-      })
-      .parse(data),
-  )
+  .inputValidator((data: unknown) => DeleteAccountInput.parse(data))
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { deleteAccount } = await import("@/lib/account-deletion.server");

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { dbError } from "@/lib/db-error";
+import { SubmitSurveyFeedbackInput } from "@/lib/survey.schemas";
 
 // Public, tokenized survey submission — the email-survey path.
 //
@@ -56,15 +57,7 @@ export const getSurveyInvite = createServerFn({ method: "GET" })
   });
 
 export const submitSurveyFeedback = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) =>
-    z
-      .object({
-        token: z.string().uuid(),
-        rating: z.number().int().min(1).max(5),
-        message: z.string().trim().min(5, "Tell us a little more").max(2000),
-      })
-      .parse(input),
-  )
+  .inputValidator((input: unknown) => SubmitSurveyFeedbackInput.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: saved, error } = await supabaseAdmin
