@@ -11,6 +11,7 @@ import {
   HourRow,
   ServiceFields,
   ShopLinksInput,
+  UpdateServiceFields,
   UpdateShopInput,
 } from "./owner.schemas.ts";
 import { normalizeCustomLinks } from "./social-links.ts";
@@ -302,7 +303,7 @@ describe("custom link messages (social-links.ts)", () => {
 
 describe("service category (spec R19 and fallbacks)", () => {
   it("partial service update has no category", () => {
-    const parsed = ServiceFields.partial().parse({ is_active: false });
+    const parsed = UpdateServiceFields.parse({ is_active: false });
     assert.deepEqual(parsed, { is_active: false });
     assert.equal("category" in parsed, false);
   });

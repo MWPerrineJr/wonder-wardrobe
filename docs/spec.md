@@ -164,7 +164,7 @@ one every path passes.
   | Lists                                        | Categories: values from a fixed list; onboarding services: up to 10; custom links: up to 5; opening hours: exactly 7 rows                                                                          |
 
 - **R19 Partial updates.** An update writes only the fields the request sends.
-  `updateService` validates with `ServiceFields.partial()`. A request that
+  `updateService` validates with `UpdateServiceFields` (`ServiceFields.partial()`). A request that
   leaves out `category` (such as the active/paused toggle, which sends only
   `is_active`) keeps the stored category, even though new services get
   `hair_barber` by default (`createService` validates with

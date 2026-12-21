@@ -131,6 +131,8 @@ export const CreateServiceFields = ServiceFields.extend({
   category: ServiceFields.shape.category.default("hair_barber"),
 });
 
+export const UpdateServiceFields = ServiceFields.partial();
+
 export const HourRow = z
   .object({
     weekday: z.number().int().min(0).max(6),
