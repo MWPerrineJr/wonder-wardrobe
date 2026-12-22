@@ -127,6 +127,13 @@
       "when": 1797879628170,
       "tag": "0017_test_shops",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797955853719,
+      "tag": "0018_apply_pending_0017",
+      "breakpoints": true
     }
   ]
 }
