@@ -308,3 +308,159 @@ describe("handlePaymentsWebhook", () => {
     assert.equal(admin.tables.subscriptions[0]?.status, "active");
   });
 });
+
+// Spec R28: on a live deployment the webhook takes events for both modes,
+// verifies each with that mode's secret, and applies a sandbox event only to
+// test shops and a live event only to real shops.
+describe("handlePaymentsWebhook in both modes", () => {
+  const liveSettings = {
+    PAYMENTS_ENV: "live",
+    STRIPE_LIVE_API_KEY: "conn_live",
+    PAYMENTS_LIVE_WEBHOOK_SECRET: "whsec_live",
+    LOVABLE_API_KEY: "lovable_key",
+    STRIPE_SANDBOX_API_KEY: "conn_sandbox",
+    PAYMENTS_SANDBOX_WEBHOOK_SECRET: "whsec_sandbox",
+  };
+
+  function subscriptionEvent(type: string, shopId: string, id = "evt_sub"): StripeEvent {
+    return {
+      id,
+      type,
+      created: 1_725_200_000,
+      data: {
+        object: {
+          id: "sub_1",
+          customer: "cus_1",
+          status: "active",
+          metadata: { shop_id: shopId },
+        },
+      },
+    };
+  }
+
+  async function postTo(
+    mode: "sandbox" | "live",
+    event: StripeEvent,
+    admin: ReturnType<typeof createMemoryAdmin>,
+    settings: Record<string, string> = liveSettings,
+  ) {
+    const verifiedIn: string[] = [];
+    const response = await handlePaymentsWebhook(
+      request(mode),
+      async (_request, env) => {
+        verifiedIn.push(env);
+        return event;
+      },
+      admin as never,
+      "live",
+      settings,
+    );
+    return { response, verifiedIn };
+  }
+
+  it("applies a sandbox event to a test shop, verified in sandbox", async () => {
+    const admin = createMemoryAdmin({ shops: [{ id: "shop-test", is_test: true }] });
+    const { response, verifiedIn } = await postTo(
+      "sandbox",
+      subscriptionEvent("customer.subscription.created", "shop-test"),
+      admin,
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(verifiedIn, ["sandbox"]);
+    assert.equal(admin.tables.subscriptions?.[0]?.environment, "sandbox");
+    assert.equal(admin.tables.subscriptions?.[0]?.status, "active");
+    assert.equal(admin.tables.stripe_webhook_events[0]?.environment, "sandbox");
+    assert.equal(admin.tables.stripe_webhook_events[0]?.status, "completed");
+  });
+
+  it("applies a live event to a real shop, verified in live", async () => {
+    const admin = createMemoryAdmin({ shops: [{ id: "shop-1", is_test: false }] });
+    const { response, verifiedIn } = await postTo(
+      "live",
+      subscriptionEvent("customer.subscription.created", "shop-1"),
+      admin,
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(verifiedIn, ["live"]);
+    assert.equal(admin.tables.subscriptions?.[0]?.environment, "live");
+    assert.equal(admin.tables.stripe_webhook_events[0]?.status, "completed");
+  });
+
+  it("records a sandbox event for a real shop and changes nothing", async () => {
+    const events: Array<[StripeEvent, string]> = [
+      [subscriptionEvent("customer.subscription.created", "shop-1", "evt_a"), "subscriptions"],
+      [sessionEvent("checkout.session.completed", paidSession(), "evt_b"), "bookings"],
+      [sessionEvent("checkout.session.expired", paidSession(), "evt_c"), "bookings"],
+      [subscriptionEvent("customer.subscription.deleted", "shop-1", "evt_d"), "subscriptions"],
+      [
+        {
+          id: "evt_e",
+          type: "account.updated",
+          created: 1_725_200_000,
+          data: { object: { id: "acct_1", charges_enabled: true, payouts_enabled: true } },
+        },
+        "shop_payout_accounts",
+      ],
+    ];
+    for (const [event, table] of events) {
+      const seed = {
+        shops: [{ id: "shop-1", is_test: false }],
+        bookings: [{ ...bookingRow }],
+        subscriptions: [
+          {
+            id: "row-1",
+            shop_id: "shop-1",
+            environment: "sandbox",
+            stripe_subscription_id: "sub_1",
+            stripe_customer_id: "cus_1",
+            status: "trialing",
+            last_stripe_event_at: null,
+          },
+        ],
+        shop_payout_accounts: [
+          {
+            id: "pa-1",
+            shop_id: "shop-1",
+            environment: "sandbox",
+            stripe_account_id: "acct_1",
+            charges_enabled: false,
+            payouts_enabled: false,
+          },
+        ],
+      };
+      const admin = createMemoryAdmin(seed);
+      const { response } = await postTo("sandbox", event, admin);
+      assert.equal(response.status, 200, event.type);
+      const body = (await response.json()) as { ignored?: boolean };
+      assert.equal(body.ignored, true, event.type);
+      assert.deepEqual(admin.tables[table], seed[table as keyof typeof seed], event.type);
+      assert.equal(admin.tables.stripe_webhook_events[0]?.status, "ignored", event.type);
+    }
+  });
+
+  it("records a live event for a test shop and changes nothing", async () => {
+    const admin = createMemoryAdmin({ shops: [{ id: "shop-test", is_test: true }] });
+    const { response } = await postTo(
+      "live",
+      subscriptionEvent("customer.subscription.created", "shop-test"),
+      admin,
+    );
+    assert.equal(response.status, 200);
+    assert.equal(admin.tables.subscriptions?.length ?? 0, 0);
+    assert.equal(admin.tables.stripe_webhook_events[0]?.status, "ignored");
+  });
+
+  it("returns 503 for a sandbox event when the sandbox settings are missing", async () => {
+    const admin = createMemoryAdmin({ shops: [{ id: "shop-test", is_test: true }] });
+    const { PAYMENTS_SANDBOX_WEBHOOK_SECRET: _secret, ...withoutSecret } = liveSettings;
+    const { response, verifiedIn } = await postTo(
+      "sandbox",
+      subscriptionEvent("customer.subscription.created", "shop-test"),
+      admin,
+      withoutSecret,
+    );
+    assert.equal(response.status, 503);
+    assert.deepEqual(verifiedIn, []);
+    assert.equal(admin.tables.stripe_webhook_events?.length ?? 0, 0);
+  });
+});

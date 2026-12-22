@@ -1,7 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { dbError } from "@/lib/db-error";
-import { requirePaymentsEnv } from "@/lib/payments-env";
+import {
+  currentRequestOrigin,
+  requireRequestPaymentsEnv,
+  requireShopKind,
+} from "@/lib/payments-request.server";
 import { RETURN_PATHS, resolveAppReturnUrl } from "@/lib/return-url";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -27,7 +31,7 @@ export const getPayoutAccount = createServerFn({ method: "GET" })
     z.object({ shopId: z.string().uuid(), environment: envSchema }).parse(input),
   )
   .handler(async ({ data, context }): Promise<PayoutAccount> => {
-    const environment = requirePaymentsEnv(data.environment);
+    const environment = requireRequestPaymentsEnv(data.environment);
     const { data: row, error } = await context.supabase
       .from("shop_payout_accounts")
       .select("stripe_account_id, charges_enabled, payouts_enabled, details_submitted")
@@ -75,12 +79,16 @@ export const startPayoutOnboarding = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<LinkResult> => {
     const { createStripeClient, getStripeErrorMessage } = await import("@/lib/stripe.server");
-    const environment = requirePaymentsEnv(data.environment);
+    const environment = requireRequestPaymentsEnv(data.environment);
     const shop = await requireOwnedShop(context.supabase, context.userId, data.shopId);
+    await requireShopKind(shop.id);
 
     let returnUrl: string;
     try {
-      returnUrl = resolveAppReturnUrl(data.returnUrl, { fallbackPath: RETURN_PATHS.payouts });
+      returnUrl = resolveAppReturnUrl(data.returnUrl, {
+        fallbackPath: RETURN_PATHS.payouts,
+        requestOrigin: currentRequestOrigin(),
+      });
     } catch (error) {
       return { error: error instanceof Error ? error.message : "Return URL is not allowed" };
     }
@@ -150,8 +158,9 @@ export const refreshPayoutAccount = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<PayoutAccount> => {
     const { createStripeClient } = await import("@/lib/stripe.server");
-    const environment = requirePaymentsEnv(data.environment);
+    const environment = requireRequestPaymentsEnv(data.environment);
     await requireOwnedShop(context.supabase, context.userId, data.shopId);
+    await requireShopKind(data.shopId);
 
     const { data: row, error } = await context.supabase
       .from("shop_payout_accounts")
@@ -200,8 +209,9 @@ export const createPayoutLoginLink = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<LinkResult> => {
     const { createStripeClient, getStripeErrorMessage } = await import("@/lib/stripe.server");
-    const environment = requirePaymentsEnv(data.environment);
+    const environment = requireRequestPaymentsEnv(data.environment);
     await requireOwnedShop(context.supabase, context.userId, data.shopId);
+    await requireShopKind(data.shopId);
 
     const { data: row, error } = await context.supabase
       .from("shop_payout_accounts")

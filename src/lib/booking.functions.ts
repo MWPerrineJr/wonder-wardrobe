@@ -6,7 +6,11 @@ import { CreateBookingInput } from "@/lib/booking.schemas";
 import { DEFAULT_HOLD_MINUTES, paymentWindow } from "@/lib/booking-hold";
 import { toInstant } from "@/lib/booking-time";
 import { dbError } from "@/lib/db-error";
-import { configuredPaymentsEnv } from "@/lib/payments-env";
+import {
+  currentPaymentsMode,
+  currentRequestOrigin,
+  shopShownHere,
+} from "@/lib/payments-request.server";
 import { RETURN_PATHS, resolveAppReturnUrl, withSearchParams } from "@/lib/return-url";
 import { isShopLive } from "@/lib/shop-live";
 
@@ -44,11 +48,6 @@ export type BookingContext = {
   cancellation: CancellationPolicy;
 };
 
-/** Which payments environment this deployment charges in. */
-function paymentEnv(): "sandbox" | "live" {
-  return configuredPaymentsEnv();
-}
-
 export const getBookingContext = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => z.object({ slug: z.string().min(1) }).parse(input))
   .handler(async ({ data }): Promise<BookingContext | null> => {
@@ -56,12 +55,15 @@ export const getBookingContext = createServerFn({ method: "GET" })
     const { data: shop, error } = await supabase
       .from("shops")
       .select(
-        "id, slug, name, address, timezone, prepay_mode, deposit_percent, cancel_free_hours, late_cancel_fee_percent, reschedule_allowed, reschedule_min_hours",
+        "id, slug, name, address, timezone, is_test, prepay_mode, deposit_percent, cancel_free_hours, late_cancel_fee_percent, reschedule_allowed, reschedule_min_hours",
       )
       .eq("slug", data.slug)
       .maybeSingle();
     if (error) throw dbError(error, "booking");
-    if (!shop || !(await isShopLive(supabase, shop.id))) return null;
+    // The other kind of shop (R28) and an offline shop both read as not found.
+    if (!shop || !shopShownHere(shop.is_test) || !(await isShopLive(supabase, shop.id))) {
+      return null;
+    }
 
     const [providersRes, servicesRes, hoursRes] = await Promise.all([
       supabase
@@ -93,7 +95,7 @@ export const getBookingContext = createServerFn({ method: "GET" })
         .from("shop_payout_accounts")
         .select("charges_enabled")
         .eq("shop_id", shop.id)
-        .eq("environment", paymentEnv())
+        .eq("environment", currentPaymentsMode())
         .maybeSingle();
       chargesEnabled = acct?.charges_enabled ?? false;
     }
@@ -177,13 +179,13 @@ export const createBooking = createServerFn({ method: "POST" })
 
     const { data: shopRow, error: shopErr } = await supabase
       .from("shops")
-      .select("id, name, timezone, prepay_mode, deposit_percent")
+      .select("id, name, timezone, is_test, prepay_mode, deposit_percent")
       .eq("id", data.shopId)
       .maybeSingle();
     if (shopErr) throw dbError(shopErr, "booking");
-    if (!shopRow) throw new Error("Shop not found");
+    if (!shopRow || !shopShownHere(shopRow.is_test)) throw new Error("Shop not found");
 
-    const env = paymentEnv();
+    const env = currentPaymentsMode();
     const mode = (shopRow.prepay_mode ?? "off") as "off" | "deposit" | "full";
     let payoutAccountId: string | null = null;
     if (mode !== "off") {
@@ -200,7 +202,12 @@ export const createBooking = createServerFn({ method: "POST" })
       ? amountDueCents(service.price_cents, mode, shopRow.deposit_percent ?? 25)
       : 0;
     const returnTo =
-      due > 0 ? resolveAppReturnUrl(data.returnUrl, { fallbackPath: RETURN_PATHS.booking }) : null;
+      due > 0
+        ? resolveAppReturnUrl(data.returnUrl, {
+            fallbackPath: RETURN_PATHS.booking,
+            requestOrigin: currentRequestOrigin(),
+          })
+        : null;
 
     // The page only offers open times, but a request can ask for any, and the shop's hours
     // can change while the customer is filling in the form.

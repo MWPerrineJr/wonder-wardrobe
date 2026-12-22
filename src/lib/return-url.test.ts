@@ -59,6 +59,32 @@ describe("resolveAppReturnUrl", () => {
     );
   });
 
+  // Spec R27 (C12): after checkout, return to the address the request came from.
+  it("builds relative paths from the request's origin when it's allowed", () => {
+    const env = {
+      APP_URL: "https://thestandingchair.com",
+      APP_URL_ALLOWLIST: "https://preview--cheerful-code-cottage.lovable.app",
+    };
+    assert.equal(
+      resolveAppReturnUrl("/owner/feedback?billing=complete", {
+        env,
+        requestOrigin: "https://preview--cheerful-code-cottage.lovable.app",
+      }),
+      "https://preview--cheerful-code-cottage.lovable.app/owner/feedback?billing=complete",
+    );
+  });
+
+  it("uses APP_URL when the request's origin isn't allowed or is missing", () => {
+    assert.equal(
+      resolveAppReturnUrl("/account", { env: prod, requestOrigin: "https://evil.example" }),
+      "https://thestandingchair.com/account",
+    );
+    assert.equal(
+      resolveAppReturnUrl("/account", { env: prod, requestOrigin: undefined }),
+      "https://thestandingchair.com/account",
+    );
+  });
+
   it("allows http only on loopback APP_URL", () => {
     const env = { APP_URL: "http://localhost:5173" };
     assert.equal(resolveAppReturnUrl("/account", { env }), "http://localhost:5173/account");

@@ -1,5 +1,7 @@
 /** Deployment payment mode. Live is never inferred from the presence of a live key. */
 
+import { acceptsPaymentsMode, paymentsModeForHost } from "./payments-mode.ts";
+
 export type StripeEnv = "sandbox" | "live";
 
 export class PaymentsConfigError extends Error {
@@ -178,4 +180,95 @@ export function logPaymentsConfigOnce(env: EnvBag = process.env): void {
   };
   if (diagnostic.ok) console.log(JSON.stringify(payload));
   else console.error(JSON.stringify(payload));
+}
+
+const MODE_SETTINGS: Record<StripeEnv, readonly string[]> = {
+  sandbox: ["STRIPE_SANDBOX_API_KEY", "PAYMENTS_SANDBOX_WEBHOOK_SECRET", "LOVABLE_API_KEY"],
+  live: ["STRIPE_LIVE_API_KEY", "PAYMENTS_LIVE_WEBHOOK_SECRET", "LOVABLE_API_KEY"],
+};
+
+/** The server settings `mode` needs that are missing. */
+export function missingModeSettings(mode: StripeEnv, env: EnvBag = process.env): string[] {
+  return MODE_SETTINGS[mode].filter((name) => !present(env[name]));
+}
+
+/**
+ * The mode a request to `host` charges in (spec R27), checked against the mode
+ * the browser asked for. The preview of a live deployment is sandbox, and if
+ * the sandbox settings are missing it is refused, never charged in live mode.
+ */
+export function requirePaymentsEnvFor(
+  requested: StripeEnv,
+  host: string | null | undefined,
+  env: EnvBag = process.env,
+): StripeEnv {
+  const configured = configuredPaymentsEnv(env);
+  const mode = paymentsModeForHost(host, configured);
+  if (requested !== mode) {
+    throw new PaymentsConfigError(`This address charges in ${mode} mode`);
+  }
+  return requireModeSettings(mode, env);
+}
+
+/**
+ * Stripe access in `mode`: the deployment must be set up, and so must that
+ * mode. The caller has already checked the mode against the request (R27) or
+ * taken it from a stored payment.
+ */
+export function requireModeSettings(mode: StripeEnv, env: EnvBag = process.env): StripeEnv {
+  configuredPaymentsEnv(env);
+  const missing = missingModeSettings(mode, env);
+  if (missing.length > 0) {
+    throw new PaymentsConfigError(
+      `Payments aren't set up for ${mode} mode: ${missing[0]} is missing`,
+    );
+  }
+  return mode;
+}
+
+/**
+ * Whether a request to `host` is a test request (R28). It reads PAYMENTS_ENV
+ * alone, so shop pages and sign-up don't depend on the payment keys; unset or
+ * wrong, no request is a test request.
+ */
+export function isTestRequestFor(
+  host: string | null | undefined,
+  env: EnvBag = process.env,
+): boolean {
+  let configured: StripeEnv;
+  try {
+    configured = parsePaymentsEnv(env["PAYMENTS_ENV"]);
+  } catch {
+    return false;
+  }
+  return paymentsModeForHost(host, configured) !== configured;
+}
+
+/**
+ * Whether a shop created by a request to `host` is a test shop (R28). Unlike
+ * isTestRequestFor it refuses when PAYMENTS_ENV is unset or wrong: a shop's kind
+ * can't be changed later, so it never guesses "real". Reads PAYMENTS_ENV alone.
+ */
+export function newShopIsTest(host: string | null | undefined, env: EnvBag = process.env): boolean {
+  const configured = parsePaymentsEnv(env["PAYMENTS_ENV"]);
+  return paymentsModeForHost(host, configured) !== configured;
+}
+
+/**
+ * The mode to refund or close a stored payment in: the one it was made in
+ * (R28), or the deployment's when none is stored. That mode's settings must
+ * exist, and a sandbox deployment never acts on a live payment.
+ */
+export function storedPaymentMode(
+  stored: StripeEnv | null | undefined,
+  env: EnvBag = process.env,
+): StripeEnv {
+  const configured = configuredPaymentsEnv(env);
+  const mode = stored ?? configured;
+  if (!acceptsPaymentsMode(mode, configured)) {
+    throw new PaymentsConfigError(
+      `This payment was made in ${mode} mode; this app is ${configured}`,
+    );
+  }
+  return requireModeSettings(mode, env);
 }

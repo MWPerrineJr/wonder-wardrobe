@@ -120,6 +120,13 @@
       "when": 1797770920169,
       "tag": "0016_apply_pending_0011_to_0015",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797879628170,
+      "tag": "0017_test_shops",
+      "breakpoints": true
     }
   ]
 }

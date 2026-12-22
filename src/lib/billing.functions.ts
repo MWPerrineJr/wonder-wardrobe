@@ -6,7 +6,11 @@ import { RETURN_PATHS, resolveAppReturnUrl } from "@/lib/return-url";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requirePaymentsEnv } from "@/lib/payments-env";
+import {
+  currentRequestOrigin,
+  requireRequestPaymentsEnv,
+  requireShopKind,
+} from "@/lib/payments-request.server";
 import { TRIAL_DAYS } from "@/lib/trial";
 import { isShopLive } from "@/lib/shop-live";
 import { checkoutTrialEnd, signupTrialEndsAt } from "@/lib/trial-events";
@@ -82,7 +86,7 @@ export const getBillingStatus = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => statusInput.parse(input))
   .handler(async ({ data, context }): Promise<BillingStatus> => {
     const { supabase } = context;
-    const environment = requirePaymentsEnv(data.environment);
+    const environment = requireRequestPaymentsEnv(data.environment);
 
     const [
       { data: active, error: fnErr },
@@ -273,9 +277,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => checkoutInput.parse(input))
   .handler(async ({ data, context }): Promise<CheckoutResult> => {
     const { userId, supabase } = context;
-    const environment: StripeEnv = requirePaymentsEnv(data.environment);
+    const environment: StripeEnv = requireRequestPaymentsEnv(data.environment);
 
     const shop = await requireOwnedShop(supabase, userId, data.shopId);
+    await requireShopKind(shop.id);
 
     const { data: grant, error: grantErr } = await supabase
       .from("comp_grants")
@@ -306,6 +311,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
     try {
       returnUrl = resolveAppReturnUrl(data.returnUrl, {
         fallbackPath: RETURN_PATHS.billingCheckout,
+        requestOrigin: currentRequestOrigin(),
       });
     } catch (error) {
       return { error: error instanceof Error ? error.message : "Return URL is not allowed" };
@@ -368,9 +374,10 @@ export const cancelSubscription = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => cancelInput.parse(input))
   .handler(async ({ data, context }): Promise<CancelResult> => {
     const { userId, supabase } = context;
-    const environment = requirePaymentsEnv(data.environment);
+    const environment = requireRequestPaymentsEnv(data.environment);
 
     await requireOwnedShop(supabase, userId, data.shopId);
+    await requireShopKind(data.shopId);
 
     const { data: sub, error } = await supabase
       .from("subscriptions")
@@ -417,9 +424,10 @@ export const createPortalSession = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => portalInput.parse(input))
   .handler(async ({ data, context }): Promise<PortalResult> => {
     const { userId, supabase } = context;
-    const environment = requirePaymentsEnv(data.environment);
+    const environment = requireRequestPaymentsEnv(data.environment);
 
     await requireOwnedShop(supabase, userId, data.shopId);
+    await requireShopKind(data.shopId);
 
     const { data: sub, error } = await supabase
       .from("subscriptions")
@@ -436,6 +444,7 @@ export const createPortalSession = createServerFn({ method: "POST" })
     try {
       returnUrl = resolveAppReturnUrl(data.returnUrl, {
         fallbackPath: RETURN_PATHS.billingPortal,
+        requestOrigin: currentRequestOrigin(),
       });
     } catch (error) {
       return { error: error instanceof Error ? error.message : "Return URL is not allowed" };

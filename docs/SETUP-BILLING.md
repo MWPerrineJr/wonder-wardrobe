@@ -22,8 +22,10 @@ One subscription per shop. Two database checks gate access:
   in the future. The `bookings_require_live_shop` trigger rejects new bookings
   for any other shop, whatever inserts them. It counts sandbox and live
   subscriptions alike because the database cannot see the deployment's mode.
-- `shop_has_active_analytics(shop_id, env)`: the same subscription rule for this
-  deployment's payments mode. Surveys, Feedback Intelligence and analytics use it.
+  Test shops stay live by this rule, but the server hides them on the live site
+  (see "Test mode in the preview").
+- `shop_has_active_analytics(shop_id, env)`: the same subscription rule for the
+  request's payments mode. Surveys, Feedback Intelligence and analytics use it.
 
 `shops.free_until` is set once, 30 days after migration 0007 runs, for every
 shop that existed then. Owners cannot change it (`shops_protect_plan_columns`).
@@ -127,18 +129,70 @@ environment does **not** switch the deployment to live.
 
 Also set `VITE_PAYMENTS_ENV` to the same value (required when
 `VITE_PAYMENTS_CLIENT_TOKEN` is not a `pk_test_` / `pk_live_` key). Point
-Stripe at `/api/public/payments/webhook?env=<PAYMENTS_ENV>` — a webhook for
-the other mode is rejected.
+Stripe's live account at `/api/public/payments/webhook?env=live` and its
+sandbox account at `/api/public/payments/webhook?env=sandbox`. A live
+deployment takes both; a sandbox deployment refuses live events.
 
 `subscriptions.environment` still separates test and live rows. The database
-gate `shop_has_active_analytics(shop_id, env)` is called with this
-deployment's `PAYMENTS_ENV`. Surveys (`pending_survey_targets`) only ever
-consider live subscriptions.
+gate `shop_has_active_analytics(shop_id, env)` is called with the request's
+mode (below). Surveys (`pending_survey_targets`) only ever consider live
+subscriptions.
 
-Owners can confirm the mode at `/owner/diagnostics`.
+Owners can confirm the mode at `/owner/diagnostics`. Its "Address the server
+sees" row must not be `localhost` on the live site: only a `localhost` request
+has its address taken from the `x-forwarded-host` header (the Lovable sandbox,
+where the preview runs).
+
+## Test mode in the preview
+
+The Lovable preview, `preview--cheerful-code-cottage.lovable.app`, is the only
+address that uses test mode (`src/lib/payments-mode.ts`). Every other address
+uses `PAYMENTS_ENV`, so thestandingchair.com can't charge in test mode.
+
+- **Test shops.** A shop created in the preview is a test shop
+  (`shops.is_test`, drizzle `0017`). Only the server sets it; owners can't
+  change it. Test shops are never listed or in the sitemap, and their page and
+  booking open only in the preview. The database refuses a `live` subscription
+  or payment for a test shop.
+- **The other kind is refused.** In the preview, checkout, subscription
+  changes, payouts, prepayment, bookings and booking changes and cancellations for a real shop are refused with a message
+  pointing to thestandingchair.com. On the live site the same actions are
+  refused for a test shop.
+- **Webhook.** Each event is verified with its own mode's secret. A sandbox
+  event applies only to test shops and a live event only to real shops; any
+  other event is recorded as ignored and Stripe gets 200.
+- **Refunds and cancellations** use the mode the payment was made in
+  (`bookings.payment_environment`, `subscriptions.environment`).
+
+Settings in Lovable (names only; never paste a secret into chat):
+
+- `STRIPE_SANDBOX_API_KEY` and `PAYMENTS_SANDBOX_WEBHOOK_SECRET`, next to the
+  live ones.
+- `VITE_PAYMENTS_SANDBOX_CLIENT_TOKEN`: the sandbox publishable key
+  (`pk_test_…`). Publishable keys are safe in the browser.
+- `APP_URL_ALLOWLIST` includes the preview address, so Stripe returns there
+  after checkout.
+- A Stripe sandbox webhook endpoint at
+  `https://thestandingchair.com/api/public/payments/webhook?env=sandbox`: the
+  live site takes sandbox events. The preview needs a Lovable sign-in, so Stripe
+  can't reach it.
+- `PAYMENTS_ENV` and `VITE_PAYMENTS_ENV` stay `live`.
+
+If a test setting is missing, the preview refuses payments and names the
+missing setting; it never falls back to live.
+
+Test shops never count in the admin sign-up registry (`/admin/owners`).
+
+Release migration 0017 (`shops.is_test`) before the code that reads it: apply
+it in Lovable Cloud and check the column exists before merging, because the
+preview runs `main` as soon as it changes. Test in its own tab at
+`https://preview--cheerful-code-cottage.lovable.app`, not the editor's preview
+pane, whose address may differ and would be live.
 
 ## Testing in the preview
 
+0. Open the preview address and sign up as a new owner, so the shop is a test
+   shop. A shop made on thestandingchair.com can't pay in the preview.
 1. Owner opens Feedback Intelligence → plan comparison renders (no data leaves the server).
 2. Choose Monthly or Annual → Start free trial → pay with test card
    `4242 4242 4242 4242`.

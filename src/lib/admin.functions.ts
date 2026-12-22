@@ -68,8 +68,10 @@ export const listOwnerSignups = createServerFn({ method: "GET" })
     const { data, error } = await supabase
       .from("owner_signups")
       .select(
-        "shop_id, shop_name, shop_slug, owner_name, owner_email, signed_up_at, plan_state, trial_ends_at, heard_about, heard_about_detail, trial_source, signup_trial_ends_at, utm_source, utm_medium, utm_campaign, utm_content, first_touch_at",
+        "shop_id, shop_name, shop_slug, owner_name, owner_email, signed_up_at, plan_state, trial_ends_at, heard_about, heard_about_detail, trial_source, signup_trial_ends_at, utm_source, utm_medium, utm_campaign, utm_content, first_touch_at, shops!inner(is_test)",
       )
+      // Test shops (R28) are never real sign-ups.
+      .eq("shops.is_test", false)
       .order("signed_up_at", { ascending: false })
       .limit(500);
     if (error) throw dbError(error, "admin");

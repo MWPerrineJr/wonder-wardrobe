@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { dbError } from "@/lib/db-error";
-import { requirePaymentsEnv } from "@/lib/payments-env";
+import { requireRequestPaymentsEnv } from "@/lib/payments-request.server";
 import {
   INSIGHTS_MIN_APPOINTMENTS,
   type AnalyticsBriefing,
@@ -14,7 +14,7 @@ import {
 
 const insightsInput = z.object({
   shopId: z.string().uuid(),
-  environment: z.enum(["sandbox", "live"]).default("live"),
+  environment: z.enum(["sandbox", "live"]).optional(),
   days: z.number().int().min(7).max(365).default(30),
 });
 
@@ -57,7 +57,7 @@ async function loadInsights(
   if (shopRes.error) throw dbError(shopRes.error, "analytics insights");
   if (!shopRes.data || shopRes.data.owner_id !== userId) throw new Error("Not your shop");
 
-  const environment = requirePaymentsEnv(data.environment);
+  const environment = requireRequestPaymentsEnv(data.environment);
   const gate = await supabase.rpc("shop_has_active_analytics", {
     _shop_id: data.shopId,
     _env: environment,

@@ -3,12 +3,12 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { dbError } from "@/lib/db-error";
-import { requirePaymentsEnv } from "@/lib/payments-env";
+import { requireRequestPaymentsEnv } from "@/lib/payments-request.server";
 import { emptyAnalytics, type ShopAnalytics } from "@/lib/analytics-types";
 
 const analyticsInput = z.object({
   shopId: z.string().uuid(),
-  environment: z.enum(["sandbox", "live"]).default("live"),
+  environment: z.enum(["sandbox", "live"]).optional(),
   days: z.number().int().min(7).max(365).default(30),
 });
 
@@ -28,7 +28,7 @@ export const getShopAnalytics = createServerFn({ method: "GET" })
     if (shopErr) throw dbError(shopErr, "analytics");
     if (!shop || shop.owner_id !== userId) throw new Error("Not your shop");
 
-    const environment = requirePaymentsEnv(data.environment);
+    const environment = requireRequestPaymentsEnv(data.environment);
 
     // Business analytics is part of the paid plan — gated server-side so the
     // function can't be called directly to bypass the upgrade screen.

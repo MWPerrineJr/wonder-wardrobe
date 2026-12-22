@@ -7,6 +7,7 @@ import { dbError } from "@/lib/db-error";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { categorySchema } from "@/lib/categories";
 import { isShopLive } from "@/lib/shop-live";
+import { shopShownHere } from "@/lib/payments-request.server";
 import type { Database } from "@/integrations/supabase/types";
 
 function publicClient() {
@@ -39,16 +40,20 @@ export const getPublicShopBySlug = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => z.object({ slug: z.string().min(1) }).parse(input))
   .handler(async ({ data }) => {
     const supabase = publicClient();
-    const { data: shop, error } = await supabase
+    const { data: found, error } = await supabase
       .from("shops")
       .select(
-        "id, slug, name, description, address, cover_image_url, categories, instagram_url, facebook_url, tiktok_url, x_url, youtube_url, website_url, contact_phone, whatsapp, social_links",
+        "id, slug, name, description, address, cover_image_url, categories, is_test, instagram_url, facebook_url, tiktok_url, x_url, youtube_url, website_url, contact_phone, whatsapp, social_links",
       )
       .eq("slug", data.slug)
       .maybeSingle();
     if (error) throw dbError(error, "shops");
-    // An offline shop reads as not found, so its details are not shown publicly.
-    if (!shop || !(await isShopLive(supabase, shop.id))) return null;
+    // An offline shop, or the other kind of shop (R28), reads as not found, so its
+    // details are not shown publicly.
+    if (!found || !shopShownHere(found.is_test) || !(await isShopLive(supabase, found.id))) {
+      return null;
+    }
+    const { is_test: _isTest, ...shop } = found;
 
     const { data: services, error: sErr } = await supabase
       .from("services")

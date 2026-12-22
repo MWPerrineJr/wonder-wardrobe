@@ -8,7 +8,7 @@ import {
   type RefundOutcome,
 } from "@/lib/cancellation";
 import { dbError } from "@/lib/db-error";
-import { configuredPaymentsEnv, type StripeEnv } from "@/lib/payments-env";
+import { storedPaymentMode, type StripeEnv } from "@/lib/payments-env";
 import { createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import { removeBookingFromCalendar } from "@/server/googleCalendar.server";
 
@@ -132,12 +132,7 @@ async function closeCheckout(booking: CancelledBooking): Promise<void> {
   }
 }
 
-/** The Stripe mode the booking was charged in, which must be this deployment's own. */
+/** The Stripe mode the booking was charged in (R28); a test booking is refunded in sandbox. */
 function chargedEnv(booking: CancelledBooking): StripeEnv {
-  const configured = configuredPaymentsEnv();
-  const charged = booking.payment_environment ?? configured;
-  if (charged !== configured) {
-    throw new Error(`This booking was charged in ${charged} mode; this app is ${configured}`);
-  }
-  return configured;
+  return storedPaymentMode(booking.payment_environment as StripeEnv | null);
 }

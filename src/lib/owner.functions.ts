@@ -3,6 +3,7 @@ import { z } from "zod";
 import { dbError } from "@/lib/db-error";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isCurrentNewShopTest } from "@/lib/payments-request.server";
 import type { ServiceCategory } from "@/lib/categories";
 import {
   CreateShopInput,
@@ -25,6 +26,10 @@ export const createOwnerShop = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => CreateShopInput.parse(data))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // A shop made from the preview of the live site is a test shop (R28). Decided
+    // first: with PAYMENTS_ENV wrong it refuses before anything is written.
+    const isTest = isCurrentNewShopTest();
 
     // Grant owner role (idempotent — unique on user_id+role)
     const { error: roleError } = await supabaseAdmin
@@ -54,6 +59,7 @@ export const createOwnerShop = createServerFn({ method: "POST" })
         address: data.address ?? null,
         timezone: data.timezone,
         categories: data.categories,
+        is_test: isTest,
       })
       .select("id, slug, name")
       .single();

@@ -3,6 +3,7 @@ name: verifier
 description: Runs the project's checks with a fresh context before a task is reported done. Use after implementation, before claiming the work is complete. Reports only.
 tools: Bash, Read, Grep, Glob
 skills: [read-check-output, criteria-to-proof, reproducibility-check, verification-report]
+model: sonnet
 hooks:
   PreToolUse:
     - matcher: "Bash"

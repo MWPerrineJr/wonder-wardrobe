@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { inspectPaymentsConfig, type PaymentsDiagnostic } from "@/lib/payments-env";
@@ -16,6 +17,11 @@ export type OpsDiagnosticsView = PaymentsDiagnostic & {
   /** "denied" means the signed-in user is not platform staff, so the numbers below are placeholders. */
   access: "granted" | "denied";
   appUrlConfigured: boolean;
+  /**
+   * The hostname in the request URL, before any forwarded header. On the live
+   * site it must never be localhost: only then is x-forwarded-host trusted (R27).
+   */
+  requestHostname: string | null;
   jobs: JobOpsRow[];
   webhook: {
     processing: number;
@@ -25,6 +31,11 @@ export type OpsDiagnosticsView = PaymentsDiagnostic & {
   calendarOutboxPending: number;
 };
 
+function requestHostname(): string | null {
+  const url = getRequest()?.url;
+  return url && URL.canParse(url) ? new URL(url).hostname : null;
+}
+
 export const getPaymentsDiagnostics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<OpsDiagnosticsView> => {
@@ -33,6 +44,7 @@ export const getPaymentsDiagnostics = createServerFn({ method: "GET" })
       ...diagnostic,
       access: "denied",
       appUrlConfigured: Boolean(process.env["APP_URL"]?.trim()),
+      requestHostname: requestHostname(),
       jobs: [],
       webhook: { processing: 0, failed: 0, completedLastDay: 0 },
       calendarOutboxPending: 0,
