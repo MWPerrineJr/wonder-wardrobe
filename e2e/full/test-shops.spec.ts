@@ -1,5 +1,15 @@
 import { addDays, toShopDate } from "../../src/lib/booking-time";
-import { admin, createShopOnTrial, expect, fillSignIn, test } from "./helpers";
+import type { Page } from "@playwright/test";
+
+import {
+  addBooking,
+  admin,
+  createShopOnTrial,
+  createUser,
+  expect,
+  fillSignIn,
+  test,
+} from "./helpers";
 
 const SHOP_ZONE = "America/New_York";
 const REFUSED = "This test shop only opens in the preview.";
@@ -103,4 +113,99 @@ test("on a live address, payment and booking actions refuse a test shop", async 
     .select("id", { count: "exact", head: true })
     .eq("shop_id", shop.id);
   expect(bookings.count).toBe(0);
+});
+
+/** Calls one server function from the signed-in page and says how it ended. */
+async function callServerFn(page: Page, path: string, name: string, data: unknown) {
+  return page.evaluate(
+    async ({ path, name, data }) => {
+      type ServerFn = (input: { data: unknown }) => Promise<unknown>;
+      const module = (await import(/* @vite-ignore */ path)) as Record<string, ServerFn>;
+      try {
+        return `returned ${JSON.stringify(await module[name]({ data }))}`;
+      } catch (thrown) {
+        return `threw ${thrown instanceof Error ? thrown.message : String(thrown)}`;
+      }
+    },
+    { path, name, data },
+  );
+}
+
+async function signIn(page: Page, email: string) {
+  await page.goto("/account");
+  await fillSignIn(page, email);
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+}
+
+// Spec R28: cancelling refunds the payment, so neither the shop nor the
+// customer can cancel, or change, the other kind of shop's booking.
+test("on a live address, a test shop's booking can't be changed or cancelled", async ({
+  page,
+  browser,
+}) => {
+  const shop = await createShopOnTrial();
+  const marked = await admin.from("shops").update({ is_test: true }).eq("id", shop.id);
+  if (marked.error) throw new Error(marked.error.message);
+  const customer = await createUser("customer");
+  const booking = await addBooking(shop, customer.id, new Date(Date.now() + 72 * 3_600_000), {
+    status: "confirmed",
+  });
+
+  await test.step("the owner can't cancel or complete it", async () => {
+    await signIn(page, shop.owner.email);
+    for (const status of ["cancelled", "completed"]) {
+      expect(
+        await callServerFn(page, "/src/lib/provider.functions.ts", "setBookingStatus", {
+          bookingId: booking.id,
+          status,
+        }),
+      ).toBe(`threw ${REFUSED}`);
+    }
+  });
+
+  await test.step("the customer can't cancel it", async () => {
+    const customerPage = await browser.newPage();
+    await signIn(customerPage, customer.email);
+    expect(
+      await callServerFn(customerPage, "/src/lib/account.functions.ts", "cancelMyBooking", {
+        bookingId: booking.id,
+      }),
+    ).toBe(`threw ${REFUSED}`);
+    await customerPage.close();
+  });
+
+  const after = await admin.from("bookings").select("status").eq("id", booking.id).single();
+  expect(after.data?.status).toBe("confirmed");
+});
+
+// Spec R28: test shops never count as real sign-ups on the live site's admin
+// registry, whatever the preview's webhooks do to their plan state.
+test("the admin sign-up registry leaves out test shops", async ({ page }) => {
+  const realShop = await createShopOnTrial();
+  const testShop = await createShopOnTrial();
+  const marked = await admin.from("shops").update({ is_test: true }).eq("id", testShop.id);
+  if (marked.error) throw new Error(marked.error.message);
+  for (const shop of [realShop, testShop]) {
+    const signup = await admin.from("owner_signups").insert({
+      shop_id: shop.id,
+      owner_id: shop.owner.id,
+      shop_name: shop.name,
+      shop_slug: shop.slug,
+      plan_state: "trialing",
+    });
+    if (signup.error) throw new Error(signup.error.message);
+  }
+  const operator = await createUser("admin");
+  const role = await admin.from("user_roles").insert({ user_id: operator.id, role: "admin" });
+  if (role.error) throw new Error(role.error.message);
+
+  await signIn(page, operator.email);
+  const registry = await callServerFn(
+    page,
+    "/src/lib/admin.functions.ts",
+    "listOwnerSignups",
+    undefined,
+  );
+  expect(registry).toContain(`"shopId":"${realShop.id}"`);
+  expect(registry).not.toContain(testShop.id);
 });

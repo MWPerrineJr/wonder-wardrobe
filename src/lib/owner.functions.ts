@@ -27,6 +27,10 @@ export const createOwnerShop = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+    // A shop made from the preview of the live site is a test shop (R28). Decided
+    // first: with PAYMENTS_ENV wrong it refuses before anything is written.
+    const isTest = isCurrentNewShopTest();
+
     // Grant owner role (idempotent — unique on user_id+role)
     const { error: roleError } = await supabaseAdmin
       .from("user_roles")
@@ -55,8 +59,7 @@ export const createOwnerShop = createServerFn({ method: "POST" })
         address: data.address ?? null,
         timezone: data.timezone,
         categories: data.categories,
-        // A shop made from the preview of the live site is a test shop (R28).
-        is_test: isCurrentNewShopTest(),
+        is_test: isTest,
       })
       .select("id, slug, name")
       .single();

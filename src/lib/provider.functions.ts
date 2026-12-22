@@ -4,6 +4,7 @@ import { z } from "zod";
 import { addDays, toInstant, toShopDate } from "@/lib/booking-time";
 import { isClosedPrepaidBooking } from "@/lib/cancellation";
 import { dbError } from "@/lib/db-error";
+import { requireShopKind } from "@/lib/payments-request.server";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
@@ -155,12 +156,16 @@ export const getMyProviderRange = createServerFn({ method: "POST" })
 async function bookingForShopSide(admin: SupabaseClient<Database>, id: string, userId: string) {
   const { data: booking, error } = await admin
     .from("bookings")
-    .select("id, status, payment_status, shop:shops(owner_id), provider:providers(user_id)")
+    .select(
+      "id, shop_id, status, payment_status, shop:shops(owner_id), provider:providers(user_id)",
+    )
     .eq("id", id)
     .maybeSingle();
   if (error) throw dbError(error, "provider");
   const isShopSide = booking?.shop.owner_id === userId || booking?.provider?.user_id === userId;
   if (!booking || !isShopSide) throw new Error("Only the shop can change this appointment");
+  // Cancelling refunds the payment, so the other kind of shop is refused (R28).
+  await requireShopKind(booking.shop_id);
   return booking;
 }
 

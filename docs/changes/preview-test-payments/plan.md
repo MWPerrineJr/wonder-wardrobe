@@ -25,7 +25,9 @@ Branch: `preview-test-payments` · From: intent.md (b678dce) and spec.md (R27, R
   `payouts.functions.ts`, `feedback.functions.ts`, `analytics.functions.ts`,
   `analytics-insights.functions.ts`, `booking.functions.ts`,
   `walk-in.functions.ts`, `shops.functions.ts` (public shop page),
-  `owner.functions.ts` (`createShop` sets `is_test`).
+  `owner.functions.ts` (`createShop` sets `is_test`), `provider.functions.ts`
+  and `account.functions.ts` (booking changes and cancellations),
+  `admin.functions.ts` (the sign-up registry leaves out test shops).
 - `src/lib/payments-webhook.server.ts`, `payments-webhook.server.test.ts`:
   both modes (R28).
 - `src/lib/booking-cancellation.server.ts`, `shop-deletion.server.ts`: refund
@@ -102,10 +104,31 @@ right reason first.
 
 1. `docs/SETUP-BILLING.md`, `.env.example`, `sessions.md`. — done (`sessions.md` locally: it is in `.git/info/exclude`)
 2. Push; CI green. — done (PR #9)
-3. The person runs the checks below (C9, C10), merges, and runs intent
-   criterion 6 by hand in the preview.
+3. Release, in this order (the person), because the code reads `shops.is_test`
+   everywhere and the preview runs `main` as soon as it changes:
+   1. Merge the migration-only pull request (0017 and its journal entry), ask
+      Lovable to apply 0017, then run C0. Applying it first changes nothing
+      for the code running now.
+   2. Run C9 and C10.
+   3. Merge PR #9.
+   4. Run intent criterion 6 by hand, in its own tab at
+      `https://preview--cheerful-code-cottage.lovable.app` (not the editor's
+      preview pane, whose address may differ and would be live). Then check
+      the new shop doesn't open on thestandingchair.com.
+   5. Publish, then C10 step 6.
 
 ## Checks the person runs in Lovable
+
+### C0: migration 0017 is applied (read-only, before merging PR #9)
+
+Ask Lovable's chat to run this read-only and show the result:
+
+```sql
+-- Read-only: fails with "column does not exist" until 0017 is applied.
+SELECT is_test FROM public.shops LIMIT 1;
+```
+
+Any result (even no rows) means the column exists. An error means don't merge.
 
 ### C9: real shops live only through a test subscription (read-only)
 
@@ -138,8 +161,10 @@ In Lovable (names only; never paste a secret into chat):
    (`pk_test_…`, Stripe sandbox, Developers, API keys). Publishable keys are
    safe in the browser.
 4. `APP_URL_ALLOWLIST` includes `https://preview--cheerful-code-cottage.lovable.app`.
-5. Stripe sandbox, Developers, Webhooks: an enabled endpoint ending
-   `/api/public/payments/webhook?env=sandbox`.
+5. Stripe sandbox, Developers, Webhooks: an enabled endpoint at
+   `https://thestandingchair.com/api/public/payments/webhook?env=sandbox`.
+   The live site takes sandbox events; the preview needs a Lovable sign-in, so
+   Stripe can't reach it.
 6. After publishing: `/owner/diagnostics` (admin) on thestandingchair.com
    still says live, with no issues, and "Address the server sees" isn't
    `localhost` (review finding 1).
@@ -168,7 +193,7 @@ touch the same server files.
   `PAYMENTS_ENV=sandbox` on `127.0.0.1`, so there are no test requests or test
   shops and `shop_is_live()` is unchanged. Checked by the existing database
   and browser tests passing unchanged.
-- **The code reaches Lovable before migration 0017.** From phase 3, `createShop` writes `shops.is_test`; without the column, creating a shop fails. Checked at release: the person confirms 0017 is applied in Lovable Cloud (a read-only query for the column) before publishing.
+- **The code reaches Lovable before migration 0017.** The code reads `shops.is_test` on every shop page, booking, sign-up, payment action and webhook event; without the column all of them fail, and merging alone breaks the preview. Checked at release: 0017 goes in first in its own pull request and the person runs C0 before merging PR #9 (review 2, finding 2).
 - **`.env.example` can't be read here** (the settings deny reading `.env.*`).
   Decided at phase 5: the person added the two placeholders.
 
@@ -215,3 +240,4 @@ touch the same server files.
 | 2026-12-21 | `test-shops.spec.ts` checks the page ("Shop not available", the page an offline shop gets) and the sitemap. The break check broke only `shopShownHere`; the sitemap and booking refusals are proved by `45_test_shops.sql` and the server checks.                                                                                                                                                                                                              | The page uses the route's not-found page; the listing rule lives in the database.                                                                                                                                                                                                                                            |
 | 2026-12-21 | Phase 5: the person added the two `.env.example` placeholders (`VITE_PAYMENTS_SANDBOX_CLIENT_TOKEN`, `APP_URL_ALLOWLIST`). R28 in `spec.md` now also says a same-mode event applies only to real shops, other events are ignored, and a `sandbox` deployment refuses `live` events.                                                                                                                                                                            | The settings deny reading `.env.*`. The spec sentence matches the phase 4 webhook rule (deviations above), so spec and code agree by the merge.                                                                                                                                                                              |
 | 2026-12-22 | Review fixes: `test-shops.spec.ts` calls each payment and booking server function for a test shop on a live address (seen failing with `cancelSubscription`'s and `createWalkInBooking`'s refusals removed). `newShopIsTest` makes shop creation refuse when `PAYMENTS_ENV` is unset or wrong. `/owner/diagnostics` shows the address the server sees. `stripe.ts` sends a missing page address through `paymentsModeForHost`. Spec R27, R28 and C11 reworded. | Reviewer findings 1 to 3 and the nits. The forwarded-host header stays trusted on `localhost` only, as the preview needs it; the person checks the diagnostics address after publishing.                                                                                                                                     |
+| 2026-12-22 | Second review fixes: `setBookingStatus` and `cancelMyBooking` refuse the other kind of shop (a cancel from the preview could refund a real booking in live mode); the admin sign-up registry leaves out test shops; `createOwnerShop` decides `is_test` before writing anything; `45_test_shops.sql` covers an owner's insert. The release order is migration first (C0), in its own pull request.                                                             | Second review (Opus) findings 1 to 3 and nits. The new tests were seen failing with each check removed. Setting `is_test` true can only be seen in the preview, so criterion 6 now checks the new shop is hidden on thestandingchair.com.                                                                                    |

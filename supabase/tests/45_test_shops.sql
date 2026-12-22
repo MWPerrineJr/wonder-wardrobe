@@ -46,6 +46,18 @@ BEGIN
   EXECUTE 'SELECT is_test FROM public.shops WHERE id = $1' INTO marked USING real_shop;
   PERFORM tests.assert(NOT marked, 'owners cannot turn a real shop into a test one');
 
+  -- Nor create one: an owner's insert is always a real shop.
+  PERFORM tests.as_user(owner);
+  SET LOCAL ROLE authenticated;
+  EXECUTE $sql$INSERT INTO public.shops (owner_id, slug, name, is_test)
+    VALUES ($1, 'regression-owner-made-shop', 'Owner Made Shop', true)$sql$ USING owner;
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+  PERFORM set_config('request.jwt.claims', '', true);
+  EXECUTE 'SELECT is_test FROM public.shops WHERE slug = $1' INTO marked
+    USING 'regression-owner-made-shop';
+  PERFORM tests.assert(NOT marked, 'owners cannot create a test shop');
+
   -- A test shop never takes live money: no live subscription, payout account or payment.
   PERFORM tests.throws(
     format(

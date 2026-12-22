@@ -155,7 +155,7 @@ uses `PAYMENTS_ENV`, so thestandingchair.com can't charge in test mode.
   booking open only in the preview. The database refuses a `live` subscription
   or payment for a test shop.
 - **The other kind is refused.** In the preview, checkout, subscription
-  changes, payouts, prepayment and bookings for a real shop are refused with a message
+  changes, payouts, prepayment, bookings and booking changes and cancellations for a real shop are refused with a message
   pointing to thestandingchair.com. On the live site the same actions are
   refused for a test shop.
 - **Webhook.** Each event is verified with its own mode's secret. A sandbox
@@ -172,11 +172,22 @@ Settings in Lovable (names only; never paste a secret into chat):
   (`pk_test_…`). Publishable keys are safe in the browser.
 - `APP_URL_ALLOWLIST` includes the preview address, so Stripe returns there
   after checkout.
-- A Stripe sandbox webhook endpoint ending `/api/public/payments/webhook?env=sandbox`.
+- A Stripe sandbox webhook endpoint at
+  `https://thestandingchair.com/api/public/payments/webhook?env=sandbox`: the
+  live site takes sandbox events. The preview needs a Lovable sign-in, so Stripe
+  can't reach it.
 - `PAYMENTS_ENV` and `VITE_PAYMENTS_ENV` stay `live`.
 
 If a test setting is missing, the preview refuses payments and names the
 missing setting; it never falls back to live.
+
+Test shops never count in the admin sign-up registry (`/admin/owners`).
+
+Release migration 0017 (`shops.is_test`) before the code that reads it: apply
+it in Lovable Cloud and check the column exists before merging, because the
+preview runs `main` as soon as it changes. Test in its own tab at
+`https://preview--cheerful-code-cottage.lovable.app`, not the editor's preview
+pane, whose address may differ and would be live.
 
 ## Testing in the preview
 

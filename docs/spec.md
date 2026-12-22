@@ -145,7 +145,9 @@ or explicitly accepted before Build. -->
   shop created by a test request is a test shop (`shops.is_test`, set only by
   the server; owners can't change it). Test requests act only on test shops,
   and other requests only on real shops: checkout, subscription changes,
-  payouts, prepayment and bookings for the other kind are refused. A shop is
+  payouts, prepayment, bookings and booking changes and cancellations (which
+  refund) for the other kind are refused. Test shops never count in the admin
+  sign-up registry. A shop is
   never created while `PAYMENTS_ENV` is unset or wrong, because its kind
   can't change later. Locally and in CI
   `PAYMENTS_ENV` is `sandbox`, so there are no test requests and no test shops.
@@ -295,8 +297,9 @@ Each needs a test.
 - A bad body or query on an HTTP route: 400 with a fixed message (R22).
 - A request to any address other than the preview, including look-alikes:
   `PAYMENTS_ENV` (live on thestandingchair.com) (R27).
-- The preview when the test-mode settings are missing: payments say they
-  aren't set up for the preview. Never live mode (R27).
+- The preview when the test-mode settings are missing: payments are refused
+  and name the missing setting (the browser says the preview isn't set up;
+  the server says sandbox mode isn't). Never live mode (R27).
 - A test request on a real shop, or any other request on a test shop:
   refused (R28).
 
@@ -318,8 +321,10 @@ editor.
   `mcp-tool-schemas.ts` (the MCP tools' arguments); `ai-output-schemas.ts`
   (`briefingSchema`, `reviewSchema`, `reportSchema`). Other input schemas stay
   inline in their `*.functions.ts` file or HTTP route.
-- Payments mode: `src/lib/payments-env.ts` reads `PAYMENTS_ENV` and the
-  settings each mode needs, and picks the mode for a request's address (R27).
+- Payments mode: `src/lib/payments-mode.ts` is the address rule (R27) and the
+  shop-kind rule (R28); `src/lib/payments-env.ts` reads `PAYMENTS_ENV` and the
+  settings each mode needs; `src/lib/payments-request.server.ts` applies both
+  to the request being served.
   The browser's `src/lib/stripe.ts` uses the same rule to pick the
   publishable key.
 - `src/lib/mcp/`: the MCP server and its tools.
@@ -378,6 +383,9 @@ editor.
     refused (unit);
   - a test shop's page doesn't open on a live address, and every payment and
     booking action refuses it there (browser, full);
+  - on a live address a test shop's booking can't be changed or cancelled, by
+    the shop or the customer, and the admin registry leaves it out (browser,
+    full); an owner can't create a test shop (database);
   - a shop isn't created while `PAYMENTS_ENV` is unset or wrong (unit).
 - **Database:** `bun run test:db` runs `supabase/tests/*.sql` against a local
   database, inside one transaction that's rolled back.

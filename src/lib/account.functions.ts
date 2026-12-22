@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { dbError } from "@/lib/db-error";
+import { requireShopKind } from "@/lib/payments-request.server";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { CancellationPolicy } from "@/lib/cancellation";
@@ -84,12 +85,14 @@ export const cancelMyBooking = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: mine, error } = await context.supabase
       .from("bookings")
-      .select("id")
+      .select("id, shop_id")
       .eq("id", data.bookingId)
       .eq("customer_id", context.userId)
       .maybeSingle();
     if (error) throw dbError(error, "account");
     if (!mine) throw new Error("Appointment not found");
+    // Cancelling refunds the payment, so the other kind of shop is refused (R28).
+    await requireShopKind(mine.shop_id);
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { cancelBooking } = await import("@/lib/booking-cancellation.server");
