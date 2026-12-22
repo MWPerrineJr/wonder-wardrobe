@@ -149,7 +149,9 @@ or explicitly accepted before Build. -->
   open only on the preview. The database refuses a `live` subscription or a
   `live` payment for a test shop. The payments webhook takes events for both
   modes, verifies each with that mode's secret, and applies an event in the
-  other mode only to test shops. Refunds and subscription cancellations use the
+  other mode only to test shops and an event in its own mode only to real
+  shops; any other event is recorded and ignored. A `sandbox` deployment
+  refuses `live` events. Refunds and subscription cancellations use the
   mode the payment was made in.
 
 ### Input validation

@@ -96,10 +96,10 @@ right reason first.
    own mode; a live one still needs the live settings, as today).
 3. `e2e/full/test-shops.spec.ts`, then `scripts/check.sh`.
 
-### Phase 5: docs and release check — to do
+### Phase 5: docs and release check — in progress
 
-1. `docs/SETUP-BILLING.md`, `.env.example`, `sessions.md`.
-2. Push; CI green.
+1. `docs/SETUP-BILLING.md`, `.env.example`, `sessions.md`. — done (`sessions.md` locally: it is in `.git/info/exclude`)
+2. Push; CI green. — to do
 3. The person runs the checks below (C9, C10), merges, and runs intent
    criterion 6 by hand in the preview.
 
@@ -167,8 +167,7 @@ touch the same server files.
   and browser tests passing unchanged.
 - **The code reaches Lovable before migration 0017.** From phase 3, `createShop` writes `shops.is_test`; without the column, creating a shop fails. Checked at release: the person confirms 0017 is applied in Lovable Cloud (a read-only query for the column) before publishing.
 - **`.env.example` can't be read here** (the settings deny reading `.env.*`).
-  The plan adds the placeholders by appending two lines, or the person adds
-  them; to be decided at phase 5.
+  Decided at phase 5: the person added the two placeholders.
 
 ## Alternatives considered and rejected
 
@@ -211,3 +210,4 @@ touch the same server files.
 | 2026-12-21 | `handlePaymentsWebhook` takes the settings as a fifth parameter (default `process.env`); the missing-settings 503 applies to sandbox events on a live deployment. `account.updated` reads the payout account's shop before updating it.                                                                                  | The unit test needs to pass settings without touching `process.env`; the payout event needs a shop to check its kind.                                                                                                                                                                                                        |
 | 2026-12-21 | Refunds and checkout closing use `storedPaymentMode` (new, in `payments-env.ts`). Shop deletion leaves a sandbox subscription in Stripe with a warning, as before, when the sandbox settings are missing.                                                                                                                | A test subscription never charges real money, so missing test settings shouldn't block deleting a shop. `booking-cancellation.server.ts` and `shop-deletion.server.ts` use path aliases, so their rules are unit-tested through `storedPaymentMode` and `acceptsPaymentsMode`, and end to end by the existing browser tests. |
 | 2026-12-21 | `test-shops.spec.ts` checks the page ("Shop not available", the page an offline shop gets) and the sitemap. The break check broke only `shopShownHere`; the sitemap and booking refusals are proved by `45_test_shops.sql` and the server checks.                                                                        | The page uses the route's not-found page; the listing rule lives in the database.                                                                                                                                                                                                                                            |
+| 2026-12-21 | Phase 5: the person added the two `.env.example` placeholders (`VITE_PAYMENTS_SANDBOX_CLIENT_TOKEN`, `APP_URL_ALLOWLIST`). R28 in `spec.md` now also says a same-mode event applies only to real shops, other events are ignored, and a `sandbox` deployment refuses `live` events.                                      | The settings deny reading `.env.*`. The spec sentence matches the phase 4 webhook rule (deviations above), so spec and code agree by the merge.                                                                                                                                                                              |
