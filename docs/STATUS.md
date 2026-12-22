@@ -9,8 +9,6 @@ needs to see.
 Mistakes that have happened once (IMPROVE.md loop 1). A second time makes it a
 rule in CLAUDE.md or REVIEW.md, or better, a check.
 
-- zod-4-upgrade: the R19 test rebuilt `updateService`'s schema instead of
-  importing it. A test imports the schema the server uses.
 - zod-4-upgrade: a deviations-log reason was written before it was checked.
   Grep for the claim before writing why something was done.
 - zod-4-upgrade: `booking-payments.spec.ts:171` timed out once in `signInAt`
@@ -21,3 +19,15 @@ rule in CLAUDE.md or REVIEW.md, or better, a check.
 - zod-4-upgrade: the reviewer guessed that zod 3 also refused times without
   seconds, and was wrong. Run both library versions before changing the spec
   on a claim about how a library behaves.
+- preview-test-payments: with `PAYMENTS_ENV` missing or wrong, creating a shop
+  quietly made a real shop. A write that can't be undone refuses when a
+  setting is wrong.
+- preview-test-payments: the `localhost` header exception was only in the
+  plan's deviations log. Every exception to a spec rule gets a sentence in
+  `docs/spec.md`.
+- preview-test-payments: the release steps didn't say "migration first". When
+  code reads a new column, the release steps say so and give a query to check.
+- preview-test-payments: CI failed once binding port 56422 on the runner. If it
+  happens again, move the test database ports below 32768.
+- preview-test-payments: the plan's file list went stale after functions were
+  renamed. Fix the list in the same commit as the rename.
