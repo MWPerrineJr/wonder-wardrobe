@@ -245,6 +245,16 @@ export function isTestRequestFor(
 }
 
 /**
+ * Whether a shop created by a request to `host` is a test shop (R28). Unlike
+ * isTestRequestFor it refuses when PAYMENTS_ENV is unset or wrong: a shop's kind
+ * can't be changed later, so it never guesses "real". Reads PAYMENTS_ENV alone.
+ */
+export function newShopIsTest(host: string | null | undefined, env: EnvBag = process.env): boolean {
+  const configured = parsePaymentsEnv(env["PAYMENTS_ENV"]);
+  return paymentsModeForHost(host, configured) !== configured;
+}
+
+/**
  * The mode to refund or close a stored payment in: the one it was made in
  * (R28), or the deployment's when none is stored. That mode's settings must
  * exist, and a sandbox deployment never acts on a live payment.

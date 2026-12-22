@@ -24,12 +24,12 @@ function configuredEnvironment(): StripeEnv {
 /**
  * This page's mode, from its own address with the server's rule (spec R27).
  * The server never trusts it; it only picks which publishable key to load.
- * Callers run in the browser (signed-in pages are ssr: false).
+ * Callers run in the browser (signed-in pages are ssr: false). With no page
+ * address the rule gives the deployment's own mode (payments-mode.test.ts).
  */
 function paymentsEnvironment(): StripeEnv {
-  const configured = configuredEnvironment();
-  if (typeof window === "undefined") return configured;
-  return paymentsModeForHost(window.location.hostname, configured);
+  const host = typeof window === "undefined" ? undefined : window.location.hostname;
+  return paymentsModeForHost(host, configuredEnvironment());
 }
 
 let stripePromise: Promise<Stripe | null> | null = null;

@@ -8,6 +8,7 @@ import { dbError } from "./db-error.ts";
 import {
   configuredPaymentsEnv,
   isTestRequestFor,
+  newShopIsTest,
   requirePaymentsEnvFor,
   type StripeEnv,
 } from "./payments-env.ts";
@@ -44,6 +45,11 @@ export function currentPaymentsMode(): StripeEnv {
  */
 export function isCurrentTestRequest(): boolean {
   return isTestRequestFor(currentRequestHost());
+}
+
+/** Whether a shop this request creates is a test shop; refuses when PAYMENTS_ENV is wrong. */
+export function isCurrentNewShopTest(): boolean {
+  return newShopIsTest(currentRequestHost());
 }
 
 /**

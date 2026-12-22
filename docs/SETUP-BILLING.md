@@ -138,7 +138,10 @@ gate `shop_has_active_analytics(shop_id, env)` is called with the request's
 mode (below). Surveys (`pending_survey_targets`) only ever consider live
 subscriptions.
 
-Owners can confirm the mode at `/owner/diagnostics`.
+Owners can confirm the mode at `/owner/diagnostics`. Its "Address the server
+sees" row must not be `localhost` on the live site: only a `localhost` request
+has its address taken from the `x-forwarded-host` header (the Lovable sandbox,
+where the preview runs).
 
 ## Test mode in the preview
 
@@ -151,8 +154,8 @@ uses `PAYMENTS_ENV`, so thestandingchair.com can't charge in test mode.
   change it. Test shops are never listed or in the sitemap, and their page and
   booking open only in the preview. The database refuses a `live` subscription
   or payment for a test shop.
-- **The other kind is refused.** In the preview, checkout, payouts,
-  prepayment, refunds and bookings for a real shop are refused with a message
+- **The other kind is refused.** In the preview, checkout, subscription
+  changes, payouts, prepayment and bookings for a real shop are refused with a message
   pointing to thestandingchair.com. On the live site the same actions are
   refused for a test shop.
 - **Webhook.** Each event is verified with its own mode's secret. A sandbox

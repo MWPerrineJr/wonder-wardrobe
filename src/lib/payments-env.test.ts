@@ -7,6 +7,7 @@ import {
   parsePaymentsEnv,
   PaymentsConfigError,
   isTestRequestFor,
+  newShopIsTest,
   requireModeSettings,
   requirePaymentsEnv,
   requirePaymentsEnvFor,
@@ -235,6 +236,23 @@ describe("storedPaymentMode", () => {
     assert.throws(
       () => storedPaymentMode("live", { ...sandbox, ...live, PAYMENTS_ENV: "sandbox" }),
       /made in live mode; this app is sandbox/,
+    );
+  });
+});
+
+describe("newShopIsTest", () => {
+  it("marks a shop made on the preview of a live deployment as a test shop", () => {
+    assert.equal(newShopIsTest(PREVIEW_HOST, { PAYMENTS_ENV: "live" }), true);
+    assert.equal(newShopIsTest("thestandingchair.com", { PAYMENTS_ENV: "live" }), false);
+    assert.equal(newShopIsTest(PREVIEW_HOST, { PAYMENTS_ENV: "sandbox" }), false);
+  });
+
+  // A shop's kind can't be changed later, so it never guesses "real".
+  it("refuses when PAYMENTS_ENV is unset or wrong", () => {
+    assert.throws(() => newShopIsTest(PREVIEW_HOST, {}), PaymentsConfigError);
+    assert.throws(
+      () => newShopIsTest("thestandingchair.com", { PAYMENTS_ENV: "production" }),
+      PaymentsConfigError,
     );
   });
 });

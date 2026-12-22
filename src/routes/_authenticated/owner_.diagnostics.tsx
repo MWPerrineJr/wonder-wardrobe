@@ -129,6 +129,7 @@ function DiagnosticsPage() {
           />
           <Row label="Client token" value={data.clientToken} ok={data.clientToken !== "missing"} />
           <Row label="Webhook path" value={data.webhookPath ?? "—"} />
+          <Row label="Address the server sees" value={data.requestHostname ?? "—"} />
         </section>
 
         <section className="bg-surface border border-border-subtle rounded-xl p-6 shadow-sm">
