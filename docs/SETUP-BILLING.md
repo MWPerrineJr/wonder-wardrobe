@@ -8,7 +8,7 @@ provider count.
 |            | Solo (1 provider)    | Team (2 providers)   | Enterprise (3+)      |
 | ---------- | -------------------- | -------------------- | -------------------- |
 | Price      | $120/mo or $1,000/yr | $200/mo or $2,000/yr | $250/mo or $2,500/yr |
-| Free trial | 90 days from signup  | 90 days from signup  | 90 days from signup  |
+| Free trial | 30 days from signup  | 30 days from signup  | 30 days from signup  |
 
 Included: public shop page and booking link, services, hours, provider calendar,
 bookings, post-visit surveys, AI feedback analysis and business analytics.
@@ -103,7 +103,7 @@ Revoke access by deleting the shop's `comp_grants` row.
   connector gateway, plus webhook signature verification. No provider secret
   keys live in this project.
 - `src/lib/billing.functions.ts` — `getBillingStatus`, `createCheckoutSession`
-  (embedded checkout, 90-day trial anchored to the shop signup date, end-to-end tax/compliance handling enabled),
+  (embedded checkout, 30-day trial anchored to the shop signup date, end-to-end tax/compliance handling enabled),
   `createPortalSession`. All owner-verified through RLS before any provider call.
   Stripe `return_url`, `success_url`, and Connect `refresh_url` values are built
   on the server from `APP_URL` (plus optional `APP_URL_ALLOWLIST` for preview

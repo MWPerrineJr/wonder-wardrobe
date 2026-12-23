@@ -30,7 +30,7 @@ describe("stripeTrialEndFromSignup", () => {
     assert.ok(anchor.trialEndUnix !== null);
     assert.equal(
       anchor.trialEndUnix,
-      Math.floor(new Date("2026-04-01T00:00:00.000Z").getTime() / 1000),
+      Math.floor(new Date("2026-01-31T00:00:00.000Z").getTime() / 1000),
     );
     assert.equal("daysLeft" in anchor ? anchor.daysLeft : null, TRIAL_DAYS);
   });
@@ -38,9 +38,9 @@ describe("stripeTrialEndFromSignup", () => {
   it("counts from signup, not from checkout day", () => {
     const anchor = stripeTrialEndFromSignup(
       "2026-01-01T00:00:00.000Z",
-      new Date("2026-01-31T00:00:00.000Z"),
+      new Date("2026-01-11T00:00:00.000Z"),
     );
-    assert.equal("daysLeft" in anchor ? anchor.daysLeft : null, TRIAL_DAYS - 30);
+    assert.equal("daysLeft" in anchor ? anchor.daysLeft : null, TRIAL_DAYS - 10);
   });
 
   it("gives no trial once the window has elapsed", () => {
@@ -54,7 +54,7 @@ describe("stripeTrialEndFromSignup", () => {
   it("gives no trial inside Stripe's 48-hour minimum, or with no signup date", () => {
     const anchor = stripeTrialEndFromSignup(
       "2026-01-01T00:00:00.000Z",
-      new Date("2026-03-31T00:00:00.000Z"),
+      new Date("2026-01-30T00:00:00.000Z"),
     );
     assert.equal(anchor.trialEndUnix, null);
     assert.equal(stripeTrialEndFromSignup(null).trialEndUnix, null);

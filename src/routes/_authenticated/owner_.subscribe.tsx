@@ -7,6 +7,7 @@ import { AnalyticsUpgradePanel } from "@/components/analytics-upgrade-panel";
 import { PaymentTestModeBanner } from "@/components/payment-test-banner";
 import { ShareEmbed } from "@/components/share-embed";
 import { getMyShops } from "@/lib/shops.functions";
+import { TRIAL_DAYS } from "@/lib/trial";
 
 const myShopsQuery = queryOptions({
   queryKey: ["owner", "shops"],
@@ -20,8 +21,7 @@ export const Route = createFileRoute("/_authenticated/owner_/subscribe")({
       { title: "Choose your Analytics plan — The Standing Chair" },
       {
         name: "description",
-        content:
-          "Pick the Analytics plan that matches your team size. Analytics is free for 90 days from the day you created your shop.",
+        content: `Pick the Analytics plan that matches your team size. Analytics is free for ${TRIAL_DAYS} days from the day you created your shop.`,
       },
       { property: "og:title", content: "Choose your Analytics plan — The Standing Chair" },
       {

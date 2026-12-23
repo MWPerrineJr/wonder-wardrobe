@@ -225,7 +225,7 @@ export async function sendSubscriptionEvent(options: {
   cancelAtPeriodEnd?: boolean;
 }) {
   const now = Math.floor(Date.now() / 1000);
-  const trialEnd = now + 90 * SECONDS_PER_DAY;
+  const trialEnd = now + 30 * SECONDS_PER_DAY;
   await sendStripeEvent("customer.subscription.updated", {
     id: options.subscriptionId,
     customer: `cus_${options.shopId}`,

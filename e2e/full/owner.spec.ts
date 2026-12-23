@@ -28,7 +28,8 @@ test("a new owner opens a shop, starts a trial and controls auto-renew", async (
   const shopId = shop!.id;
   const subscriptionId = `sub_${slug}`;
 
-  await test.step("checkout shows the auto-renew terms and a 90-day trial", async () => {
+  await test.step("checkout shows the auto-renew terms and a 30-day trial", async () => {
+    await expect(page.getByText(/Your plan is free for 30 days/)).toBeVisible();
     await page
       .getByRole("button", { name: /Start free trial/ })
       .first()
@@ -43,8 +44,8 @@ test("a new owner opens a shop, starts a trial and controls auto-renew", async (
     )[0]!;
     const trialDays =
       (Number(checkout.params["subscription_data[trial_end]"]) - Date.now() / 1000) / 86_400;
-    expect(trialDays).toBeGreaterThan(89);
-    expect(trialDays).toBeLessThanOrEqual(90);
+    expect(trialDays).toBeGreaterThan(29);
+    expect(trialDays).toBeLessThanOrEqual(30);
   });
 
   await test.step("the trial puts the shop online", async () => {

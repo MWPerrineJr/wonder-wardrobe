@@ -40,7 +40,7 @@ export type StripeTrialAnchor =
   { trialEndUnix: number; daysLeft: number } | { trialEndUnix: null; reason: "elapsed" };
 
 /**
- * Anchor the paid trial to the day the shop signed up, so the 90-day promotion
+ * Anchor the paid trial to the day the shop signed up, so the free trial
  * cannot be extended by delaying checkout. Returns no trial when the window is
  * already gone (or ends within Stripe's 48-hour minimum).
  */

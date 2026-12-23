@@ -102,7 +102,10 @@ or explicitly accepted before Build. -->
 - **R11 Clients.** Owners keep notes on clients and see each client's history.
   Recall uses mailto and sms links the owner sends, never app email.
 - **R12 Billing and end of term.** Owners start a trial, choose a plan, redeem
-  comp codes, turn auto-renew off and on and open Stripe's portal. The daily
+  comp codes, turn auto-renew off and on and open Stripe's portal. The
+  trial is 30 days from the day the shop is created (`TRIAL_DAYS` in
+  `src/lib/trial.ts`), however late the owner checks out; a trial already started
+  in Stripe keeps its end date. The daily
   `shop-lifecycle` job (08:15 UTC) takes a lapsed shop offline and emails the
   owner. It sends a reminder 7 days before deletion and deletes the shop 30
   days after it went offline, but only once `SHOP_DELETION_ENABLED=true`.
