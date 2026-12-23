@@ -7,6 +7,9 @@ Nothing in them may weaken a check, lower a threshold, skip a test or edit
 ## 1. Every change (at Deploy, after the review fixes, before the merge)
 
 If the change goes through more than one review, run this after each round's fixes.
+Several rounds give one combined line in `reports/sdlc_log.jsonl`, added after
+the last round, so the change counts once in the averages; the lessons (steps
+2–6) are written after each round.
 
 1. **Score the change.** Append one line to `reports/sdlc_log.jsonl`
    (create it if it's missing; it's committed with the change):
@@ -29,6 +32,7 @@ If the change goes through more than one review, run this after each round's fix
    ```
    - `first_pass_check`: `scripts/check.sh` passed the first time it ran after the build.
    - `rework_cycles`: times the build went back for fixes (failed checks, review rounds).
+     A CI rerun for a fault on the runner, where no test ran, isn't one.
    - `review_important`: Important findings across all reviews.
    - `human_corrections`: times the person corrected the agent (chat and doc history).
    - `repeat_mistakes`: mistakes already on "Seen once" or covered by a rule.
