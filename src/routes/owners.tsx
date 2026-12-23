@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AccountNav } from "@/components/account-nav";
 import { LegalLinks } from "@/components/legal-page";
 import { SiteBrand } from "@/components/site-brand";
+import { TRIAL_DAYS } from "@/lib/trial";
 
 export const Route = createFileRoute("/owners")({
   staticData: { sitemap: true },
@@ -12,8 +13,7 @@ export const Route = createFileRoute("/owners")({
       { title: "Become a shop owner — The Standing Chair" },
       {
         name: "description",
-        content:
-          "List your salon, spa, or studio on The Standing Chair. Get discovered, take bookings, and grow your business with a 90-day free trial.",
+        content: `List your salon, spa, or studio on The Standing Chair. Get discovered, take bookings, and grow your business with a ${TRIAL_DAYS}-day free trial.`,
       },
       {
         property: "og:title",
@@ -21,8 +21,7 @@ export const Route = createFileRoute("/owners")({
       },
       {
         property: "og:description",
-        content:
-          "List your salon, spa, or studio on The Standing Chair. Get discovered, take bookings, and grow your business with a 90-day free trial.",
+        content: `List your salon, spa, or studio on The Standing Chair. Get discovered, take bookings, and grow your business with a ${TRIAL_DAYS}-day free trial.`,
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -53,9 +52,8 @@ const VALUE_PROPS = [
   },
   {
     icon: "verified",
-    title: "90-day free trial",
-    description:
-      "Every feature free for 90 days. A card is needed to start; turn off auto-renew before it ends and you pay nothing.",
+    title: `${TRIAL_DAYS}-day free trial`,
+    description: `Every feature free for ${TRIAL_DAYS} days. A card is needed to start; turn off auto-renew before it ends and you pay nothing.`,
   },
 ];
 
@@ -119,7 +117,7 @@ function OwnersLandingPage() {
                 to="/onboarding/owner"
                 className="bg-primary text-on-primary font-label-md text-label-md px-8 py-3 rounded-lg font-bold hover:opacity-90 transition-opacity"
               >
-                Start your free 90-day trial
+                Start your free {TRIAL_DAYS}-day trial
               </Link>
               <Link
                 to="/auth"

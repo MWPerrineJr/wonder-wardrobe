@@ -17,7 +17,7 @@ import { checkoutTrialEnd, signupTrialEndsAt } from "@/lib/trial-events";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import type Stripe from "stripe";
 
-// Per-shop subscription ($120/month or $1,000/year, 90-day trial). There is no
+// Per-shop subscription ($120/month or $1,000/year, free trial of TRIAL_DAYS). There is no
 // free tier: the shop page and booking tool need a trial, paid term or comp
 // grant (shop_is_live), and surveys and analytics need the same in this
 // deployment's payments mode (shop_has_active_analytics).
@@ -75,7 +75,7 @@ export type BillingStatus = {
   shopLive: boolean;
   /** Free notice window for shops that predate paid-only; null for newer shops. */
   freeUntil: string | null;
-  /** End of the 90-day promotion, counted from the day the shop was created. */
+  /** End of the free trial, counted from the day the shop was created. */
   signupTrialEndsAt: string | null;
   /** Whole days left in that window; 0 once it has elapsed. */
   signupTrialDaysLeft: number;
@@ -158,7 +158,7 @@ async function shopFreeUntil(
 }
 
 /**
- * The day the shop signed up — the anchor for the 90-day promotion. Falls back
+ * The day the shop signed up — the anchor for the free trial. Falls back
  * to the shop row's creation date for shops with no signup registry entry.
  */
 async function shopSignupDate(

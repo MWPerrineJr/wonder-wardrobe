@@ -5,8 +5,8 @@ import { ownerPlanState } from "./payments-webhook.logic.ts";
 import { TRIAL_DAYS } from "./trial.ts";
 
 describe("trial length", () => {
-  it("is 90 days for new subscriptions", () => {
-    assert.equal(TRIAL_DAYS, 90);
+  it("is 30 days for new subscriptions", () => {
+    assert.equal(TRIAL_DAYS, 30);
   });
 });
 

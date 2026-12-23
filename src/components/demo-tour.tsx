@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import { PLAN_TIERS } from "@/lib/stripe";
+import { TRIAL_DAYS } from "@/lib/trial";
 
 const Icon = ({ name, className = "" }: { name: string; className?: string }) => (
   <span className={`material-symbols-outlined ${className}`}>{name}</span>
@@ -63,7 +64,7 @@ export function DemoTour({
         <p className="text-body-md text-on-surface-variant max-w-2xl">
           The Standing Chair gives barbers, nail techs, estheticians, makeup artists and massage
           therapists a bookable page, prepayments, automated client surveys and AI-backed analytics.
-          Every plan includes everything, free for 90 days.
+          Every plan includes everything, free for {TRIAL_DAYS} days.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
@@ -124,7 +125,7 @@ export function DemoTour({
                 {tier.providers} · {tier.yearlyLabel} annually
               </p>
               <p className="text-label-sm text-on-surface-variant mt-1">
-                90-day free trial. Cancel any time in one click.
+                {TRIAL_DAYS}-day free trial. Cancel any time in one click.
               </p>
             </div>
           ))}

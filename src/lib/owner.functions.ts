@@ -74,7 +74,7 @@ export const createOwnerShop = createServerFn({ method: "POST" })
     });
     if (providerError) console.error("first provider insert failed", providerError.message);
 
-    // Owner signup registry + 90-day signup trial window — tracking must never
+    // Owner signup registry + signup trial window — tracking must never
     // block shop creation.
     try {
       const { signupTrialEndsAt } = await import("@/lib/trial-events");
