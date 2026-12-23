@@ -116,6 +116,7 @@
   },
   "overrides": {
     "@modelcontextprotocol/sdk": "1.32.3",
+    "domutils": "4.1.2",
     "entities": "4.5.0",
     "esbuild": "0.28.1"
   }
