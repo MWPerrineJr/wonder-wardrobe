@@ -73,4 +73,9 @@ weaken a rule or add a disable comment (`eslint-disable`, `@ts-ignore`,
 <!-- Twice is a rule: when Claude repeats a mistake, add the correction here (IMPROVE.md).
 Tag each rule so the retro can tell whether it works: (R<n>, added <branch>, <YYYY-MM-DD>). -->
 
-- <e.g. formats a time in the browser's zone (R1, added <branch>, <YYYY-MM-DD>)>
+- A guard's test runs the server function itself, not a copy or only the
+  helper it calls. Check: delete the guard's call and see a test fail
+  (R1, added preview-test-payments, 2026-12-22)
+- Before building a rule for a kind of record, search for every place that
+  reads or changes it (e.g. `from("shops")`, callers of `cancelBooking`) and
+  list them in plan.md (R2, added preview-test-payments, 2026-12-22)
