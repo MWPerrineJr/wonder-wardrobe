@@ -39,6 +39,12 @@ export function signupTrialEndsAt(signedUpAt: string | Date): string {
  */
 const MIN_TRIAL_LEAD_MS = 49 * 60 * 60 * 1000;
 
+/**
+ * Stripe's payment form rounds the days left down, so a new shop saw "29 days
+ * free" right after we promised 30. A free extra day makes the two agree.
+ */
+const EXTRA_FREE_DAY_MS = 24 * 60 * 60 * 1000;
+
 export type StripeTrialAnchor =
   { trialEndUnix: number; daysLeft: number } | { trialEndUnix: null; reason: "elapsed" };
 
@@ -59,7 +65,7 @@ export function stripeTrialEndFromSignup(
 /**
  * Trial for checkout: the signup trial, or, for a shop that predates paid-only,
  * its free notice window if that ends later. Subscribing early then starts
- * billing when the free window ends instead of losing the remaining free days.
+ * billing after the free window ends instead of losing the remaining free days.
  */
 export function checkoutTrialEnd(
   signedUpAt: string | Date | null | undefined,
@@ -78,8 +84,9 @@ function trialAnchorEndingAt(endMs: number, now: Date): StripeTrialAnchor {
   if (!Number.isFinite(endMs)) return { trialEndUnix: null, reason: "elapsed" };
   const remaining = endMs - now.getTime();
   if (remaining <= 0) return { trialEndUnix: null, reason: "elapsed" };
+  const billingStartsMs = Math.max(endMs + EXTRA_FREE_DAY_MS, now.getTime() + MIN_TRIAL_LEAD_MS);
   return {
-    trialEndUnix: Math.floor(Math.max(endMs, now.getTime() + MIN_TRIAL_LEAD_MS) / 1000),
+    trialEndUnix: Math.floor(billingStartsMs / 1000),
     daysLeft: Math.ceil(remaining / (24 * 60 * 60 * 1000)),
   };
 }

@@ -42,10 +42,11 @@ test("a new owner opens a shop, starts a trial and controls auto-renew", async (
     const checkout = stripeCalls(
       (c) => c.path === "checkout/sessions" && c.params["metadata[shop_id]"] === shopId,
     )[0]!;
+    // 30 days plus the extra day, so Stripe shows "30 days free".
     const trialDays =
       (Number(checkout.params["subscription_data[trial_end]"]) - Date.now() / 1000) / 86_400;
-    expect(trialDays).toBeGreaterThan(29);
-    expect(trialDays).toBeLessThanOrEqual(30);
+    expect(trialDays).toBeGreaterThan(30);
+    expect(trialDays).toBeLessThanOrEqual(31);
   });
 
   await test.step("the trial puts the shop online", async () => {
