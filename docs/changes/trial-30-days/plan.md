@@ -10,8 +10,8 @@ Branch: `trial-30-days` · From: intent.md · Approved by: Michael Perrine on 20
   wording reads `TRIAL_DAYS`
 - `src/components/subscription-status-card.tsx`: "Free trial", no length
 - `src/lib/legal.ts`: policies' "Last updated" date
-- `src/lib/billing.functions.ts`, `src/lib/owner.functions.ts`,
-  `src/lib/trial-events.ts`: comments only
+- `src/lib/trial-events.ts`: the last hours of a trial (see Deviations log)
+- `src/lib/billing.functions.ts`, `src/lib/owner.functions.ts`: comments only
 - `src/lib/owner-signups.test.ts`, `src/lib/trial-events.test.ts`,
   `e2e/full/owner.spec.ts`, `e2e/full/helpers.ts`: expect 30 days
 - `docs/spec.md` (R12), `docs/SETUP-BILLING.md`
@@ -27,6 +27,18 @@ Branch: `trial-30-days` · From: intent.md · Approved by: Michael Perrine on 20
 ### Release
 
 Merge before publishing, then run one checkout in the preview with a new shop.
+
+## Deviations log
+
+- **Under 48 hours left (both reviews, approved by the owner 2026-12-23).** An
+  owner checking out then was charged at once, before the date the app had told
+  them. A 30-day trial also stopped covering shops in the free window. The trial
+  is now stretched to 49 hours. The test that expected the immediate charge was
+  replaced.
+- **Plan page sentence.** Reworded, because "free for 30 days from the day you
+  created your shop, so you have 19 left" was wrong for shops in the free window.
+- **Left as they are:** the Zeely link's `zeely-90day-trial` tag (changing it
+  splits the ad's tracking) and the 90-day dates on old admin registry rows.
 
 ## Risks
 

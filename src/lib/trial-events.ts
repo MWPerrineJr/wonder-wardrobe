@@ -33,16 +33,20 @@ export function signupTrialEndsAt(signedUpAt: string | Date): string {
   return new Date(start.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
 }
 
-/** Stripe rejects a trial that ends less than 48 hours from now. */
-const MIN_TRIAL_LEAD_MS = 48 * 60 * 60 * 1000;
+/**
+ * Stripe rejects a trial that ends less than 48 hours from now. The extra hour
+ * covers the time between working out the end and Stripe checking it.
+ */
+const MIN_TRIAL_LEAD_MS = 49 * 60 * 60 * 1000;
 
 export type StripeTrialAnchor =
   { trialEndUnix: number; daysLeft: number } | { trialEndUnix: null; reason: "elapsed" };
 
 /**
  * Anchor the paid trial to the day the shop signed up, so the free trial
- * cannot be extended by delaying checkout. Returns no trial when the window is
- * already gone (or ends within Stripe's 48-hour minimum).
+ * cannot be extended by delaying checkout. In its last hours the trial is
+ * stretched to Stripe's minimum, so nobody is charged before the date they were
+ * told. Returns no trial once the window is gone.
  */
 export function stripeTrialEndFromSignup(
   signedUpAt: string | Date | null | undefined,
@@ -73,9 +77,9 @@ export function checkoutTrialEnd(
 function trialAnchorEndingAt(endMs: number, now: Date): StripeTrialAnchor {
   if (!Number.isFinite(endMs)) return { trialEndUnix: null, reason: "elapsed" };
   const remaining = endMs - now.getTime();
-  if (remaining < MIN_TRIAL_LEAD_MS) return { trialEndUnix: null, reason: "elapsed" };
+  if (remaining <= 0) return { trialEndUnix: null, reason: "elapsed" };
   return {
-    trialEndUnix: Math.floor(endMs / 1000),
+    trialEndUnix: Math.floor(Math.max(endMs, now.getTime() + MIN_TRIAL_LEAD_MS) / 1000),
     daysLeft: Math.ceil(remaining / (24 * 60 * 60 * 1000)),
   };
 }

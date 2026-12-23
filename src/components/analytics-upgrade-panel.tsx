@@ -83,11 +83,11 @@ export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
         </h2>
         <p className="text-on-surface-variant text-body-md max-w-xl">
           Every plan includes your shop page and booking tool, post-visit surveys, AI feedback
-          analysis and business analytics. Your plan is free for {TRIAL_DAYS} days from the day you
-          created your shop
+          analysis and business analytics. New shops are free for {TRIAL_DAYS} days from the day
+          they're created.{" "}
           {trialDaysLeft > 0
-            ? `, so you have ${trialDaysLeft} free ${trialDaysLeft === 1 ? "day" : "days"} left.`
-            : `. Your ${TRIAL_DAYS} free days have passed, so billing starts as soon as you subscribe.`}{" "}
+            ? `You have ${trialDaysLeft} free ${trialDaysLeft === 1 ? "day" : "days"} left.`
+            : "Your free days have passed, so billing starts as soon as you subscribe."}{" "}
           Pricing scales with the number of providers in your shop
           {providerCount > 0 ? ` (you have ${providerCount}).` : "."}
         </p>

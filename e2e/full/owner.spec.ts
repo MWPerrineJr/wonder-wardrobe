@@ -29,7 +29,7 @@ test("a new owner opens a shop, starts a trial and controls auto-renew", async (
   const subscriptionId = `sub_${slug}`;
 
   await test.step("checkout shows the auto-renew terms and a 30-day trial", async () => {
-    await expect(page.getByText(/Your plan is free for 30 days/)).toBeVisible();
+    await expect(page.getByText(/free for 30 days/)).toBeVisible();
     await page
       .getByRole("button", { name: /Start free trial/ })
       .first()

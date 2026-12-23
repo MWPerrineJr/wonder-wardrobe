@@ -51,12 +51,19 @@ describe("stripeTrialEndFromSignup", () => {
     assert.equal(anchor.trialEndUnix, null);
   });
 
-  it("gives no trial inside Stripe's 48-hour minimum, or with no signup date", () => {
-    const anchor = stripeTrialEndFromSignup(
-      "2026-01-01T00:00:00.000Z",
-      new Date("2026-01-30T00:00:00.000Z"),
-    );
-    assert.equal(anchor.trialEndUnix, null);
+  it("stretches the last hours to Stripe's 48-hour minimum instead of charging early", () => {
+    const now = new Date("2026-01-30T00:00:00.000Z");
+    const anchor = stripeTrialEndFromSignup("2026-01-01T00:00:00.000Z", now);
+    assert.ok(anchor.trialEndUnix !== null);
+    const hoursAway = (anchor.trialEndUnix * 1000 - now.getTime()) / (60 * 60 * 1000);
+    assert.ok(hoursAway > 48 && hoursAway <= 49, `trial ends ${hoursAway} hours from now`);
+    // The owner is told what was left of their own trial, never more.
+    assert.equal(anchor.daysLeft, 1);
+  });
+
+  it("gives no trial at the moment the window ends, or with no signup date", () => {
+    const end = new Date("2026-01-31T00:00:00.000Z");
+    assert.equal(stripeTrialEndFromSignup("2026-01-01T00:00:00.000Z", end).trialEndUnix, null);
     assert.equal(stripeTrialEndFromSignup(null).trialEndUnix, null);
   });
 });
@@ -111,6 +118,13 @@ describe("checkoutTrialEnd", () => {
     const recent = "2026-12-20T00:00:00Z";
     const anchor = checkoutTrialEnd(recent, inTenDays, now);
     assert.equal(anchor.trialEndUnix, stripeTrialEndFromSignup(recent, now).trialEndUnix);
+  });
+
+  it("never charges before a free window that ends within Stripe's minimum", () => {
+    const lastDay = new Date("2027-01-10T00:00:00Z");
+    const anchor = checkoutTrialEnd("2026-11-20T00:00:00Z", inTenDays, lastDay);
+    assert.ok(anchor.trialEndUnix !== null);
+    assert.ok(anchor.trialEndUnix * 1000 >= Date.parse(inTenDays));
   });
 
   it("gives no trial when both have passed", () => {

@@ -47,3 +47,5 @@ plan pages and billing card repeat "90 days" by hand.
 
 - 30 days for every shop, not only new ones: there are no paying shops, and one
   rule is easier to understand (owner, 2026-12-23).
+- No notice to account holders under Terms section 17: the owner's shops are the
+  only ones on the app (owner, 2026-12-23), so nobody loses promised days.
