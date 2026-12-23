@@ -22,6 +22,7 @@ const booking: BookingLike = {
   stripe_checkout_session_id: "cs_1",
   amount_due_cents: 2500,
   payment_environment: "sandbox",
+  processing_fee_cents: null,
 };
 
 describe("parseStripeEnv", () => {

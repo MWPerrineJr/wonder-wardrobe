@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AccountNav } from "@/components/account-nav";
 import { LegalLinks } from "@/components/legal-page";
 import { SiteBrand } from "@/components/site-brand";
+import { PROCESSING_FEE_TERMS } from "@/lib/processing-fee";
 import { TRIAL_DAYS } from "@/lib/trial";
 
 export const Route = createFileRoute("/owners")({
@@ -145,6 +146,19 @@ function OwnersLandingPage() {
                   <p className="text-on-surface-variant text-body-md">{prop.description}</p>
                 </div>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Payments and fees */}
+        <section id="payments-and-fees" className="w-full border-t border-border-subtle">
+          <div className="max-w-container-max mx-auto w-full px-margin-mobile md:px-margin-desktop py-16 md:py-24 flex flex-col gap-4">
+            <h2 className="font-headline-md text-headline-md text-on-surface">Payments and fees</h2>
+            <div className="flex flex-col gap-3 max-w-3xl text-on-surface-variant text-body-lg">
+              <p className="text-on-surface">{PROCESSING_FEE_TERMS.title}</p>
+              <p>{PROCESSING_FEE_TERMS.cost}</p>
+              <p>{PROCESSING_FEE_TERMS.refunds}</p>
+              <p>{PROCESSING_FEE_TERMS.choice}</p>
             </div>
           </div>
         </section>

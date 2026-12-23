@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import {
   addBooking,
   admin,
+  callServerFn,
   createShopOnTrial,
   createUser,
   expect,
@@ -114,22 +115,6 @@ test("on a live address, payment and booking actions refuse a test shop", async 
     .eq("shop_id", shop.id);
   expect(bookings.count).toBe(0);
 });
-
-/** Calls one server function from the signed-in page and says how it ended. */
-async function callServerFn(page: Page, path: string, name: string, data: unknown) {
-  return page.evaluate(
-    async ({ path, name, data }) => {
-      type ServerFn = (input: { data: unknown }) => Promise<unknown>;
-      const module = (await import(/* @vite-ignore */ path)) as Record<string, ServerFn>;
-      try {
-        return `returned ${JSON.stringify(await module[name]({ data }))}`;
-      } catch (thrown) {
-        return `threw ${thrown instanceof Error ? thrown.message : String(thrown)}`;
-      }
-    },
-    { path, name, data },
-  );
-}
 
 async function signIn(page: Page, email: string) {
   await page.goto("/account");

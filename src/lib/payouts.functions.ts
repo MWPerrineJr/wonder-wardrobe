@@ -1,19 +1,21 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { dbError } from "@/lib/db-error";
+import { latestFeeAcceptance } from "@/lib/online-payments.server";
+import { requireOwnedShop } from "@/lib/owned-shop.server";
 import {
   currentRequestOrigin,
   requireRequestPaymentsEnv,
   requireShopKind,
 } from "@/lib/payments-request.server";
+import { acceptanceCoversCurrentFee } from "@/lib/processing-fee";
 import { RETURN_PATHS, resolveAppReturnUrl } from "@/lib/return-url";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 // Shop-owned payout accounts (Stripe Connect Express). Client prepayments are
-// charged on the platform and transferred straight to the shop's own account.
+// charged on the platform and transferred to the shop's own account, less the
+// processing fee (R29).
 
 const envSchema = z.enum(["sandbox", "live"]);
 
@@ -48,21 +50,6 @@ export const getPayoutAccount = createServerFn({ method: "GET" })
     };
   });
 
-async function requireOwnedShop(
-  supabase: SupabaseClient<Database>,
-  userId: string,
-  shopId: string,
-): Promise<{ id: string; name: string }> {
-  const { data: shop, error } = await supabase
-    .from("shops")
-    .select("id, name, owner_id")
-    .eq("id", shopId)
-    .maybeSingle();
-  if (error) throw dbError(error, "payouts");
-  if (!shop || shop.owner_id !== userId) throw new Error("You don't own this shop.");
-  return { id: shop.id, name: shop.name };
-}
-
 type LinkResult = { url: string } | { error: string };
 
 /** Create (or reuse) the shop's Express account and return an onboarding link. */
@@ -82,6 +69,9 @@ export const startPayoutOnboarding = createServerFn({ method: "POST" })
     const environment = requireRequestPaymentsEnv(data.environment);
     const shop = await requireOwnedShop(context.supabase, context.userId, data.shopId);
     await requireShopKind(shop.id);
+    if (!acceptanceCoversCurrentFee(await latestFeeAcceptance(context.supabase, shop.id))) {
+      throw new Error("Accept the processing fee before connecting payouts.");
+    }
 
     let returnUrl: string;
     try {

@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 
+import { ProcessingFeeNotice } from "@/components/processing-fee-notice";
+import { useFeeAcceptance } from "@/hooks/use-fee-acceptance";
 import { updateShop } from "@/lib/owner.functions";
 import {
   createPayoutLoginLink,
@@ -13,6 +15,7 @@ import {
 import { getPaymentsDiagnostics } from "@/lib/payments-diagnostics.functions";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { policySentences } from "@/lib/cancellation";
+import { PROCESSING_FEE_LABEL } from "@/lib/processing-fee";
 
 const MODES = [
   { value: "off", label: "No prepayment", hint: "Clients pay in person." },
@@ -152,15 +155,18 @@ export function PaymentsPanel({
 
   const account = accountQuery.data;
   const ready = account?.chargesEnabled ?? false;
+  const feeAccepted = Boolean(useFeeAcceptance(shopId).data?.acceptedAt);
 
   return (
     <div className="flex flex-col gap-6">
+      <ProcessingFeeNotice shopId={shopId} />
+
       <section className="bg-surface border border-border-subtle rounded-xl p-6 flex flex-col gap-4 shadow-sm">
         <div className="flex flex-col gap-1">
           <h2 className="font-headline-md text-headline-md text-on-surface">Payout account</h2>
           <p className="text-on-surface-variant text-body-md">
-            Connect your own payment account so client prepayments land directly in your bank — The
-            Standing Chair never holds your money.
+            Connect your own payment account so client prepayments go to your bank, less the
+            processing fee. Payments are handled by Stripe.
           </p>
           {diagnosticsQuery.data?.access === "granted" && (
             <p className="text-on-surface-variant font-label-sm text-label-sm">
@@ -190,7 +196,9 @@ export function PaymentsPanel({
               }`}
             >
               {ready
-                ? "Ready to accept payments"
+                ? feeAccepted
+                  ? "Ready to accept payments"
+                  : "Paused until you accept the fee"
                 : account?.connected
                   ? "Setup incomplete"
                   : "Not connected"}
@@ -198,7 +206,7 @@ export function PaymentsPanel({
             <button
               type="button"
               onClick={() => onboarding.mutate()}
-              disabled={onboarding.isPending}
+              disabled={onboarding.isPending || !feeAccepted}
               className="bg-primary text-on-primary rounded-lg px-4 py-2 font-label-md font-bold disabled:opacity-50"
             >
               {onboarding.isPending
@@ -244,7 +252,8 @@ export function PaymentsPanel({
           </h2>
           <p className="text-on-surface-variant text-body-md">
             Choose what clients pay when they book. Prepayment only shows on your booking page once
-            your payout account is ready.
+            your payout account is ready and you've accepted the processing fee. The fee (
+            {PROCESSING_FEE_LABEL}) comes out of each prepayment.
           </p>
         </div>
 
@@ -287,10 +296,10 @@ export function PaymentsPanel({
           </div>
         )}
 
-        {mode !== "off" && !ready && (
+        {mode !== "off" && !(ready && feeAccepted) && (
           <p className="text-error text-body-md">
-            Connect and finish your payout account above, or clients will keep booking without
-            paying.
+            Accept the processing fee and finish your payout account above, or clients will keep
+            booking without paying.
           </p>
         )}
 

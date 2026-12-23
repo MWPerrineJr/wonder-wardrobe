@@ -154,7 +154,7 @@ async function loadBooking(admin: Admin, bookingId: string): Promise<BookingLike
   const result = await admin
     .from("bookings")
     .select(
-      "id, shop_id, payment_status, status, stripe_checkout_session_id, amount_due_cents, payment_environment",
+      "id, shop_id, payment_status, status, stripe_checkout_session_id, amount_due_cents, payment_environment, processing_fee_cents",
     )
     .eq("id", bookingId)
     .maybeSingle();
@@ -238,6 +238,8 @@ async function refundLatePayment(
     bookingId: booking.id,
     paymentIntentId: paymentIntent,
     amountCents,
+    // The shop never got this sale. Payments begun before the fee existed have none.
+    returnProcessingFee: (booking.processing_fee_cents ?? 0) > 0,
   });
 
   const result = await admin
@@ -247,6 +249,7 @@ async function refundLatePayment(
       payment_status: "refunded",
       amount_paid_cents: amountCents,
       refunded_cents: amountCents,
+      processing_fee_cents: 0,
       stripe_payment_intent_id: paymentIntent,
       hold_expires_at: null,
       cancelled_at: new Date().toISOString(),

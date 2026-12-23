@@ -43,6 +43,7 @@ export type BookingLike = {
   stripe_checkout_session_id: string | null;
   amount_due_cents: number | null;
   payment_environment: string | null;
+  processing_fee_cents: number | null;
 };
 
 export type SubscriptionLike = {

@@ -43,6 +43,17 @@ function stripeResponse(method, path, params) {
   if (resource === "subscriptions") {
     return { id, cancel_at_period_end: params["cancel_at_period_end"] === "true" };
   }
+  // Stripe's own setup pages: finishing them brings the owner straight back, ready.
+  if (path === "account_links") return { object: "account_link", url: params["return_url"] };
+  if (resource === "accounts") {
+    return {
+      id: id ?? `acct_${params["metadata[shop_id]"]}`,
+      object: "account",
+      charges_enabled: true,
+      payouts_enabled: true,
+      details_submitted: true,
+    };
+  }
   if (path === "refunds") return { id: "re_test", object: "refund", status: "succeeded" };
   return null;
 }

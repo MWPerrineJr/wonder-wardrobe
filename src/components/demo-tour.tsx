@@ -21,7 +21,7 @@ const DEMO_STEPS = [
   {
     icon: "credit_card",
     title: "Get paid up front",
-    body: "Turn on full prepayment or a deposit. Payouts land in your own connected account, so no-shows stop costing you the chair.",
+    body: "Turn on full prepayment or a deposit. Payouts land in your own connected account, less a processing fee, so no-shows stop costing you the chair.",
   },
   {
     icon: "mark_email_read",

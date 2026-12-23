@@ -11,6 +11,7 @@ import {
   currentRequestOrigin,
   shopShownHere,
 } from "@/lib/payments-request.server";
+import { processingFeeCents } from "@/lib/processing-fee";
 import { RETURN_PATHS, resolveAppReturnUrl, withSearchParams } from "@/lib/return-url";
 import { isShopLive } from "@/lib/shop-live";
 
@@ -88,16 +89,12 @@ export const getBookingContext = createServerFn({ method: "GET" })
     if (hoursRes.error) throw dbError(hoursRes.error, "booking");
 
     const mode = (shop.prepay_mode ?? "off") as "off" | "deposit" | "full";
-    let chargesEnabled = false;
+    let takesOnlinePayments = false;
     if (mode !== "off") {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: acct } = await supabaseAdmin
-        .from("shop_payout_accounts")
-        .select("charges_enabled")
-        .eq("shop_id", shop.id)
-        .eq("environment", currentPaymentsMode())
-        .maybeSingle();
-      chargesEnabled = acct?.charges_enabled ?? false;
+      const { onlinePaymentAccount } = await import("@/lib/online-payments.server");
+      const account = await onlinePaymentAccount(supabaseAdmin, shop.id, currentPaymentsMode());
+      takesOnlinePayments = account !== null;
     }
 
     return {
@@ -114,7 +111,7 @@ export const getBookingContext = createServerFn({ method: "GET" })
       prepay: {
         mode,
         depositPercent: shop.deposit_percent ?? 25,
-        enabled: mode !== "off" && chargesEnabled,
+        enabled: mode !== "off" && takesOnlinePayments,
       },
       cancellation: {
         freeHours: shop.cancel_free_hours ?? 24,
@@ -190,13 +187,8 @@ export const createBooking = createServerFn({ method: "POST" })
     let payoutAccountId: string | null = null;
     if (mode !== "off") {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: acct } = await supabaseAdmin
-        .from("shop_payout_accounts")
-        .select("stripe_account_id, charges_enabled")
-        .eq("shop_id", shopRow.id)
-        .eq("environment", env)
-        .maybeSingle();
-      if (acct?.charges_enabled) payoutAccountId = acct.stripe_account_id;
+      const { onlinePaymentAccount } = await import("@/lib/online-payments.server");
+      payoutAccountId = await onlinePaymentAccount(supabaseAdmin, shopRow.id, env);
     }
     const due = payoutAccountId
       ? amountDueCents(service.price_cents, mode, shopRow.deposit_percent ?? 25)
@@ -263,6 +255,7 @@ export const createBooking = createServerFn({ method: "POST" })
     const { createStripeClient, getStripeErrorMessage } = await import("@/lib/stripe.server");
     try {
       const stripe = createStripeClient(env);
+      const processingFee = processingFeeCents(due);
       const label = mode === "deposit" ? "Booking deposit" : "Appointment";
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
@@ -279,6 +272,7 @@ export const createBooking = createServerFn({ method: "POST" })
         ],
         payment_intent_data: {
           transfer_data: { destination: payoutAccountId },
+          application_fee_amount: processingFee,
           metadata: { booking_id: booking.id, shop_id: shopRow.id },
         },
         metadata: { booking_id: booking.id, shop_id: shopRow.id },
@@ -291,6 +285,7 @@ export const createBooking = createServerFn({ method: "POST" })
         .update({
           stripe_checkout_session_id: session.id,
           amount_due_cents: due,
+          processing_fee_cents: processingFee,
           payment_environment: env,
         })
         .eq("id", booking.id)

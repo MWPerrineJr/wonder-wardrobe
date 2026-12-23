@@ -69,14 +69,16 @@ or explicitly accepted before Build. -->
   date and a time. Times follow the shop's clock (`shops.timezone`), converted
   and displayed only through `src/lib/booking-time.ts`. The server checks
   opening hours and holds the slot. A shop can ask for no prepayment, a
-  deposit or full payment through Stripe. Only the server (service role)
+  deposit or full payment through Stripe, once payouts are connected and the
+  owner has accepted the processing fee (R29). Only the server (service role)
   writes `bookings`.
 - **R5 Cancellation and refunds.** Every cancellation goes through
   `cancelBooking` in `src/lib/booking-cancellation.server.ts`. It applies the
   shop's policy (free-cancellation window, late fee, rescheduling). When the
   shop cancels, the customer gets a full refund and the Google Calendar event
   is removed. A payment for a time that's no longer available is refunded in
-  full. Refunds come out of the shop's Stripe balance. A refund that fails
+  full. Refunds come out of the shop's Stripe balance, and the shop bears the
+  processing fee, except on that last kind (R29). A refund that fails
   shows "Refund failed" on the schedule, with no retry button.
 - **R6 Walk-ins.** The walk-in page books the next free slot without signing
   in. Walk-ins get no survey.
@@ -165,6 +167,25 @@ or explicitly accepted before Build. -->
   refuses `live` events. Refunds and subscription cancellations use the
   mode the payment was made in.
 
+- **R29 Processing fee.** Stripe bills its fee on a booking payment to the
+  platform, so each online payment to a shop carries an application fee of
+  2.9% + 30¢ (`PROCESSING_FEE` in `src/lib/processing-fee.ts`), the percentage
+  rounded up to the cent, which comes out of the shop's payout. The client pays
+  the listed price. The fee is saved on the booking (`processing_fee_cents`).
+  The app takes no online payment for a shop, and doesn't start connecting
+  payouts, until its owner has accepted a fee at least as high as today's;
+  clients then book without prepaying. Raising the rate needs a new acceptance.
+  The owner sees the terms on the Payments tab and ticks a box; the server
+  refuses anyone but the owner, and a rate that isn't today's (an old page).
+  Acceptances (who, when, what rate) are added by the server only and never
+  changed. The same words (`PROCESSING_FEE_TERMS`) are on the Payments tab,
+  `/owners` and in the email sent after accepting; the Terms state the same rate.
+  A failed email doesn't undo the acceptance. When the app refunds a payment
+  that came too late, the shop gets its fee back; on any other refund it
+  doesn't. The platform bears the difference on cards that cost more than the
+  rate, and Stripe takes disputed payments from the platform, which recovers
+  them from the shop by hand.
+
 ### Input validation
 
 Input is checked at every boundary before it's used: server functions, HTTP
@@ -177,7 +198,7 @@ one every path passes.
   installed anywhere in the dependency tree, so GHSA-mrhx-c7xc-m3w5 doesn't
   apply and `bun run audit` passes. The search-param schema on `/shop` goes
   straight to `validateSearch`, with no adapter package.
-- **R17 Server functions.** There are 66 server functions. 53 validate their
+- **R17 Server functions.** There are 68 server functions. 55 validate their
   input with a zod schema:
   `.inputValidator((input: unknown) => Schema.parse(input))`. 12 take no
   input. One, `listOwnerTrialEvents` (admin), checks its input by hand (a shop
@@ -307,6 +328,8 @@ Each needs a test.
   the server says sandbox mode isn't). Never live mode (R27).
 - A test request on a real shop, or any other request on a test shop:
   refused (R28).
+- A shop with prepayment on whose owner hasn't accepted today's processing fee:
+  clients book without paying online (R29).
 
 ## Architecture and deliverables
 
@@ -392,6 +415,10 @@ editor.
     the shop or the customer, and the admin registry leaves it out (browser,
     full); an owner can't create a test shop (database);
   - a shop isn't created while `PAYMENTS_ENV` is unset or wrong (unit).
+- **Processing fee (R29):** the amount, the acceptance rule and the wording
+  (unit); the fee on a real checkout call, a shop without a current acceptance,
+  who may accept, connecting payouts, and refunds (browser, full); who can read
+  and write acceptances (database).
 - **Database:** `bun run test:db` runs `supabase/tests/*.sql` against a local
   database, inside one transaction that's rolled back.
 - **Browser:** the Playwright smoke tests (`e2e/*.spec.ts`) use fake auth and

@@ -32,6 +32,7 @@ const SHOP_CHILD_TABLES = [
   "comp_grants",
   "shop_hours",
   "shop_payout_accounts",
+  "processing_fee_acceptances",
   "subscriptions",
 ] as const;
 
