@@ -14,6 +14,9 @@ import { AccountNav } from "@/components/account-nav";
 import { PublicLinkCard } from "@/components/public-link-card";
 import { PaymentsPanel } from "@/components/payments-panel";
 import { CalendarPanel } from "@/components/calendar-panel";
+import { CheckoutSettings } from "@/components/checkout-settings";
+import { DailyTotals } from "@/components/daily-totals";
+import { SalesDownload } from "@/components/sales-download";
 import { ClientsPanel } from "@/components/clients-panel";
 import { TeamPanel } from "@/components/team-panel";
 
@@ -141,8 +144,8 @@ function DeleteShopButton({ shop }: { shop: { id: string; name: string } }) {
           <AlertDialogTitle>Delete “{shop.name}”?</AlertDialogTitle>
           <AlertDialogDescription>
             This will permanently remove the shop, its services, providers, bookings, feedback, and
-            all related settings. Its subscription ends now, without a refund. This action cannot be
-            undone.
+            all related settings. Download your sales first if you need them. Its subscription ends
+            now, without a refund. This action cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -263,7 +266,15 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
           </button>
         </div>
 
-        <ShopPlanGate shopId={selected.id} offlineActions={<DeleteShopButton shop={selected} />}>
+        <ShopPlanGate
+          shopId={selected.id}
+          offlineActions={
+            <div className="flex flex-wrap gap-3">
+              <SalesDownload shopId={selected.id} />
+              <DeleteShopButton shop={selected} />
+            </div>
+          }
+        >
           {selected.providers_count === 0 && (
             <div className="bg-primary/10 border border-primary/30 rounded-xl p-4 flex flex-wrap items-center gap-3 mb-6">
               <p className="text-body-md text-on-surface flex-1">
@@ -281,6 +292,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
           <Tabs value={tab} onValueChange={setTab} className="w-full">
             <TabsList className="max-w-full justify-start overflow-x-auto bg-surface border border-border-subtle">
               <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="sales">Sales</TabsTrigger>
               <TabsTrigger value="clients">Clients</TabsTrigger>
               <TabsTrigger value="details">Shop details</TabsTrigger>
               <TabsTrigger value="services">Services</TabsTrigger>
@@ -363,8 +375,23 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
                 >
                   + Create another shop
                 </Link>
+                <SalesDownload shopId={selected.id} />
                 <DeleteShopButton shop={selected} />
               </div>
+            </TabsContent>
+
+            <TabsContent value="sales" className="mt-6 flex flex-col gap-6">
+              <DailyTotals key={selected.id} shopId={selected.id} />
+              <CheckoutSettings
+                key={`settings-${selected.id}`}
+                shopId={selected.id}
+                saved={{
+                  taxRateThousandths: selected.tax_rate_thousandths,
+                  taxServices: selected.tax_services,
+                  taxProducts: selected.tax_products,
+                  cashDiscountBasisPoints: selected.cash_discount_basis_points,
+                }}
+              />
             </TabsContent>
 
             <TabsContent value="details" className="mt-6">

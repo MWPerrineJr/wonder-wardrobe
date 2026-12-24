@@ -23,6 +23,8 @@ const CHARGEABLE_STATUSES = new Set([
 // Child tables cleared before the shop row. Every foreign key to shops also
 // cascades; deleting in this order matches the owner "Delete shop" button.
 const SHOP_CHILD_TABLES = [
+  "sales",
+  "day_closings",
   "survey_invites",
   "bookings",
   "providers",

@@ -18,6 +18,17 @@ const SAFE_MESSAGES = new Set([
   "Customers can only cancel a pending or confirmed booking",
   "Customers may only cancel their booking, not modify other fields",
   "This shop isn't taking bookings right now",
+  // Checkout and daily totals (drizzle 0021).
+  "This appointment is checked out. Void its sale first.",
+  "This appointment is already checked out.",
+  "This appointment can't be checked out.",
+  "This appointment just changed. Refresh and try again.",
+  "This was already saved. Check today's sales.",
+  "This sale was already voided or refunded.",
+  "That day is over or closed. Refund the sale instead.",
+  "Choose something to refund.",
+  "That's more than is left to refund.",
+  "That day hasn't happened yet.",
 ]);
 
 export function dbError(error: unknown, context: string): Error {

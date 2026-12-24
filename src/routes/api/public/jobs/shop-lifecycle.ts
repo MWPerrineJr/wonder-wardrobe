@@ -151,6 +151,7 @@ async function emailOwner(admin: Admin, shop: Candidate, variant: "offline" | "r
       shopName: shop.shop_name,
       deletionDate: formatDate(deletionDate(shop.offline_since)),
       plansUrl: `${CANONICAL_ORIGIN}/owner/subscribe`,
+      salesUrl: `${CANONICAL_ORIGIN}/owner`,
       cancellationUrl: `${CANONICAL_ORIGIN}/cancellation`,
     },
   });

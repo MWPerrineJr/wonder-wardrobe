@@ -33,6 +33,10 @@ rule in CLAUDE.md or REVIEW.md, or better, a check.
   renamed. Fix the list in the same commit as the rename.
 - connect-accounts-v2: a database read whose error is ignored looks the same as
   "nothing saved". Check the error before creating or overwriting anything.
+- checkout-daily-totals: tests passed while the ticket was cut off on a phone. Look at
+  screenshots of a new screen at phone size, and test that a dialog doesn't scroll sideways.
+- checkout-daily-totals: `theme.smoke.spec.ts:61` timed out loading `/auth` once while the full
+  suite, a build and a review ran at the same time, and passed on the rerun.
 - connect-accounts-v2: setup advice for a Stripe webhook was nearly written
   before checking how Stripe signs each endpoint, and would have failed. Check
   how an outside service works before writing steps for it.

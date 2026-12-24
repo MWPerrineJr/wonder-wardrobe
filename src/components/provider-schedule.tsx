@@ -13,6 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { CheckoutDialog } from "@/components/checkout-dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { formatShopTime, toShopDate } from "@/lib/booking-time";
 import { formatMoney, isClosedPrepaidBooking } from "@/lib/cancellation";
@@ -124,6 +125,7 @@ export function ProviderSchedule() {
 
   // Cancelling gives a prepaid customer their money back, so it asks first.
   const [toCancel, setToCancel] = useState<ProviderBooking | null>(null);
+  const [toCheckOut, setToCheckOut] = useState<ProviderBooking | null>(null);
   const statusMutation = useMutation({
     mutationFn: (vars: { bookingId: string; status: (typeof STATUSES)[number] }) =>
       setBookingStatus({ data: vars }),
@@ -399,8 +401,22 @@ export function ProviderSchedule() {
                       <PaymentNote booking={b} />
                     </div>
                   </div>
-                  {!isClosedPrepaidBooking(b) && (
+                  {b.checkedOut && (
+                    <p className="pt-2 border-t border-border-subtle text-label-sm text-text-muted">
+                      Checked out. To change it, void the sale on your dashboard's Sales tab.
+                    </p>
+                  )}
+                  {!isClosedPrepaidBooking(b) && !b.checkedOut && (
                     <div className="flex flex-wrap gap-2 pt-2 border-t border-border-subtle">
+                      {b.canCheckOut && (
+                        <button
+                          type="button"
+                          onClick={() => setToCheckOut(b)}
+                          className="text-label-sm rounded px-3 py-1 bg-primary text-on-primary font-bold"
+                        >
+                          Check out
+                        </button>
+                      )}
                       {STATUSES.filter((s) => s !== b.status).map((s) => (
                         <button
                           key={s}
@@ -577,6 +593,13 @@ export function ProviderSchedule() {
         )}
       </div>
 
+      {toCheckOut && (
+        <CheckoutDialog
+          shopId={toCheckOut.shop_id}
+          bookingId={toCheckOut.id}
+          onClose={() => setToCheckOut(null)}
+        />
+      )}
       <CancelPaidDialog
         booking={toCancel}
         pending={statusMutation.isPending}

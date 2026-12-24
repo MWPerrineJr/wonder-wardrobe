@@ -73,6 +73,8 @@ test("paying after someone else got the time refunds the customer in full", asyn
     payment_status: "refunded",
     amount_paid_cents: 4000,
     refunded_cents: 4000,
+    paid_at: expect.any(String),
+    refunded_at: expect.any(String),
   });
   expect(await bookingById(quickBooking.id)).toMatchObject({ status: "confirmed" });
 
@@ -147,6 +149,7 @@ test("a late customer cancellation keeps the shop's fee", async ({ page }) => {
   expect(await bookingById(booking.id)).toMatchObject({
     payment_status: "partially_refunded",
     refunded_cents: 2000,
+    refunded_at: expect.any(String),
   });
 });
 

@@ -81,6 +81,10 @@ function PrivacyPage() {
         </p>
         <ul>
           <li>
+            Sales a shop records when you pay there: what you bought, the amounts and how you paid,
+            linked to your booking.
+          </li>
+          <li>
             A shop's customers' names and emails, so we can send post-visit surveys for the shop.
           </li>
           <li>
