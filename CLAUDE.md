@@ -54,7 +54,8 @@ weaken a rule or add a disable comment (`eslint-disable`, `@ts-ignore`,
   merging if it changed since. Show the person the findings first.
 - Get a second, independent review from Codex each time too: `codex review --uncommitted`
   before pushing, `codex review --base origin/main` before merging. Check each of its
-  findings against the code, then show the person one combined list.
+  findings against the code, then show the person one combined list. Claude decides; when it
+  disagrees with Codex, it tells the person why and records it in `plan.md` ("Review decisions").
 - Leave the commits to the person unless asked. Never force-push, rebase or amend
   commits that are already pushed.
 - Multi-agent builds: `claude --agent orchestrator` (ai-native/playbook/08 §G). The team

@@ -62,6 +62,16 @@ Only real Stripe can settle these, so step 5 checks them:
 | 4                 | `processing-fee.spec.ts` (twice; failed lookup)    |
 | 5                 | By hand in the preview                             |
 
+## Review decisions
+
+- **Codex, round 1: move the "ready" check to v2 capability status before merging.** Not done
+  now. Stripe's documentation says its v1 endpoints return a v2 account in the v1 format, which
+  is what the app reads, and Codex said it couldn't check the documentation. If the status
+  never turns on, clients book without prepaying, so no money goes astray. Step 5 settles it
+  before publishing. In round 2 Codex agreed.
+- **Codex, round 1: two connect requests at once can create two accounts.** Agreed, but rare
+  and older than this change, so it's a follow-up.
+
 ## Deviations log
 
 | Date       | What changed from the plan                    | Why                                                                 |
