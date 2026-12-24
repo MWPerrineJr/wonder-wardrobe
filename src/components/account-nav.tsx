@@ -13,12 +13,22 @@ import {
 import { useAuth } from "@/hooks/use-auth";
 import { lovable } from "@/integrations/lovable/index";
 import { ConfirmSignOutDialog } from "@/components/confirm-sign-out";
+import { ThemeMenu } from "@/components/theme-menu";
 
 const Icon = ({ name, className = "" }: { name: string; className?: string }) => (
   <span className={`material-symbols-outlined ${className}`}>{name}</span>
 );
 
 export function AccountNav() {
+  return (
+    <div className="flex items-center gap-1">
+      <ThemeMenu />
+      <AccountMenu />
+    </div>
+  );
+}
+
+function AccountMenu() {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();

@@ -5,6 +5,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AccountNav } from "@/components/account-nav";
 import { LegalLinks } from "@/components/legal-page";
 import { SiteBrand } from "@/components/site-brand";
+import { ThemeMenu } from "@/components/theme-menu";
 import { WelcomeGate } from "@/components/welcome-gate";
 import { listPublicShops } from "@/lib/shops.functions";
 import {
@@ -428,6 +429,9 @@ function MarketplacePage() {
             >
               Contact support
             </a>
+            <div className="md:hidden -my-3">
+              <ThemeMenu />
+            </div>
           </nav>
           <div className="font-body-md text-body-md text-text-muted text-center md:text-right">
             The Standing Chair is a product of{" "}

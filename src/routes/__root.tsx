@@ -14,6 +14,8 @@ import appCss from "../styles.css?url";
 import { captureCampaign } from "../lib/campaign";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/hooks/use-auth";
+import { useSavedTheme } from "@/hooks/use-saved-theme";
+import { THEME_SCRIPT } from "@/lib/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -137,8 +139,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // The head script sets data-theme before React runs, so the server never has it.
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
@@ -153,6 +157,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  useSavedTheme();
 
   // Capture sign-up campaign links (?utm_source=…) on any entry point, before the
   // auth gate redirect drops the query string.

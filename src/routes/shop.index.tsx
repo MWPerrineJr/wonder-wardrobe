@@ -2,6 +2,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 
 import { SiteBrand } from "@/components/site-brand";
+import { ThemeMenu } from "@/components/theme-menu";
 import { shopSearchSchema } from "@/lib/shop-search";
 import { listPublicShops } from "@/lib/shops.functions";
 
@@ -59,12 +60,15 @@ function ShopIndex() {
       <header className="border-b border-border-subtle">
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop h-16 flex items-center justify-between">
           <SiteBrand />
-          <Link
-            to="/"
-            className="text-on-surface-variant hover:text-primary font-label-md text-label-md"
-          >
-            Marketplace
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/"
+              className="text-on-surface-variant hover:text-primary font-label-md text-label-md"
+            >
+              Marketplace
+            </Link>
+            <ThemeMenu />
+          </div>
         </div>
       </header>
 

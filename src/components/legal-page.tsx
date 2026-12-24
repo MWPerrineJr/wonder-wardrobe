@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { SiteBrand } from "@/components/site-brand";
+import { ThemeMenu } from "@/components/theme-menu";
 import {
   LEGAL_EMAIL,
   LEGAL_ENTITY,
@@ -66,8 +67,9 @@ export function LegalPage({
   return (
     <div className="bg-background min-h-screen flex flex-col text-on-background">
       <header className="w-full border-b border-border-subtle">
-        <div className="flex items-center px-margin-mobile md:px-margin-desktop h-16 max-w-container-max mx-auto w-full">
+        <div className="flex items-center justify-between px-margin-mobile md:px-margin-desktop h-16 max-w-container-max mx-auto w-full">
           <SiteBrand />
+          <ThemeMenu />
         </div>
       </header>
 

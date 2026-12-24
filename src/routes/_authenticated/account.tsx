@@ -40,6 +40,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { AddToCalendar } from "@/components/add-to-calendar";
+import { ThemeMenu } from "@/components/theme-menu";
 import type { CalendarEvent } from "@/lib/calendar";
 
 const profileQuery = queryOptions({
@@ -117,6 +118,7 @@ function AccountPage() {
               My account
             </h1>
           </div>
+          <ThemeMenu />
         </div>
 
         {/* Profile card */}
