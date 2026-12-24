@@ -6,6 +6,7 @@ import {
   PROCESSING_FEE_TERMS,
   processingFeeCents,
 } from "../../src/lib/processing-fee";
+import { payoutAccountRequest } from "../../src/lib/payout-account";
 import { addDays, DEFAULT_TIME_ZONE, toShopDate } from "../../src/lib/booking-time";
 import {
   acceptProcessingFee,
@@ -142,6 +143,27 @@ test("an owner must accept the fee before connecting payouts", async ({ page }) 
     await expect(page).toHaveURL(/payouts=return/);
     await page.getByRole("tab", { name: "Payments" }).click();
     await expect(page.getByText("Ready to accept payments")).toBeVisible();
+  });
+
+  await test.step("Stripe was asked for one account, and connecting again reuses it", async () => {
+    const again = await callServerFn(
+      page,
+      "/src/lib/payouts.functions.ts",
+      "startPayoutOnboarding",
+      { shopId: shop.id, environment: "sandbox" },
+    );
+    expect(again).toMatch(/^returned \{"url":/);
+
+    const created = stripeCalls(
+      (c) => c.path === "v2/core/accounts" && c.params["contact_email"] === shop.owner.email,
+    );
+    expect(created.map((c) => c.params)).toEqual([
+      payoutAccountRequest(shop, { id: shop.owner.id, email: shop.owner.email }),
+    ]);
+    const links = stripeCalls(
+      (c) => c.path === "account_links" && c.params["account"] === `acct_${shop.id}`,
+    );
+    expect(links).toHaveLength(2);
   });
 });
 

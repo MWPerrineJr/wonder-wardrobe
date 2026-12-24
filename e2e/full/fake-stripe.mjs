@@ -7,7 +7,7 @@
  */
 import { appendFileSync } from "node:fs";
 
-const STRIPE_GATEWAY = "https://connector-gateway.lovable.dev/stripe/v1/";
+const STRIPE_GATEWAY = "https://connector-gateway.lovable.dev/stripe/";
 const AI_GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const AI_REPORT = {
   summary: "Customers like the cuts.",
@@ -45,9 +45,13 @@ function stripeResponse(method, path, params) {
   }
   // Stripe's own setup pages: finishing them brings the owner straight back, ready.
   if (path === "account_links") return { object: "account_link", url: params["return_url"] };
-  if (resource === "accounts") {
+  if (path === "v2/core/accounts" && method === "POST") {
+    return { id: `acct_${params.metadata.shop_id}`, object: "v2.core.account" };
+  }
+  // Creating one here (POST accounts) has no fake: Stripe refuses it for new platforms.
+  if (resource === "accounts" && method === "GET") {
     return {
-      id: id ?? `acct_${params["metadata[shop_id]"]}`,
+      id,
       object: "account",
       charges_enabled: true,
       payouts_enabled: true,
@@ -80,9 +84,14 @@ globalThis.fetch = async (input, init) => {
     throw new Error(`Blocked an outside request during tests: ${url.origin}${url.pathname}`);
   }
 
-  const path = request.url.slice(STRIPE_GATEWAY.length).split("?")[0];
+  // v1 paths are logged without their version; v2 paths keep it, and send JSON.
+  const path = request.url.slice(STRIPE_GATEWAY.length).split("?")[0].replace(/^v1\//, "");
   const body = await request.text();
-  const params = Object.fromEntries([...url.searchParams, ...new URLSearchParams(body)]);
+  const isJson = request.headers.get("content-type")?.includes("application/json");
+  const params =
+    isJson && body
+      ? JSON.parse(body)
+      : Object.fromEntries([...url.searchParams, ...new URLSearchParams(body)]);
   appendFileSync(
     process.env.E2E_STRIPE_LOG,
     `${JSON.stringify({

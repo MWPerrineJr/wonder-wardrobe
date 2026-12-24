@@ -3,6 +3,7 @@ import { z } from "zod";
 import { dbError } from "@/lib/db-error";
 import { latestFeeAcceptance } from "@/lib/online-payments.server";
 import { requireOwnedShop } from "@/lib/owned-shop.server";
+import { payoutAccountRequest } from "@/lib/payout-account";
 import {
   currentRequestOrigin,
   requireRequestPaymentsEnv,
@@ -13,7 +14,7 @@ import { RETURN_PATHS, resolveAppReturnUrl } from "@/lib/return-url";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-// Shop-owned payout accounts (Stripe Connect Express). Client prepayments are
+// Shop-owned payout accounts (Stripe Connect, with the Express Dashboard). Client prepayments are
 // charged on the platform and transferred to the shop's own account, less the
 // processing fee (R29).
 
@@ -52,7 +53,7 @@ export const getPayoutAccount = createServerFn({ method: "GET" })
 
 type LinkResult = { url: string } | { error: string };
 
-/** Create (or reuse) the shop's Express account and return an onboarding link. */
+/** Create (or reuse) the shop's payout account and return an onboarding link. */
 export const startPayoutOnboarding = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
@@ -99,16 +100,9 @@ export const startPayoutOnboarding = createServerFn({ method: "POST" })
         const {
           data: { user },
         } = await context.supabase.auth.getUser();
-        const account = await stripe.accounts.create({
-          type: "express",
-          business_profile: { name: shop.name },
-          ...(user?.email ? { email: user.email } : {}),
-          capabilities: {
-            card_payments: { requested: true },
-            transfers: { requested: true },
-          },
-          metadata: { shop_id: shop.id, userId: context.userId },
-        });
+        const account = await stripe.v2.core.accounts.create(
+          payoutAccountRequest(shop, { id: context.userId, email: user?.email }),
+        );
         accountId = account.id;
         const { error } = await supabaseAdmin.from("shop_payout_accounts").upsert(
           {
@@ -133,7 +127,7 @@ export const startPayoutOnboarding = createServerFn({ method: "POST" })
       if (message.includes("signed up for Connect")) {
         return {
           error:
-            "Connect isn't enabled on your Stripe account yet. Enable Connect (Express accounts) in your Stripe dashboard, then try again.",
+            "Connect isn't enabled on your Stripe account yet. Enable Connect in your Stripe dashboard, then try again.",
         };
       }
       return { error: message };
