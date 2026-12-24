@@ -9,6 +9,7 @@ import {
   NOTICE_OF_CHANGES_DAYS,
   PRODUCT_NAME,
 } from "@/lib/legal";
+import { PROCESSING_FEE_LABEL } from "@/lib/processing-fee";
 import { TRIAL_DAYS } from "@/lib/trial";
 
 const TITLE = `Terms of Service — ${PRODUCT_NAME}`;
@@ -98,6 +99,19 @@ function TermsPage() {
           to the shop under Stripe's terms. Questions about a charge for a service, including
           refunds, go to the shop first. Shops must honor refunds they owe their customers,
           including for appointments affected when a shop leaves the Service.
+        </p>
+        <p>
+          <strong>Processing fee for shops.</strong> A processing fee of {PROCESSING_FEE_LABEL} of
+          each payment taken through the Service, including any tip, is deducted from the shop's
+          payout. It is not added to what the customer pays. The fee isn't returned to the shop when
+          a payment is refunded, including when the customer cancels under the shop's cancellation
+          policy, unless we refund it because the appointment time was no longer available. A shop
+          must accept the fee in the app before it can take payments through the Service. Shops may
+          use their own payment methods instead, and we charge no processing fee on those.
+        </p>
+        <p>
+          If a customer disputes a payment with their bank, the shop is responsible for the disputed
+          amount and any dispute fee.
         </p>
       </LegalSection>
 

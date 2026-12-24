@@ -94,7 +94,7 @@ export type TestShop = {
 
 /** A shop on a free trial with one $40 service and one provider. */
 export async function createShopOnTrial(
-  options: { prepay?: "off" | "full"; timeZone?: string } = {},
+  options: { prepay?: "off" | "full"; timeZone?: string; feeAccepted?: boolean } = {},
 ): Promise<TestShop> {
   const owner = await createUser("owner");
   const suffix = randomUUID().slice(0, 8);
@@ -145,7 +145,40 @@ export async function createShopOnTrial(
 
   const subscriptionId = `sub_${suffix}`;
   await sendSubscriptionEvent({ shopId: shop.id, subscriptionId });
-  return { id: shop.id, slug: shop.slug, name, owner, subscriptionId };
+  const testShop = { id: shop.id, slug: shop.slug, name, owner, subscriptionId };
+  if (prepay !== "off" && options.feeAccepted !== false) await acceptProcessingFee(testShop);
+  return testShop;
+}
+
+/** Records the owner's acceptance; without it the app takes no online payment (R29). */
+export async function acceptProcessingFee(shop: TestShop, basisPoints = 290) {
+  dataOrThrow(
+    await admin
+      .from("processing_fee_acceptances")
+      .insert({
+        shop_id: shop.id,
+        accepted_by: shop.owner.id,
+        rate_basis_points: basisPoints,
+        fixed_cents: 30,
+      })
+      .select("id"),
+  );
+}
+
+/** Calls one server function from the signed-in page and says how it ended. */
+export async function callServerFn(page: Page, path: string, name: string, data: unknown) {
+  return page.evaluate(
+    async ({ path, name, data }) => {
+      type ServerFn = (input: { data: unknown }) => Promise<unknown>;
+      const module = (await import(/* @vite-ignore */ path)) as Record<string, ServerFn>;
+      try {
+        return `returned ${JSON.stringify(await module[name]({ data }))}`;
+      } catch (thrown) {
+        return `threw ${thrown instanceof Error ? thrown.message : String(thrown)}`;
+      }
+    },
+    { path, name, data },
+  );
 }
 
 type BookingInsert = Database["public"]["Tables"]["bookings"]["Insert"];

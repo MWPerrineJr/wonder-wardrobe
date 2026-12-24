@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import {
   addBooking,
   admin,
+  callServerFn,
   createShopOnTrial,
   createUser,
   expect,
@@ -68,6 +69,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
         import(/* @vite-ignore */ path);
       const billing = await load("/src/lib/billing.functions.ts");
       const payouts = await load("/src/lib/payouts.functions.ts");
+      const fee = await load("/src/lib/processing-fee.functions.ts");
       const booking = await load("/src/lib/booking.functions.ts");
       const walkIn = await load("/src/lib/walk-in.functions.ts");
       const sandbox = { shopId, environment: "sandbox" };
@@ -80,6 +82,10 @@ test("on a live address, payment and booking actions refuse a test shop", async 
         startPayoutOnboarding: () => payouts.startPayoutOnboarding({ data: sandbox }),
         refreshPayoutAccount: () => payouts.refreshPayoutAccount({ data: sandbox }),
         createPayoutLoginLink: () => payouts.createPayoutLoginLink({ data: sandbox }),
+        acceptCurrentProcessingFee: () =>
+          fee.acceptCurrentProcessingFee({
+            data: { shopId, rateBasisPoints: 290, fixedCents: 30 },
+          }),
         createBooking: () =>
           booking.createBooking({ data: { ...visit, customerPhone: "(555) 010-0101" } }),
         createWalkInBooking: () =>
@@ -105,6 +111,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
     startPayoutOnboarding: `threw ${REFUSED}`,
     refreshPayoutAccount: `threw ${REFUSED}`,
     createPayoutLoginLink: `threw ${REFUSED}`,
+    acceptCurrentProcessingFee: `threw ${REFUSED}`,
     createBooking: "threw Shop not found",
     createWalkInBooking: "threw Shop not found",
   });
@@ -114,22 +121,6 @@ test("on a live address, payment and booking actions refuse a test shop", async 
     .eq("shop_id", shop.id);
   expect(bookings.count).toBe(0);
 });
-
-/** Calls one server function from the signed-in page and says how it ended. */
-async function callServerFn(page: Page, path: string, name: string, data: unknown) {
-  return page.evaluate(
-    async ({ path, name, data }) => {
-      type ServerFn = (input: { data: unknown }) => Promise<unknown>;
-      const module = (await import(/* @vite-ignore */ path)) as Record<string, ServerFn>;
-      try {
-        return `returned ${JSON.stringify(await module[name]({ data }))}`;
-      } catch (thrown) {
-        return `threw ${thrown instanceof Error ? thrown.message : String(thrown)}`;
-      }
-    },
-    { path, name, data },
-  );
-}
 
 async function signIn(page: Page, email: string) {
   await page.goto("/account");

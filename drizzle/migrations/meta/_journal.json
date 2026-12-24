@@ -134,6 +134,13 @@
       "when": 1797955853719,
       "tag": "0018_apply_pending_0017",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798066800000,
+      "tag": "0019_processing_fee",
+      "breakpoints": true
     }
   ]
 }
