@@ -50,6 +50,12 @@ weaken a rule or add a disable comment (`eslint-disable`, `@ts-ignore`,
   `.git/info/exclude`) isn't in the branch, so the step reads "done locally".
 - If the build departs from `plan.md`, update it (deviations log) in the same commit.
 - Update the status file when a piece of work finishes, then fix what it made stale.
+- Review every code change against `REVIEW.md` before pushing it, and again before
+  merging if it changed since. Show the person the findings first.
+- Get a second, independent review from Codex each time too: `codex review --uncommitted`
+  before pushing, `codex review --base origin/main` before merging. Check each of its
+  findings against the code, then show the person one combined list. Claude decides; when it
+  disagrees with Codex, it tells the person why and records it in `plan.md` ("Review decisions").
 - Leave the commits to the person unless asked. Never force-push, rebase or amend
   commits that are already pushed.
 - Multi-agent builds: `claude --agent orchestrator` (ai-native/playbook/08 §G). The team

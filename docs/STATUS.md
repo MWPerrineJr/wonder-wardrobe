@@ -31,3 +31,8 @@ rule in CLAUDE.md or REVIEW.md, or better, a check.
   happens again, move the test database ports below 32768.
 - preview-test-payments: the plan's file list went stale after functions were
   renamed. Fix the list in the same commit as the rename.
+- connect-accounts-v2: a database read whose error is ignored looks the same as
+  "nothing saved". Check the error before creating or overwriting anything.
+- connect-accounts-v2: setup advice for a Stripe webhook was nearly written
+  before checking how Stripe signs each endpoint, and would have failed. Check
+  how an outside service works before writing steps for it.

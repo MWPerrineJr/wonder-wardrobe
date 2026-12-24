@@ -209,6 +209,23 @@ Complete the go-live steps in the Payments tab, then set `PAYMENTS_ENV=live`
 and `VITE_PAYMENTS_ENV=live` with the live connection id and live webhook
 secret. Do not rely on `STRIPE_LIVE_API_KEY` existing as the switch.
 
+## Stripe Connect, for shop payouts
+
+Turn Connect on in the sandbox and in the live account; each has its own setup.
+
+1. In Stripe, open Connect and choose **Marketplace**: the platform collects payments and
+   pays shops. "Platform" means shops charge clients themselves, which this app doesn't do.
+2. Your platform covers losses and negative balances (not Stripe's Managed Risk), and shops
+   sign up on Stripe's hosted pages.
+3. "Express" may not be offered as a choice. The app asks for the Express Dashboard itself,
+   through Stripe's Accounts v2.
+
+A shop's payout status updates when the owner comes back from Stripe's sign-up pages or
+clicks Refresh status. Stripe sends later changes (`account.updated`) only to an endpoint
+that listens to **Connected accounts**, and that endpoint has its own signing secret. The
+app holds one webhook secret per mode, so don't add that endpoint yet: its events would be
+refused. Never replace the existing secret with it, or plans stop unlocking.
+
 ## Processing fee on payments to shops
 
 Stripe bills its processing fee on booking payments to your account. The app takes
