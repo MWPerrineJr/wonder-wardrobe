@@ -29,7 +29,7 @@ One subscription per shop. Two database checks gate access:
 
 `shops.free_until` is set once, 30 days after migration 0007 runs, for every
 shop that existed then. Owners cannot change it (`shops_protect_plan_columns`).
-Subscribing inside that window starts billing one day after it ends, and never
+Subscribing inside that window starts billing one day after it ends (or after the shop's own trial, if that ends later), and never
 less than 49 hours after checkout (`checkoutTrialEnd`; Stripe's minimum is 48).
 
 The one-time notice to those owners is the `plan-change-notice` email, sent by

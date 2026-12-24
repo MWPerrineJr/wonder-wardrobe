@@ -6,6 +6,7 @@ Branch: `trial-extra-day` · From: intent.md · Approved by: Michael Perrine on 
 
 - `src/lib/trial-events.ts`: checkout's trial end is one day later
 - `src/lib/trial-events.test.ts`, `e2e/full/owner.spec.ts`: expect the extra day
+- `src/components/shop-plan-gate.tsx`, `src/lib/email-templates/plan-change-notice.tsx`: wording
 - `docs/spec.md` (R12), `docs/SETUP-BILLING.md`
 
 ## Order of work
@@ -13,6 +14,11 @@ Branch: `trial-extra-day` · From: intent.md · Approved by: Michael Perrine on 
 1. Tests expect the extra day, and fail.
 2. Add the day where checkout works out the trial end; update the docs.
 3. Run `scripts/check.sh`.
+
+## Deviations
+
+- Review: the free-window banner and email named the day free time ends as the billing date,
+  which is now a day early. Both say the owner won't be charged before it.
 
 ## Risks
 

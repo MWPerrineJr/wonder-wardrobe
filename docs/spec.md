@@ -106,7 +106,7 @@ or explicitly accepted before Build. -->
   trial is 30 days from the day the shop is created (`TRIAL_DAYS` in
   `src/lib/trial.ts`), however late the owner checks out. Checkout adds one free
   day to what is left of the trial or the free window, so Stripe, which rounds
-  down, shows the same number of days as the app. It never sends less than 49
+  down, shows the same number of days as the app (more in the last day). It never sends less than 49
   hours, because Stripe refuses a trial under 48; nobody is charged before the
   date they were told. A trial already started in Stripe keeps its end date. The daily
   `shop-lifecycle` job (08:15 UTC) takes a lapsed shop offline and emails the
