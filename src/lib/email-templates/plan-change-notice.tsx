@@ -55,9 +55,9 @@ const PlanChangeNoticeEmail = ({
             </Text>
           </Section>
           <Text style={text}>
-            To keep it live after that, choose a plan. If you choose one now, your first charge is
-            still on {until}, not today. Plans start at $120 a month or $1,000 a year, renew
-            automatically until you turn off auto-renew, and payments aren't refundable.
+            To keep it live after that, choose a plan. If you choose one now, you won't be charged
+            before {until}. Plans start at $120 a month or $1,000 a year, renew automatically until
+            you turn off auto-renew, and payments aren't refundable.
           </Text>
           {plansUrl ? (
             <Text style={text}>

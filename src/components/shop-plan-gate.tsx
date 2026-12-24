@@ -59,7 +59,7 @@ export function ShopPlanGate({
         <div className="bg-primary/10 border border-primary/30 rounded-xl p-4 flex flex-wrap items-center gap-3 mb-6">
           <p className="text-body-md text-on-surface flex-1">
             Your shop stays live free until <strong>{formatDate(status.freeUntil)}</strong>. Choose
-            a plan to keep it live after that; billing starts on that date, not today.
+            a plan to keep it live after that; you won't be charged before that date.
           </p>
           <Link
             to="/owner/subscribe"

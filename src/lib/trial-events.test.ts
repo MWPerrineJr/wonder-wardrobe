@@ -10,6 +10,8 @@ import {
   trialEventForPlanState,
 } from "./trial-events.ts";
 
+const SECONDS_PER_DAY = 24 * 60 * 60;
+
 describe("signupTrialEndsAt", () => {
   it("adds exactly the trial length to the signup date", () => {
     const start = "2026-01-01T00:00:00.000Z";
@@ -24,15 +26,31 @@ describe("signupTrialEndsAt", () => {
 });
 
 describe("stripeTrialEndFromSignup", () => {
-  it("gives the full window when the shop signed up today", () => {
+  it("gives the full window and the extra day when the shop signed up today", () => {
     const now = new Date("2026-01-01T00:00:00.000Z");
     const anchor = stripeTrialEndFromSignup(now.toISOString(), now);
     assert.ok(anchor.trialEndUnix !== null);
     assert.equal(
       anchor.trialEndUnix,
-      Math.floor(new Date("2026-01-31T00:00:00.000Z").getTime() / 1000),
+      Math.floor(new Date("2026-02-01T00:00:00.000Z").getTime() / 1000),
     );
     assert.equal("daysLeft" in anchor ? anchor.daysLeft : null, TRIAL_DAYS);
+  });
+
+  it("leaves Stripe, which rounds down, showing the same days as our page", () => {
+    const signedUpAt = "2026-01-01T00:00:00.000Z";
+    for (const checkoutAt of [
+      "2026-01-01T00:05:00.000Z",
+      "2026-01-01T23:00:00.000Z",
+      "2026-01-11T15:30:00.000Z",
+      "2026-01-28T12:00:00.000Z",
+    ]) {
+      const now = new Date(checkoutAt);
+      const anchor = stripeTrialEndFromSignup(signedUpAt, now);
+      assert.ok(anchor.trialEndUnix !== null);
+      const stripeDays = Math.floor((anchor.trialEndUnix - now.getTime() / 1000) / SECONDS_PER_DAY);
+      assert.equal(stripeDays, anchor.daysLeft, `checkout at ${checkoutAt}`);
+    }
   });
 
   it("counts from signup, not from checkout day", () => {
@@ -111,7 +129,7 @@ describe("checkoutTrialEnd", () => {
 
   it("uses the free window for an old shop whose signup trial is gone", () => {
     const anchor = checkoutTrialEnd(longAgo, inTenDays, now);
-    assert.equal(anchor.trialEndUnix, Date.parse(inTenDays) / 1000);
+    assert.equal(anchor.trialEndUnix, Date.parse(inTenDays) / 1000 + SECONDS_PER_DAY);
   });
 
   it("keeps the signup trial when it ends after the free window", () => {
