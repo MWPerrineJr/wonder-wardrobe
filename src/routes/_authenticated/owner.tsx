@@ -505,7 +505,7 @@ function buildTourSteps(
       id: "payments",
       tab: "payments",
       title: "Get paid up front",
-      body: "Connect payouts, then choose whether clients pay a deposit or the full amount when they book. It cuts no-shows dramatically.",
+      body: "Accept the processing fee and connect payouts, then choose whether clients pay a deposit or the full amount when they book. It cuts no-shows dramatically.",
       status: prepayDone ? "Prepayment is on" : "Prepayment is off",
       done: prepayDone,
     },

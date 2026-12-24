@@ -34,7 +34,8 @@ USING (
   )
 );
 
--- What came out of the shop's payout for this booking's payment. NULL when it was paid
--- before the fee existed, or not paid online.
+-- The fee on this booking's online payment, set when checkout starts, so it counts only once
+-- payment_status says the payment was made. 0 when it was given back. NULL when the payment
+-- began before the fee existed, or none was asked for.
 ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS processing_fee_cents integer
   CHECK (processing_fee_cents >= 0);

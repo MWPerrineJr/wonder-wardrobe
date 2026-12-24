@@ -40,7 +40,8 @@ Each is its own branch and pull request, in this order.
   > **Payments through The Standing Chair have a processing fee.**
   > 2.9% + 30¢ of each payment, including any tip, comes out of your payout. On a $50.00
   > payment you receive $48.25. Your client pays $50.00, with nothing added.
-  > If you refund a client, the fee isn't returned to you.
+  > If a payment is refunded, even because a client cancelled in time, the fee isn't
+  > returned to you.
   >
   > You don't have to use it. Take cash, your own card reader, or Cash App, Venmo or
   > PayPal instead, and we charge no processing fee. Your provider may charge its own.

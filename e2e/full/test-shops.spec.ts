@@ -69,6 +69,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
         import(/* @vite-ignore */ path);
       const billing = await load("/src/lib/billing.functions.ts");
       const payouts = await load("/src/lib/payouts.functions.ts");
+      const fee = await load("/src/lib/processing-fee.functions.ts");
       const booking = await load("/src/lib/booking.functions.ts");
       const walkIn = await load("/src/lib/walk-in.functions.ts");
       const sandbox = { shopId, environment: "sandbox" };
@@ -81,6 +82,10 @@ test("on a live address, payment and booking actions refuse a test shop", async 
         startPayoutOnboarding: () => payouts.startPayoutOnboarding({ data: sandbox }),
         refreshPayoutAccount: () => payouts.refreshPayoutAccount({ data: sandbox }),
         createPayoutLoginLink: () => payouts.createPayoutLoginLink({ data: sandbox }),
+        acceptCurrentProcessingFee: () =>
+          fee.acceptCurrentProcessingFee({
+            data: { shopId, rateBasisPoints: 290, fixedCents: 30 },
+          }),
         createBooking: () =>
           booking.createBooking({ data: { ...visit, customerPhone: "(555) 010-0101" } }),
         createWalkInBooking: () =>
@@ -106,6 +111,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
     startPayoutOnboarding: `threw ${REFUSED}`,
     refreshPayoutAccount: `threw ${REFUSED}`,
     createPayoutLoginLink: `threw ${REFUSED}`,
+    acceptCurrentProcessingFee: `threw ${REFUSED}`,
     createBooking: "threw Shop not found",
     createWalkInBooking: "threw Shop not found",
   });

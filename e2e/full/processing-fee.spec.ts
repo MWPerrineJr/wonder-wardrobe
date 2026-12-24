@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 
-import { PROCESSING_FEE, processingFeeCents } from "../../src/lib/processing-fee";
+import {
+  PROCESSING_FEE,
+  PROCESSING_FEE_LABEL,
+  PROCESSING_FEE_TERMS,
+  processingFeeCents,
+} from "../../src/lib/processing-fee";
 import { addDays, DEFAULT_TIME_ZONE, toShopDate } from "../../src/lib/booking-time";
 import {
   acceptProcessingFee,
@@ -152,6 +157,12 @@ test("only the shop's owner can accept, and only the rate in force", async ({ pa
     "threw You don't own this shop.",
   );
 
+  expect(
+    await callServerFn(page, "/src/lib/processing-fee.functions.ts", "getFeeAcceptance", {
+      shopId: shop.id,
+    }),
+  ).toBe("threw You don't own this shop.");
+
   await page.evaluate(() => localStorage.clear());
   await signIn(page, shop.owner.email);
   expect(await accept({ shopId: shop.id, ...CURRENT_RATE, rateBasisPoints: 100 })).toBe(
@@ -193,4 +204,15 @@ test("a payment refunded for coming too late gives the shop its fee back", async
     payment_status: "refunded",
     processing_fee_cents: 0,
   });
+});
+
+test("the owners page and the Terms state the fee before anyone signs up", async ({ page }) => {
+  await page.goto("/owners");
+  const section = page.locator("#payments-and-fees");
+  for (const sentence of Object.values(PROCESSING_FEE_TERMS)) {
+    await expect(section.getByText(sentence)).toBeVisible();
+  }
+
+  await page.goto("/terms");
+  await expect(page.getByText(`A processing fee of ${PROCESSING_FEE_LABEL} of`)).toBeVisible();
 });

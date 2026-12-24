@@ -155,7 +155,10 @@ export function PaymentsPanel({
 
   const account = accountQuery.data;
   const ready = account?.chargesEnabled ?? false;
-  const feeAccepted = Boolean(useFeeAcceptance(shopId).data?.acceptedAt);
+  const feeAcceptance = useFeeAcceptance(shopId).data;
+  const feeAccepted = Boolean(feeAcceptance?.acceptedAt);
+  // Unknown while it loads, so an owner who has accepted never sees a warning flash by.
+  const feeNotAccepted = feeAcceptance !== undefined && !feeAccepted;
 
   return (
     <div className="flex flex-col gap-6">
@@ -196,9 +199,9 @@ export function PaymentsPanel({
               }`}
             >
               {ready
-                ? feeAccepted
-                  ? "Ready to accept payments"
-                  : "Paused until you accept the fee"
+                ? feeNotAccepted
+                  ? "Paused until you accept the fee"
+                  : "Ready to accept payments"
                 : account?.connected
                   ? "Setup incomplete"
                   : "Not connected"}
@@ -296,7 +299,7 @@ export function PaymentsPanel({
           </div>
         )}
 
-        {mode !== "off" && !(ready && feeAccepted) && (
+        {mode !== "off" && (!ready || feeNotAccepted) && (
           <p className="text-error text-body-md">
             Accept the processing fee and finish your payout account above, or clients will keep
             booking without paying.

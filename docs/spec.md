@@ -171,7 +171,8 @@ or explicitly accepted before Build. -->
   platform, so each online payment to a shop carries an application fee of
   2.9% + 30¢ (`PROCESSING_FEE` in `src/lib/processing-fee.ts`), the percentage
   rounded up to the cent, which comes out of the shop's payout. The client pays
-  the listed price. The fee is saved on the booking (`processing_fee_cents`).
+  the listed price. The fee is saved on the booking (`processing_fee_cents`) when
+  checkout starts, so it counts only once the payment is made.
   The app takes no online payment for a shop, and doesn't start connecting
   payouts, until its owner has accepted a fee at least as high as today's;
   clients then book without prepaying. Raising the rate needs a new acceptance.
@@ -181,8 +182,8 @@ or explicitly accepted before Build. -->
   changed. The same words (`PROCESSING_FEE_TERMS`) are on the Payments tab,
   `/owners` and in the email sent after accepting; the Terms state the same rate.
   A failed email doesn't undo the acceptance. When the app refunds a payment
-  that came too late, the shop gets its fee back; on any other refund it
-  doesn't. The platform bears the difference on cards that cost more than the
+  that came too late, the shop gets its fee back; on any other refund,
+  including a client's own cancellation, it doesn't. The platform bears the difference on cards that cost more than the
   rate, and Stripe takes disputed payments from the platform, which recovers
   them from the shop by hand.
 

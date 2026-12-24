@@ -218,9 +218,13 @@ the same amount, 2.9% + 30¢, out of the shop's payout (spec R29).
    pricing differs, change `PROCESSING_FEE` in `src/lib/processing-fee.ts` and update
    `POLICIES_LAST_UPDATED`. After a rise, every owner must accept again.
 2. Before publishing, apply migration `0019_processing_fee.sql`. Without it, booking
-   pages of shops with prepayment on fail. To check, this should return 0 rows, not an
+   pages of shops with prepayment on fail, no booking payment is confirmed, payouts can't
+   be connected, and deleting a shop stops halfway. Applying it early is safe. To check, this should return 0 rows, not an
    error: `SELECT * FROM processing_fee_acceptances LIMIT 0;`
-3. After publishing, open Payments in the owner dashboard and accept the fee. Until an
+3. In the preview, before publishing, on a newly connected test shop: prepay with a test
+   card, cancel as the shop, and check that the client is refunded in full. The refund is
+   larger than what the shop received, and only real Stripe shows whether it accepts that.
+4. After publishing, open Payments in the owner dashboard and accept the fee. Until an
    owner does, their clients book without paying online.
 
 Stripe may bill you separately for connected accounts and payouts, and takes disputed

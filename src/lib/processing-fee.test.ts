@@ -45,7 +45,7 @@ describe("what owners are told", () => {
     );
     assert.equal(
       PROCESSING_FEE_TERMS.refunds,
-      "If you refund a client, the fee isn't returned to you.",
+      "If a payment is refunded, even because a client cancelled in time, the fee isn't returned to you.",
     );
     assert.equal(
       PROCESSING_FEE_TERMS.choice,

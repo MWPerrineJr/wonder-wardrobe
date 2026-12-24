@@ -48,7 +48,8 @@ const examplePayout = formatMoney(shopReceivesCents(EXAMPLE_PAYMENT_CENTS));
 export const PROCESSING_FEE_TERMS = {
   title: "Payments through The Standing Chair have a processing fee.",
   cost: `${PROCESSING_FEE_LABEL} of each payment, including any tip, comes out of your payout. On a ${examplePayment} payment you receive ${examplePayout}. Your client pays ${examplePayment}, with nothing added.`,
-  refunds: "If you refund a client, the fee isn't returned to you.",
+  refunds:
+    "If a payment is refunded, even because a client cancelled in time, the fee isn't returned to you.",
   choice:
     "You don't have to use it. Take cash, your own card reader, or Cash App, Venmo or PayPal instead, and we charge no processing fee. Your provider may charge its own.",
 } as const;

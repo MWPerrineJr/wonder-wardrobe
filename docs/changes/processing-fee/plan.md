@@ -64,11 +64,15 @@ the booking itself both ask it. Acceptances are an append-only table only the se
 
 1. Michael compares the fee with his own Stripe pricing.
 2. Merge, then apply migration 0019 **before** publishing (`docs/SETUP-BILLING.md`).
-3. In the preview: accept the fee on a test shop, prepay with a test card, and check in
-   Stripe's sandbox that the payment shows an application fee.
+3. In the preview: accept the fee on a newly connected test shop and prepay with a test card.
+   Stripe's sandbox should show an application fee. Then cancel as the shop: the refund
+   ($50.00) is more than the shop received ($48.25), and must still go through.
 4. Publish, then accept the fee on the live shop.
 
 ## Deviations
+
+- Review: the refund wording now covers a client cancelling in time; the preview guard on
+  accepting the fee has its own test; `/owners` and the Terms are tested for the rate.
 
 - The database test first deleted `customer_b`, which the overlap race uses afterwards, so
   that race would have passed without testing anything. It now makes its own user.
@@ -76,11 +80,11 @@ the booking itself both ask it. Acceptances are an append-only table only the se
 
 ## Proof
 
-| Success criterion | Proved by                                                                            |
-| ----------------- | ------------------------------------------------------------------------------------ |
-| 1                 | `scripts/check.sh`                                                                   |
-| 2                 | `processing-fee.test.ts`; `processing-fee.spec.ts` reads the call to the fake Stripe |
-| 3                 | `processing-fee.spec.ts`: books and connects without accepting                       |
-| 4                 | `97_processing_fee.sql`                                                              |
-| 5                 | `payments-webhook.server.test.ts`; `booking-payments.spec.ts`                        |
-| 6                 | one constant; `processing-fee.test.ts`                                               |
+| Success criterion | Proved by                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| 1                 | `scripts/check.sh`                                                                            |
+| 2                 | `processing-fee.test.ts`; `processing-fee.spec.ts` reads the call to the fake Stripe          |
+| 3                 | `processing-fee.spec.ts`: books and connects without accepting                                |
+| 4                 | `97_processing_fee.sql`                                                                       |
+| 5                 | `processing-fee.spec.ts` (late payment); `customer.spec.ts` (cancellation, exact refund call) |
+| 6                 | one constant; `processing-fee.test.ts`; `processing-fee.spec.ts` (screen, `/owners`, Terms)   |
