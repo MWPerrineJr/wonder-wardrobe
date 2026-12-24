@@ -237,6 +237,7 @@ export type Database = {
           payment_environment: string | null
           payment_status: string
           price_cents: number
+          processing_fee_cents: number | null
           provider_id: string | null
           refunded_cents: number
           service_id: string
@@ -266,6 +267,7 @@ export type Database = {
           payment_environment?: string | null
           payment_status?: string
           price_cents: number
+          processing_fee_cents?: number | null
           provider_id?: string | null
           refunded_cents?: number
           service_id: string
@@ -294,6 +296,7 @@ export type Database = {
           payment_environment?: string | null
           payment_status?: string
           price_cents?: number
+          processing_fee_cents?: number | null
           provider_id?: string | null
           refunded_cents?: number
           service_id?: string
@@ -805,6 +808,42 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      processing_fee_acceptances: {
+        Row: {
+          accepted_at: string
+          accepted_by: string | null
+          fixed_cents: number
+          id: string
+          rate_basis_points: number
+          shop_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          accepted_by?: string | null
+          fixed_cents: number
+          id?: string
+          rate_basis_points: number
+          shop_id: string
+        }
+        Update: {
+          accepted_at?: string
+          accepted_by?: string | null
+          fixed_cents?: number
+          id?: string
+          rate_basis_points?: number
+          shop_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "processing_fee_acceptances_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
