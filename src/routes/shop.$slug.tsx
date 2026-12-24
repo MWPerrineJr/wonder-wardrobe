@@ -4,6 +4,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { getPublicShopBySlug } from "@/lib/shops.functions";
 import { ShopMap } from "@/components/shop-map";
 import { SiteBrand } from "@/components/site-brand";
+import { ThemeMenu } from "@/components/theme-menu";
 import { SocialLinks } from "@/components/social-links";
 import { sameAsUrls } from "@/lib/social-links";
 import { BookingPanel } from "@/components/booking-panel";
@@ -159,6 +160,7 @@ function ShopPage() {
           </Link>
         </div>
         <div className="flex items-center gap-4">
+          <ThemeMenu />
           <button className="text-on-surface-variant hover:text-primary">
             <Icon name="notifications" />
           </button>
@@ -169,22 +171,22 @@ function ShopPage() {
       </nav>
 
       <main className="flex-grow w-full max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-8 md:py-12 flex flex-col gap-12 pb-32 md:pb-12">
-        <section className="relative rounded-xl overflow-hidden border border-border-subtle h-[300px] md:h-[400px]">
+        <section className="relative rounded-xl overflow-hidden border border-border-subtle bg-photo-fade h-[300px] md:h-[400px]">
           <div
             className="absolute inset-0 bg-cover bg-center opacity-60"
             style={{ backgroundImage: `url('${shop.cover_image_url ?? FALLBACK_HERO}')` }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/60 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-photo-fade/90 via-photo-fade/60 to-transparent" />
           <div className="absolute bottom-0 left-0 p-6 md:p-10 flex flex-col md:flex-row items-end gap-6 w-full">
             <div className="w-24 h-24 md:w-32 md:h-32 rounded-full border-2 border-primary overflow-hidden shrink-0 bg-surface flex items-center justify-center text-primary font-headline-lg">
               {shop.name.charAt(0)}
             </div>
             <div className="flex-grow">
-              <h1 className="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-2">
+              <h1 className="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-photo mb-2">
                 {shop.name}
               </h1>
               {shop.address && (
-                <p className="font-body-lg text-body-lg text-on-surface-variant flex items-center gap-2">
+                <p className="font-body-lg text-body-lg text-on-photo/80 flex items-center gap-2">
                   <Icon name="location_on" className="text-[18px]" />
                   {shop.address}
                 </p>

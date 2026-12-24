@@ -90,6 +90,10 @@
   --color-negative: #d87868;
   --color-caution: #c49a5d;
 
+  /* Text over a photo: the same in both themes, because the photo's fade stays dark */
+  --color-photo-fade: #121416;
+  --color-on-photo: #e3e1da;
+
   /* Fonts */
   --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
   --font-body-md: "Figtree", ui-sans-serif, system-ui, sans-serif;
@@ -139,6 +143,93 @@
   --container-container-max: 1280px;
 }
 
+/*
+ * Light theme: the same tokens on warm paper, with a deeper rust so it stays
+ * readable. src/lib/theme-contrast.test.ts checks the contrast.
+ */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-primary: #8a4a32;
+  --color-on-primary: #fff8f4;
+  --color-primary-container: #f3d9cd;
+  --color-on-primary-container: #4a2114;
+  --color-primary-fixed: #e8b9a4;
+  --color-primary-fixed-dim: #d49a82;
+  --color-on-primary-fixed: #24120c;
+  --color-on-primary-fixed-variant: #6b3626;
+  --color-secondary: #566062;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #e0e3e2;
+  --color-on-secondary-container: #2b3133;
+  --color-secondary-fixed: #d5d9d8;
+  --color-secondary-fixed-dim: #b9bebd;
+  --color-on-secondary-fixed: #171a1c;
+  --color-on-secondary-fixed-variant: #3d4244;
+  --color-tertiary: #7a5b47;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #efdfd3;
+  --color-on-tertiary-container: #3f2c20;
+  --color-tertiary-fixed: #e6cfbf;
+  --color-tertiary-fixed-dim: #cdb09c;
+  --color-on-tertiary-fixed: #21150f;
+  --color-on-tertiary-fixed-variant: #5c4434;
+  --color-error: #a83a2b;
+  --color-on-error: #ffffff;
+  --color-error-container: #f8dcd6;
+  --color-on-error-container: #5c1a11;
+  --color-background: #f7f3ee;
+  --color-on-background: #231f1c;
+  --color-surface: #ffffff;
+  --color-on-surface: #231f1c;
+  --color-surface-variant: #e9e1d8;
+  --color-on-surface-variant: #574f49;
+  --color-surface-dim: #e5ddd4;
+  --color-surface-bright: #ffffff;
+  --color-surface-deep: #efe8e0;
+  --color-surface-elevated: #ffffff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #fbf8f4;
+  --color-surface-container: #f1ebe4;
+  --color-surface-container-high: #e9e1d8;
+  --color-surface-container-highest: #e0d6cb;
+  --color-surface-tint: #8a4a32;
+  --color-inverse-surface: #2b2623;
+  --color-inverse-on-surface: #f7f3ee;
+  --color-inverse-primary: #d49a82;
+  --color-outline: #857a71;
+  --color-outline-variant: #cdc1b5;
+  --color-border-subtle: #ddd3c8;
+  --color-text-muted: #6b625b;
+  --color-electric-blue: #4f7278;
+  --color-classic-gold: #8a6116;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #231f1c;
+  --color-accent: #f3e2d9;
+  --color-accent-foreground: #4a2b21;
+  --color-muted: #f1ebe4;
+  --color-muted-foreground: #61584f;
+  --color-border: #d3c8bc;
+  --color-input: #b8aca0;
+  --color-ring: #8a4a32;
+  --color-primary-foreground: #fff8f4;
+  --color-secondary-foreground: #ffffff;
+  --color-destructive: #ad3d2d;
+  --color-destructive-foreground: #fff8f4;
+  --color-chart-1: #a85a3c;
+  --color-chart-2: #4f7278;
+  --color-chart-3: #8a6a52;
+  --color-chart-4: #56637a;
+  --color-chart-5: #7d5a68;
+  --color-chart-6: #666b6c;
+  --color-positive: #34694a;
+  --color-negative: #ad3f31;
+  --color-caution: #8a6116;
+
+  /* Text over a photo: the same in both themes, because the photo's fade stays dark */
+  --color-photo-fade: #121416;
+  --color-on-photo: #e3e1da;
+}
+
 @layer base {
   html,
   body {
@@ -153,7 +244,7 @@
 
 /* Shared component styles */
 .glass-panel {
-  background: rgba(24, 27, 29, 0.9);
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--color-border-subtle);

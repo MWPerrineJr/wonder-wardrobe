@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { ProviderSchedule } from "@/components/provider-schedule";
+import { ThemeMenu } from "@/components/theme-menu";
 import { useAuth } from "@/hooks/use-auth";
 import { getMyProviderProfile } from "@/lib/provider.functions";
 
@@ -132,6 +133,7 @@ function ProviderPage() {
             >
               <Icon name="storefront" className="text-[20px]" /> Browse shops
             </Link>
+            <ThemeMenu />
           </div>
         </header>
 

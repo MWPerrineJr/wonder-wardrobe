@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { useAuth } from "@/hooks/use-auth";
 import { ConfirmSignOutDialog } from "@/components/confirm-sign-out";
+import { ThemeMenu } from "@/components/theme-menu";
 
 /** Only allow same-site relative paths; rejects //, /\, backslashes and control chars. */
 function safeNextPath(raw: unknown): string | undefined {
@@ -179,6 +180,9 @@ function AuthPage() {
   return (
     <>
       <div className="min-h-screen bg-background text-on-background flex items-center justify-center px-4 py-12 font-body-md">
+        <div className="fixed top-3 right-3">
+          <ThemeMenu />
+        </div>
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
             <Link

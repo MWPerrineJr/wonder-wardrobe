@@ -337,6 +337,16 @@ Each needs a test.
 - A shop with prepayment on whose owner hasn't accepted today's processing fee:
   clients book without paying online (R29).
 
+- **R30 Light and dark.** Anyone can choose Light, Dark or System (the device's
+  setting) from the theme menu: next to the account menu, and on the sign-in,
+  account, shop list, schedule and policy pages. On a phone the home page has it
+  in the footer; the shop page has it on wider screens only. A new visitor gets
+  dark. The choice is saved on the device, not the account, and is set before the
+  page first appears. If the browser blocks storage, a choice lasts until the page
+  is reloaded. Both themes use the same color names in `src/styles.css`; a shop's
+  banner photo stays dark in both. Emails and Stripe's payment form don't follow
+  the choice.
+
 ## Architecture and deliverables
 
 A TanStack Start (React 19) app, built with Vite and run with Bun, and hosted
@@ -428,6 +438,10 @@ editor.
   (unit); the fee on a real checkout call, a shop without a current acceptance,
   who may accept, connecting payouts, and refunds (browser, full); who can read
   and write acceptances (database).
+- **Light and dark (R30):** the rule, the page-head script against that rule,
+  blocked storage, and the contrast of the light colors (unit); a new visitor,
+  a saved choice after a reload, System following the device, and no wrong theme
+  while loading (browser, smoke).
 - **Database:** `bun run test:db` runs `supabase/tests/*.sql` against a local
   database, inside one transaction that's rolled back.
 - **Browser:** the Playwright smoke tests (`e2e/*.spec.ts`) use fake auth and
