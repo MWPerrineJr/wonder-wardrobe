@@ -127,7 +127,8 @@ or explicitly accepted before Build. -->
     test or live mode (R27). A shop's payout account is created with Stripe's
     Accounts v2, once per shop and mode: US, Express Dashboard, with the
     platform covering Stripe's fees and losses. It needs the owner's email;
-    without one the owner is told to add it.
+    without one the owner is told to add it. If the app can't read whether the
+    shop already has an account, it stops instead of creating another.
   - Calendar: Google Calendar, through Lovable's connector.
   - Email: Lovable email, for auth emails, transactional emails and survey
     invites.
@@ -420,8 +421,9 @@ editor.
     the shop or the customer, and the admin registry leaves it out (browser,
     full); an owner can't create a test shop (database);
   - a shop isn't created while `PAYMENTS_ENV` is unset or wrong (unit).
-- **Payout accounts (R14):** the request sent to Stripe and the missing email
-  (unit); one account per shop, reused when connecting again (browser, full).
+- **Payout accounts (R14):** the request sent to Stripe (unit); the missing
+  email, one account per shop, reused when connecting again, and a failed lookup
+  that creates none (browser, full).
 - **Processing fee (R29):** the amount, the acceptance rule and the wording
   (unit); the fee on a real checkout call, a shop without a current acceptance,
   who may accept, connecting payouts, and refunds (browser, full); who can read

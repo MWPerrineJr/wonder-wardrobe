@@ -4,8 +4,9 @@
  * test run can never charge a card, send an email or reach the hosted site.
  * It also writes the daily AI shop report; every other AI call is refused.
  * Each Stripe call is appended to E2E_STRIPE_LOG for the tests to check.
+ * A test can make one shop's or owner's local request go wrong through E2E_FAULTS.
  */
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 
 const STRIPE_GATEWAY = "https://connector-gateway.lovable.dev/stripe/";
 const AI_GATEWAY = "https://ai.gateway.lovable.dev/v1/chat/completions";
@@ -73,10 +74,29 @@ function aiReportResponse() {
   return new Response(body, { headers: { "content-type": "text/event-stream" } });
 }
 
+const hasFault = (name, id) =>
+  readFileSync(process.env.E2E_FAULTS, "utf8").split("\n").includes(`${name} ${id}`);
+
+/** The local database and login server, except where a test asked for a fault. */
+async function localResponse(input, init, method, url) {
+  if (method === "GET" && url.pathname === "/rest/v1/shop_payout_accounts") {
+    const shopId = url.searchParams.get("shop_id")?.replace("eq.", "");
+    if (hasFault("payout-lookup-fails", shopId)) {
+      return Response.json({ message: "Test fault: lookup failed" }, { status: 500 });
+    }
+  }
+  const response = await realFetch(input, init);
+  if (method === "GET" && url.pathname === "/auth/v1/user" && response.ok) {
+    const user = await response.clone().json();
+    if (hasFault("owner-has-no-email", user.id)) return Response.json({ ...user, email: "" });
+  }
+  return response;
+}
+
 globalThis.fetch = async (input, init) => {
   const request = new Request(input, init);
   const url = new URL(request.url);
-  if (LOCAL_HOSTS.has(url.hostname)) return realFetch(input, init);
+  if (LOCAL_HOSTS.has(url.hostname)) return localResponse(input, init, request.method, url);
   if (request.url === AI_GATEWAY && (await request.clone().text()).includes("operations report")) {
     return aiReportResponse();
   }

@@ -1,5 +1,5 @@
 import { createHmac, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 
 import { test as base, expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
@@ -302,6 +302,11 @@ export function stripeCalls(matches: (call: StripeCall) => boolean): StripeCall[
     .filter(Boolean)
     .map((line) => JSON.parse(line) as StripeCall)
     .filter(matches);
+}
+
+/** Makes the app's own request go wrong for one shop or owner (see fake-stripe.mjs). */
+export function injectFault(name: "payout-lookup-fails" | "owner-has-no-email", id: string) {
+  appendFileSync(requiredEnv("E2E_FAULTS"), `${name} ${id}\n`);
 }
 
 export async function loginExists(userId: string): Promise<boolean> {

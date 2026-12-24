@@ -14,9 +14,9 @@ import { RETURN_PATHS, resolveAppReturnUrl } from "@/lib/return-url";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-// Shop-owned payout accounts (Stripe Connect, with the Express Dashboard). Client prepayments are
-// charged on the platform and transferred to the shop's own account, less the
-// processing fee (R29).
+// Shop-owned payout accounts (Stripe Connect, with the Express Dashboard).
+// Client prepayments are charged on the platform and transferred to the shop's
+// own account, less the processing fee (R29).
 
 const envSchema = z.enum(["sandbox", "live"]);
 
@@ -88,12 +88,14 @@ export const startPayoutOnboarding = createServerFn({ method: "POST" })
       const stripe = createStripeClient(environment);
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-      const { data: existing } = await context.supabase
+      const { data: existing, error: lookupError } = await context.supabase
         .from("shop_payout_accounts")
         .select("stripe_account_id")
         .eq("shop_id", shop.id)
         .eq("environment", environment)
         .maybeSingle();
+      // Carrying on would create a second account and save it over the shop's own.
+      if (lookupError) throw dbError(lookupError, "payouts");
 
       let accountId = existing?.stripe_account_id ?? null;
       if (!accountId) {

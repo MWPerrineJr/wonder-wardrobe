@@ -18,6 +18,7 @@ import {
   createUser,
   expect,
   fillSignIn,
+  injectFault,
   sendBookingPaidEvent,
   stripeCalls,
   test,
@@ -57,6 +58,15 @@ const checkoutsFor = (bookingId: string) =>
   stripeCalls(
     (c) => c.path === "checkout/sessions" && c.params["metadata[booking_id]"] === bookingId,
   );
+
+const connectPayouts = (page: Page, shop: TestShop) =>
+  callServerFn(page, "/src/lib/payouts.functions.ts", "startPayoutOnboarding", {
+    shopId: shop.id,
+    environment: "sandbox",
+  });
+
+const accountsCreatedFor = (shop: TestShop) =>
+  stripeCalls((c) => c.path === "v2/core/accounts" && JSON.stringify(c.params).includes(shop.id));
 
 async function acceptancesOf(shop: TestShop) {
   const { data } = await admin
@@ -112,13 +122,9 @@ test("an owner must accept the fee before connecting payouts", async ({ page }) 
   await signIn(page, shop.owner.email);
 
   await test.step("the server refuses to start without it", async () => {
-    const outcome = await callServerFn(
-      page,
-      "/src/lib/payouts.functions.ts",
-      "startPayoutOnboarding",
-      { shopId: shop.id, environment: "sandbox" },
+    expect(await connectPayouts(page, shop)).toBe(
+      "threw Accept the processing fee before connecting payouts.",
     );
-    expect(outcome).toBe("threw Accept the processing fee before connecting payouts.");
   });
 
   await test.step("the payments screen explains it and waits for the box", async () => {
@@ -146,18 +152,9 @@ test("an owner must accept the fee before connecting payouts", async ({ page }) 
   });
 
   await test.step("Stripe was asked for one account, and connecting again reuses it", async () => {
-    const again = await callServerFn(
-      page,
-      "/src/lib/payouts.functions.ts",
-      "startPayoutOnboarding",
-      { shopId: shop.id, environment: "sandbox" },
-    );
-    expect(again).toMatch(/^returned \{"url":/);
+    expect(await connectPayouts(page, shop)).toMatch(/^returned \{"url":/);
 
-    const created = stripeCalls(
-      (c) => c.path === "v2/core/accounts" && c.params["contact_email"] === shop.owner.email,
-    );
-    expect(created.map((c) => c.params)).toEqual([
+    expect(accountsCreatedFor(shop).map((c) => c.params)).toEqual([
       payoutAccountRequest(shop, { id: shop.owner.id, email: shop.owner.email }),
     ]);
     const links = stripeCalls(
@@ -165,6 +162,34 @@ test("an owner must accept the fee before connecting payouts", async ({ page }) 
     );
     expect(links).toHaveLength(2);
   });
+});
+
+test("a failed lookup never replaces a shop's payout account", async ({ page }) => {
+  const shop = await createShopOnTrial({ prepay: "full" });
+  const savedAccount = () =>
+    admin.from("shop_payout_accounts").select("stripe_account_id").eq("shop_id", shop.id).single();
+  const before = (await savedAccount()).data;
+  await signIn(page, shop.owner.email);
+  injectFault("payout-lookup-fails", shop.id);
+
+  expect(await connectPayouts(page, shop)).toBe(
+    'returned {"error":"Something went wrong, please try again."}',
+  );
+
+  expect(accountsCreatedFor(shop)).toEqual([]);
+  expect((await savedAccount()).data).toEqual(before);
+});
+
+test("an owner without an email is told to add one before connecting payouts", async ({ page }) => {
+  const shop = await createShopOnTrial();
+  await acceptProcessingFee(shop);
+  await signIn(page, shop.owner.email);
+  injectFault("owner-has-no-email", shop.owner.id);
+
+  expect(await connectPayouts(page, shop)).toBe(
+    'returned {"error":"Add an email address to your account before connecting payouts."}',
+  );
+  expect(accountsCreatedFor(shop)).toEqual([]);
 });
 
 test("only the shop's owner can accept, and only the rate in force", async ({ page }) => {

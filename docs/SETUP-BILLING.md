@@ -220,6 +220,12 @@ Turn Connect on in the sandbox and in the live account; each has its own setup.
 3. "Express" may not be offered as a choice. The app asks for the Express Dashboard itself,
    through Stripe's Accounts v2.
 
+A shop's payout status updates when the owner comes back from Stripe's sign-up pages or
+clicks Refresh status. Stripe sends later changes (`account.updated`) only to an endpoint
+that listens to **Connected accounts**, and that endpoint has its own signing secret. The
+app holds one webhook secret per mode, so don't add that endpoint yet: its events would be
+refused. Never replace the existing secret with it, or plans stop unlocking.
+
 ## Processing fee on payments to shops
 
 Stripe bills its processing fee on booking payments to your account. The app takes
