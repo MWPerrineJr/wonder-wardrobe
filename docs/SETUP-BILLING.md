@@ -165,19 +165,27 @@ uses `PAYMENTS_ENV`, so thestandingchair.com can't charge in test mode.
 - **Refunds and cancellations** use the mode the payment was made in
   (`bookings.payment_environment`, `subscriptions.environment`).
 
-Settings in Lovable (names only; never paste a secret into chat):
+Settings (names only; never paste a secret into chat). They go in Lovable's secrets,
+except where noted:
 
 - `STRIPE_SANDBOX_API_KEY` and `PAYMENTS_SANDBOX_WEBHOOK_SECRET`, next to the
   live ones.
 - `VITE_PAYMENTS_SANDBOX_CLIENT_TOKEN`: the sandbox publishable key
-  (`pk_test_…`). Publishable keys are safe in the browser.
+  (`pk_test_…`). This one goes in the committed `.env.production`, not in Lovable's
+  secrets: Lovable builds both the preview and the live site from that file.
+  Publishable keys are safe in the browser. Don't add it to `.env.development`.
 - `APP_URL_ALLOWLIST` includes the preview address, so Stripe returns there
   after checkout.
-- A Stripe sandbox webhook endpoint at
+- A Stripe sandbox webhook endpoint whose signing secret is the one in
+  `PAYMENTS_SANDBOX_WEBHOOK_SECRET`. Events must reach the live site, at
   `https://thestandingchair.com/api/public/payments/webhook?env=sandbox`: the
-  live site takes sandbox events. The preview needs a Lovable sign-in, so Stripe
-  can't reach it.
-- `PAYMENTS_ENV` and `VITE_PAYMENTS_ENV` stay `live`.
+  preview needs a Lovable sign-in, so Stripe can't reach it. Connecting Stripe in
+  Lovable made its own endpoints, and a test plan unlocked on 2026-12-23 with the
+  secret as it was, so leave the secret alone and don't add another endpoint. If a
+  test plan doesn't unlock, open Stripe's sandbox, Developers, Webhooks, and see
+  which endpoint's deliveries succeed before changing anything.
+- `PAYMENTS_ENV` stays `live`. So does `VITE_PAYMENTS_ENV`, which is also set in
+  `.env.production`.
 
 If a test setting is missing, the preview refuses payments and names the
 missing setting; it never falls back to live.
