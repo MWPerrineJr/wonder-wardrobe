@@ -148,10 +148,11 @@ export function SetupTour({
         type="button"
         aria-label="Close tour"
         onClick={onDismiss}
-        className="absolute inset-0 w-full h-full bg-on-surface/60 cursor-default"
+        className={`absolute inset-0 w-full h-full cursor-default ${spotlight ? "" : "bg-black/60"}`}
       />
       {spotlight && (
         <div
+          data-testid="tour-highlight"
           className="absolute rounded-xl border-2 border-primary pointer-events-none transition-all duration-200"
           style={{
             top: spotlight.top,

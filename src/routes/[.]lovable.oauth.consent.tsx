@@ -124,7 +124,7 @@ function Consent() {
           </div>
         )}
         {err && (
-          <p role="alert" className="text-body-sm text-red-500">
+          <p role="alert" className="text-body-sm text-error">
             {err}
           </p>
         )}

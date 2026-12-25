@@ -69,3 +69,17 @@ test("a saved theme causes no mismatch when the app takes over the page", async 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   expect(problems).toEqual([]);
 });
+
+for (const [theme, mutedText] of [
+  ["light", "rgb(107, 98, 91)"],
+  ["dark", "rgb(146, 151, 150)"],
+] as const) {
+  test(`example text in empty fields is readable in the ${theme} theme`, async ({ page }) => {
+    await page.addInitScript((saved) => localStorage.setItem("tsc_theme", saved), theme);
+    await page.goto("/auth");
+    const color = await page
+      .getByPlaceholder("you@example.com")
+      .evaluate((field) => getComputedStyle(field, "::placeholder").color);
+    expect(color).toBe(mutedText);
+  });
+}

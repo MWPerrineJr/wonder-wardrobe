@@ -19,7 +19,7 @@ export type ShopLinkValues = {
 };
 
 const field =
-  "bg-surface-container border border-border-subtle rounded-lg px-3 py-2 text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:outline-none w-full";
+  "bg-surface-container border border-border-subtle rounded-lg px-3 py-2 text-on-surface focus:border-primary focus:outline-none w-full";
 const label = "font-label-md text-label-md text-on-surface-variant";
 
 export function ShopLinksPanel({

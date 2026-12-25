@@ -240,6 +240,10 @@
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
   }
+  /* Tailwind's default is half-transparent text, too faint on the light theme's fields */
+  ::placeholder {
+    color: var(--color-text-muted);
+  }
 }
 
 /* Shared component styles */

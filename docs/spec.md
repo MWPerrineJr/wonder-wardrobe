@@ -471,9 +471,10 @@ editor.
   who may accept, connecting payouts, and refunds (browser, full); who can read
   and write acceptances (database).
 - **Light and dark (R30):** the rule, the page-head script against that rule,
-  blocked storage, and the contrast of the light colors (unit); a new visitor,
-  a saved choice after a reload, System following the device, and no wrong theme
-  while loading (browser, smoke).
+  blocked storage, the contrast of the light colors, and no fixed red or faint
+  example text (unit); a new visitor, a saved choice after a reload, System
+  following the device, no wrong theme while loading, and example text in empty
+  fields in both themes (browser, smoke).
 - **Database:** `bun run test:db` runs `supabase/tests/*.sql` against a local
   database, inside one transaction that's rolled back.
 - **Browser:** the Playwright smoke tests (`e2e/*.spec.ts`) use fake auth and
