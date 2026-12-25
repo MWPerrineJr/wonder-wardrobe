@@ -1758,6 +1758,13 @@ export type Database = {
         Args: { p_booking_id: string }
         Returns: boolean
       }
+      booking_occupies_slot: {
+        Args: {
+          p_hold_expires_at: string
+          p_status: Database["public"]["Enums"]["booking_status"]
+        }
+        Returns: boolean
+      }
       close_day: {
         Args: {
           p_counted_cash_cents: number

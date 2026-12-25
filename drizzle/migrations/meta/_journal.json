@@ -169,6 +169,13 @@
       "when": 1798228833105,
       "tag": "0023_booking_slot_check",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798231675584,
+      "tag": "0024_apply_pending_0023",
+      "breakpoints": true
     }
   ]
 }
