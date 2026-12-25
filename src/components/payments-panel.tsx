@@ -128,7 +128,8 @@ export function PaymentsPanel({
       updateShop({ data: { shopId, patch: { prepay_mode: mode, deposit_percent: percent } } }),
     onSuccess: () => {
       toast.success("Prepayment settings saved.");
-      qc.invalidateQueries({ queryKey: ["my-shops"] });
+      qc.invalidateQueries({ queryKey: ["owner", "shops"] });
+      qc.invalidateQueries({ queryKey: ["public"] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not save settings"),
   });
@@ -148,7 +149,8 @@ export function PaymentsPanel({
       }),
     onSuccess: () => {
       toast.success("Cancellation policy saved.");
-      qc.invalidateQueries({ queryKey: ["my-shops"] });
+      qc.invalidateQueries({ queryKey: ["owner", "shops"] });
+      qc.invalidateQueries({ queryKey: ["public"] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not save policy"),
   });

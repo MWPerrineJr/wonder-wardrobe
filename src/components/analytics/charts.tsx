@@ -48,6 +48,11 @@ function tickInterval(count: number): number {
   return Math.ceil(count / 10) - 1;
 }
 
+/** Without this, Recharts writes each label in its bar's color, which can be too faint to read. */
+function legendLabel(name: string) {
+  return <span className="text-on-surface-variant">{name}</span>;
+}
+
 export function RevenueTrend({ series }: { series: SeriesPoint[] }) {
   const hasData = series.some((p) => p.revenueBookedCents > 0 || p.revenueCollectedCents > 0);
   return (
@@ -90,7 +95,8 @@ export function RevenueTrend({ series }: { series: SeriesPoint[] }) {
               <Legend
                 verticalAlign="top"
                 height={28}
-                wrapperStyle={{ fontSize: 12, color: "var(--color-on-surface-variant)" }}
+                wrapperStyle={{ fontSize: 12 }}
+                formatter={legendLabel}
               />
               <Area
                 type="monotone"
@@ -155,7 +161,8 @@ export function BookingsTrend({ series }: { series: SeriesPoint[] }) {
               <Legend
                 verticalAlign="top"
                 height={28}
-                wrapperStyle={{ fontSize: 12, color: "var(--color-on-surface-variant)" }}
+                wrapperStyle={{ fontSize: 12 }}
+                formatter={legendLabel}
               />
               <Bar stackId="s" name="Completed" dataKey="completed" fill={CHART_COLORS[1]} />
               <Bar stackId="s" name="Confirmed" dataKey="confirmed" fill={CHART_COLORS[0]} />

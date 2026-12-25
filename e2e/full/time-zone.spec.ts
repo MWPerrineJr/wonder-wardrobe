@@ -86,3 +86,26 @@ test("a new shop starts on the time zone of the owner's device", async ({ page }
   const { data } = await admin.from("shops").select("timezone").eq("slug", slug).single();
   expect(data?.timezone).toBe("America/Los_Angeles");
 });
+
+test.describe("on a device whose date is never the shop's date", () => {
+  test.use({ timezoneId: "Pacific/Pago_Pago" });
+
+  test("the schedule opens on the shop's today", async ({ page }) => {
+    // 25 hours ahead of the device, so the two are on different days at any time.
+    const shop = await createShopOnTrial({ timeZone: "Pacific/Kiritimati" });
+    const customer = await createUser("customer");
+    await addBooking(shop, customer.id, new Date());
+
+    await page.goto("/auth?next=/provider");
+    await fillSignIn(page, shop.owner.email);
+    await expect(page.locator('input[type="date"]')).toHaveValue(
+      toShopDate(new Date(), "Pacific/Kiritimati"),
+    );
+    await expect(page.getByText("Casey Customer")).toBeVisible();
+
+    await page.getByRole("button", { name: "Next day" }).click();
+    await expect(page.getByText("Casey Customer")).toBeHidden();
+    await page.getByRole("button", { name: "Today" }).first().click();
+    await expect(page.getByText("Casey Customer")).toBeVisible();
+  });
+});

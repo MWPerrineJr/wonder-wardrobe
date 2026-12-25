@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -99,9 +99,11 @@ const Icon = ({ name, className = "" }: { name: string; className?: string }) =>
 export function ProviderSchedule() {
   const { user, loading } = useAuth();
   const qc = useQueryClient();
-  const todayIso = useMemo(() => isoDate(new Date()), []);
+  // The device's date until the shop's own arrives with the first appointments.
+  const [todayIso, setTodayIso] = useState(() => isoDate(new Date()));
   const [view, setView] = useState<ViewMode>("day");
-  const [anchor, setAnchor] = useState(todayIso);
+  const [chosenDay, setAnchor] = useState<string | null>(null);
+  const anchor = chosenDay ?? todayIso;
 
   // Visible date range for the active view (inclusive dates).
   const range = useMemo(() => {
@@ -122,6 +124,11 @@ export function ProviderSchedule() {
         data: { startDate: range.start, endDate: range.end },
       }),
   });
+
+  const shopToday = rangeQuery.data?.schedule?.today;
+  useEffect(() => {
+    if (shopToday) setTodayIso(shopToday);
+  }, [shopToday]);
 
   // Cancelling gives a prepaid customer their money back, so it asks first.
   const [toCancel, setToCancel] = useState<ProviderBooking | null>(null);

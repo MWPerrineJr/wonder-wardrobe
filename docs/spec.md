@@ -87,7 +87,9 @@ or explicitly accepted before Build. -->
   providers are added by name, renamed and paused), hours and time zone,
   links, cancellation policy, payouts and prepayment, billing, analytics,
   feedback, clients and support. Providers added by name can't sign in.
-- **R8 Providers.** A signed-in provider sees their schedule for a date range
+- **R8 Providers.** The schedule opens on today at the shop (the first one, for
+  someone with several), not on the device's date.
+  A signed-in provider sees their schedule for a date range
   and sets a booking's status.
 - **R9 Analytics.** Analytics cover 7 to 365 days (default 30) on the shop's
   clock. An AI briefing explains the numbers once the range has enough

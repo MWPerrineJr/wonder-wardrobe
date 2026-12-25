@@ -32,8 +32,8 @@ export type ProviderBooking = {
 };
 
 export type ProviderDay = {
-  /** Whose appointments these are; null when the account has no shop or provider profile. */
-  schedule: { title: string; shopNames: string } | null;
+  /** Whose appointments these are, and today at their (first) shop; null when the account has no shop or provider profile. */
+  schedule: { title: string; shopNames: string; today: string } | null;
   bookings: ProviderBooking[];
 };
 
@@ -85,10 +85,10 @@ async function findScheduleScope(
   userId: string,
 ): Promise<ScheduleScope | null> {
   const [shops, seats] = await Promise.all([
-    supabase.from("shops").select("id, name").eq("owner_id", userId).order("created_at"),
+    supabase.from("shops").select("id, name, timezone").eq("owner_id", userId).order("created_at"),
     supabase
       .from("providers")
-      .select("id, display_name, shop:shops(name)")
+      .select("id, display_name, shop:shops(name, timezone)")
       .eq("user_id", userId)
       .order("created_at"),
   ]);
@@ -100,6 +100,7 @@ async function findScheduleScope(
   if (seats.data.length) filters.push(`provider_id.in.(${seats.data.map((p) => p.id).join(",")})`);
   if (!filters.length) return null;
 
+  const firstShop = shops.data[0] ?? seats.data[0]!.shop;
   const shopNames = new Set([
     ...shops.data.map((s) => s.name),
     ...seats.data.map((p) => p.shop.name),
@@ -110,6 +111,7 @@ async function findScheduleScope(
     schedule: {
       title: shops.data.length ? "All providers" : seats.data[0]!.display_name,
       shopNames: [...shopNames].join(", "),
+      today: toShopDate(new Date(), firstShop.timezone),
     },
   };
 }
