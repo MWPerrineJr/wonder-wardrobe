@@ -1,0 +1,105 @@
+# Plan: expenses and monthly profit
+
+Branch: `expenses-profit` · From: intent.md (2026-12-24) · Approved by: not yet
+
+## Choices to check
+
+1. **Money counts when it moves.** A deposit counts in the month it was paid, not the month of the
+   visit. This matches the daily totals.
+2. **Tips are shown on their own line, outside profit.** In a one-person shop they're the owner's
+   too, so the page also shows profit plus tips.
+3. **Sales tax collected isn't income.** It's taken out and shown, because the shop owes it.
+4. **Stripe's processing fees are taken out automatically.** The owner doesn't log them.
+5. **Expenses can be edited and deleted**, unlike sales. They're the owner's own notes.
+6. **Repeating expenses** are monthly only. They're added when the owner opens the page or
+   downloads the file, so no new daily job is needed. Changing one affects later months only.
+7. **It lives in the Sales tab**, as Day, Month and Expenses. The dashboard already has ten tabs.
+8. **Missing sales are pointed out.** The month shows how many completed appointments were never
+   checked out, because their money isn't in the total.
+
+## Example
+
+| Month               |               |
+| ------------------- | ------------- |
+| Money received      | $4,200.00     |
+| Sales tax collected | − $110.00     |
+| Tips                | − $380.00     |
+| Processing fees     | − $26.00      |
+| Expenses            | − $1,640.00   |
+| **Profit**          | **$2,044.00** |
+| Profit plus tips    | $2,424.00     |
+
+## Records
+
+One migration, with the next free number and its `meta/_journal.json` entry.
+
+- `expenses`: shop, date, category, supplier (optional), note (optional), amount, the repeating
+  expense it came from (optional) and its month. Unique: one per repeating expense and month.
+- `repeating_expenses`: shop, category, supplier, amount, day of the month, start and end month.
+  A day past the end of a month becomes its last day.
+- Categories: rent, supplies, products to resell, wages, insurance, licenses and training,
+  marketing, software and phone, equipment, repairs, other.
+- Owners can read their own shop's rows. Only the service role writes. Rows go when the shop does.
+
+## Files that change
+
+- `drizzle/migrations/` + journal, `supabase/tests/99_expenses.sql` (new)
+- `src/lib/month-totals.ts`, `src/lib/repeating-expenses.ts`, `src/lib/expenses-csv.ts` (new, each
+  with a test)
+- `src/lib/expenses.schemas.ts`, `src/lib/expenses.functions.ts` (new)
+- `src/components/expenses.tsx`, `src/components/month-totals.tsx` (new)
+- `src/routes/_authenticated/owner.tsx`: Day, Month and Expenses in the Sales tab, and the
+  download for an offline shop
+- `e2e/full/expenses.spec.ts` (new), `e2e/full/phone-layout.spec.ts`
+- `docs/spec.md` (a new rule), `src/lib/legal.ts` and the privacy page, the reminder email
+
+## Places that read or change these records (R2)
+
+The expense tables are new. The month reads `sales`, `sale_items` and `bookings` with the same
+rules as `loadReceipts` and `getDaySales`, and changes none of them.
+
+## Order of work
+
+### Phase 1: records and sums — to do
+
+Migration and its tests, the month's sums, repeating dates.
+
+### Phase 2: expenses — to do
+
+Add, edit, delete and repeat, from the server function to the page.
+
+### Phase 3: the month — to do
+
+Profit, the count of appointments not checked out, earlier months.
+
+### Phase 4: download and the rest — to do
+
+CSV file, offline shops, deletion, privacy policy, screenshots.
+
+## Risks
+
+- The month and the days disagree: both use the same loading code, and a test adds up a month.
+- A repeating expense added twice: the database refuses the second one.
+- Owners take profit as a tax figure: the page says it's a record, not tax advice.
+
+## Proof
+
+| Success criterion | Proved by                                                                |
+| ----------------- | ------------------------------------------------------------------------ |
+| 1                 | `scripts/check.sh`                                                       |
+| 2                 | `month-totals.test.ts`                                                   |
+| 3                 | `expenses.spec.ts`: a month with sales, a refund and an online deposit   |
+| 4                 | `99_expenses.sql`, `expenses.spec.ts`                                    |
+| 5                 | `99_expenses.sql`, `expenses.spec.ts` through every server function (R1) |
+| 6, 7              | `expenses.spec.ts`, `shop-deletion.spec.ts`                              |
+| 8                 | `phone-layout.spec.ts`, screenshots                                      |
+| 9                 | By hand in the preview                                                   |
+
+## Deviations
+
+| Date | What changed from the plan | Why |
+| ---- | -------------------------- | --- |
+
+## Review decisions
+
+None yet.
