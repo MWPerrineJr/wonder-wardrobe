@@ -5,8 +5,11 @@ export type ThemeChoice = (typeof THEME_CHOICES)[number];
 export const THEME_STORAGE_KEY = "tsc_theme";
 export const LIGHT_DEVICE_QUERY = "(prefers-color-scheme: light)";
 
+/** What a visitor sees until they choose. */
+export const DEFAULT_THEME_CHOICE: ThemeChoice = "light";
+
 export function parseThemeChoice(saved: string | null): ThemeChoice {
-  return THEME_CHOICES.find((choice) => choice === saved) ?? "dark";
+  return THEME_CHOICES.find((choice) => choice === saved) ?? DEFAULT_THEME_CHOICE;
 }
 
 export function themeFor(choice: ThemeChoice, deviceIsLight: boolean): "light" | "dark" {
@@ -16,20 +19,20 @@ export function themeFor(choice: ThemeChoice, deviceIsLight: boolean): "light" |
 
 /**
  * The same rule as above, for the page head: it runs before the first paint, so a saved
- * light theme never flashes dark. It can't import anything; theme.test.ts keeps it in step.
+ * dark theme never flashes light. It can't import anything; theme.test.ts keeps it in step.
  */
 export const THEME_SCRIPT = `(() => {
   let saved = null;
   try { saved = localStorage.getItem("${THEME_STORAGE_KEY}"); } catch {}
-  const light = saved === "light" || (saved === "system" && matchMedia("${LIGHT_DEVICE_QUERY}").matches);
-  document.documentElement.dataset.theme = light ? "light" : "dark";
+  const dark = saved === "dark" || (saved === "system" && !matchMedia("${LIGHT_DEVICE_QUERY}").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
 })();`;
 
 export function readThemeChoice(): ThemeChoice {
   try {
     return parseThemeChoice(window.localStorage.getItem(THEME_STORAGE_KEY));
   } catch {
-    return "dark";
+    return DEFAULT_THEME_CHOICE;
   }
 }
 

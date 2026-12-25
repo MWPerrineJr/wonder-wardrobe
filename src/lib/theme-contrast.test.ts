@@ -91,3 +91,31 @@ test("error messages and example text use the theme's colors", () => {
     );
   assert.deepEqual(fixedColors, []);
 });
+
+/** One color over another at the given opacity. */
+function tint(top: string, share: number, under: string): string {
+  const channels = [1, 3, 5].map((at) => {
+    const [above, below] = [top, under].map((hex) => parseInt(hex.slice(at, at + 2), 16));
+    return Math.round(above! * share + below! * (1 - share))
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${channels.join("")}`;
+}
+
+test("rust text is readable in both themes, also on a rust tint", () => {
+  const rustText = [...css.matchAll(/--text-color-primary: (#[0-9a-f]{6});/g)].map(
+    ([, hex]) => hex,
+  );
+  assert.equal(rustText.length, 2, "each theme sets --text-color-primary");
+
+  const tooFaint = [dark, light].flatMap((colors, theme) => {
+    const page = [...PAGE, "surface-container-high"].map((name) => colors[name]!);
+    const tinted = [0.1, 0.15].map((share) => tint(colors["primary"]!, share, colors["surface"]!));
+    return [...page, ...tinted]
+      .map((on) => ({ on, ratio: contrast(rustText[theme]!, on) }))
+      .filter(({ ratio }) => ratio < TEXT)
+      .map(({ on, ratio }) => `${rustText[theme]} on ${on}: ${ratio.toFixed(2)}, needs ${TEXT}`);
+  });
+  assert.deepEqual(tooFaint, []);
+});
