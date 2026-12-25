@@ -331,6 +331,7 @@ function OnboardingOwnerPage() {
               Add a few services now — you can edit them later from your dashboard.
             </p>
             <div className="flex flex-col gap-2">
+              {/* On a phone the numbers and category get their own row, so they aren't cut off. */}
               {services.map((s, i) => (
                 <div key={i} className="grid grid-cols-12 gap-2 items-center">
                   <input
@@ -338,7 +339,7 @@ function OnboardingOwnerPage() {
                     value={s.name}
                     onChange={(e) => updateService(i, { name: e.target.value })}
                     placeholder="Service name"
-                    className="col-span-5 bg-surface-container border border-border-subtle rounded p-2 text-on-surface focus:border-primary focus:outline-none text-body-md"
+                    className="col-span-11 sm:col-span-5 min-w-0 bg-surface-container border border-border-subtle rounded p-2 text-on-surface focus:border-primary focus:outline-none text-body-md"
                   />
                   <input
                     type="number"
@@ -346,7 +347,7 @@ function OnboardingOwnerPage() {
                     value={s.duration}
                     onChange={(e) => updateService(i, { duration: e.target.value })}
                     placeholder="Min"
-                    className="col-span-2 bg-surface-container border border-border-subtle rounded p-2 text-on-surface focus:border-primary focus:outline-none text-body-md"
+                    className="order-1 sm:order-none col-span-3 sm:col-span-2 min-w-0 bg-surface-container border border-border-subtle rounded p-2 text-on-surface focus:border-primary focus:outline-none text-body-md"
                   />
                   <input
                     type="number"
@@ -355,14 +356,14 @@ function OnboardingOwnerPage() {
                     value={s.price}
                     onChange={(e) => updateService(i, { price: e.target.value })}
                     placeholder="Price"
-                    className="col-span-2 bg-surface-container border border-border-subtle rounded p-2 text-on-surface focus:border-primary focus:outline-none text-body-md"
+                    className="order-1 sm:order-none col-span-3 sm:col-span-2 min-w-0 bg-surface-container border border-border-subtle rounded p-2 text-on-surface focus:border-primary focus:outline-none text-body-md"
                   />
                   <select
                     value={s.category}
                     onChange={(e) =>
                       updateService(i, { category: e.target.value as ServiceCategory })
                     }
-                    className="col-span-2 bg-surface-container border border-border-subtle rounded p-2 text-on-surface focus:border-primary focus:outline-none text-body-md"
+                    className="order-1 sm:order-none col-span-6 sm:col-span-2 min-w-0 bg-surface-container border border-border-subtle rounded p-2 text-on-surface focus:border-primary focus:outline-none text-body-md"
                   >
                     {SERVICE_CATEGORIES.map((cat) => (
                       <option key={cat.value} value={cat.value}>

@@ -35,6 +35,9 @@ rule in CLAUDE.md or REVIEW.md, or better, a check.
   "nothing saved". Check the error before creating or overwriting anything.
 - checkout-daily-totals: tests passed while the ticket was cut off on a phone. Look at
   screenshots of a new screen at phone size, and test that a dialog doesn't scroll sideways.
+- checkout-daily-totals: checkout tests passed all day and failed on GitHub after midnight UTC,
+  because the schedule used the device's date. Try a new screen that shows "today" on a device
+  whose date differs from the shop's (`time-zone.spec.ts` shows how).
 - checkout-daily-totals: `theme.smoke.spec.ts:61` timed out loading `/auth` once while the full
   suite, a build and a review ran at the same time, and passed on the rerun.
 - connect-accounts-v2: setup advice for a Stripe webhook was nearly written

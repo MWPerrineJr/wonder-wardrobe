@@ -88,3 +88,25 @@ test("the checkout ticket fits a phone, with Finish always in reach", async ({ p
   await dialog.evaluate((box) => box.scrollTo(0, 0));
   await expect(dialog.getByRole("button", { name: /Finish sale/ })).toBeInViewport({ ratio: 1 });
 });
+
+test("starter services show whole minutes and prices on a phone", async ({ page }) => {
+  await openDashboard(page);
+  await page.goto("/onboarding/owner");
+  for (const [placeholder, longest] of [
+    ["Service name", "Classic Haircut"],
+    ["Min", "120"],
+    ["Price", "35.50"],
+  ] as const) {
+    const field = page.getByPlaceholder(placeholder).first();
+    await expect(field).toBeVisible();
+    const spare = await field.evaluate((input, text) => {
+      const style = getComputedStyle(input);
+      const pen = document.createElement("canvas").getContext("2d")!;
+      pen.font = style.font;
+      const room =
+        input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return room - pen.measureText(text).width;
+    }, longest);
+    expect.soft(spare, `${placeholder} has no room for ${longest}`).toBeGreaterThanOrEqual(0);
+  }
+});
