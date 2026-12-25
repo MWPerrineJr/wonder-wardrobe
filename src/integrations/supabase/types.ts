@@ -234,11 +234,13 @@ export type Database = {
           hold_expires_at: string | null
           id: string
           notes: string | null
+          paid_at: string | null
           payment_environment: string | null
           payment_status: string
           price_cents: number
           processing_fee_cents: number | null
           provider_id: string | null
+          refunded_at: string | null
           refunded_cents: number
           service_id: string
           shop_id: string
@@ -264,11 +266,13 @@ export type Database = {
           hold_expires_at?: string | null
           id?: string
           notes?: string | null
+          paid_at?: string | null
           payment_environment?: string | null
           payment_status?: string
           price_cents: number
           processing_fee_cents?: number | null
           provider_id?: string | null
+          refunded_at?: string | null
           refunded_cents?: number
           service_id: string
           shop_id: string
@@ -293,11 +297,13 @@ export type Database = {
           hold_expires_at?: string | null
           id?: string
           notes?: string | null
+          paid_at?: string | null
           payment_environment?: string | null
           payment_status?: string
           price_cents?: number
           processing_fee_cents?: number | null
           provider_id?: string | null
+          refunded_at?: string | null
           refunded_cents?: number
           service_id?: string
           shop_id?: string
@@ -567,6 +573,45 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "customer_feedback_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      day_closings: {
+        Row: {
+          closed_at: string
+          counted_cash_cents: number
+          expected_cash_cents: number
+          id: string
+          note: string | null
+          shop_date: string
+          shop_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string
+          counted_cash_cents: number
+          expected_cash_cents: number
+          id?: string
+          note?: string | null
+          shop_date: string
+          shop_id: string
+        }
+        Update: {
+          closed_at?: string
+          counted_cash_cents?: number
+          expected_cash_cents?: number
+          id?: string
+          note?: string | null
+          shop_date?: string
+          shop_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_closings_shop_id_fkey"
             columns: ["shop_id"]
             isOneToOne: false
             referencedRelation: "shops"
@@ -921,6 +966,203 @@ export type Database = {
           },
         ]
       }
+      sale_items: {
+        Row: {
+          corrects_item_id: string | null
+          discount_cents: number
+          id: string
+          kind: string
+          name: string
+          position: number
+          provider_id: string | null
+          provider_name: string | null
+          quantity: number
+          sale_id: string
+          tax_cents: number
+          total_cents: number
+          unit_price_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          corrects_item_id?: string | null
+          discount_cents: number
+          id?: string
+          kind: string
+          name: string
+          position: number
+          provider_id?: string | null
+          provider_name?: string | null
+          quantity: number
+          sale_id: string
+          tax_cents: number
+          total_cents: number
+          unit_price_cents: number
+        }
+        Update: {
+          corrects_item_id?: string | null
+          discount_cents?: number
+          id?: string
+          kind?: string
+          name?: string
+          position?: number
+          provider_id?: string | null
+          provider_name?: string | null
+          quantity?: number
+          sale_id?: string
+          tax_cents?: number
+          total_cents?: number
+          unit_price_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_items_corrects_item_id_fkey"
+            columns: ["corrects_item_id"]
+            isOneToOne: true
+            referencedRelation: "sale_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_items_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sale_items_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sale_payments: {
+        Row: {
+          amount_cents: number
+          id: string
+          method: string
+          sale_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          id?: string
+          method: string
+          sale_id: string
+        }
+        Update: {
+          amount_cents?: number
+          id?: string
+          method?: string
+          sale_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sale_payments_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sales: {
+        Row: {
+          booking_id: string | null
+          cash_discount_cents: number
+          corrects_sale_id: string | null
+          created_at: string
+          deposit_cents: number
+          discount_cents: number
+          due_cents: number
+          id: string
+          kind: string
+          request_id: string
+          shop_date: string
+          shop_id: string
+          subtotal_cents: number
+          tax_cents: number
+          tax_rate_thousandths: number
+          tip_cents: number
+          tip_provider_id: string | null
+          tip_provider_name: string | null
+          total_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id?: string | null
+          cash_discount_cents: number
+          corrects_sale_id?: string | null
+          created_at?: string
+          deposit_cents: number
+          discount_cents: number
+          due_cents: number
+          id?: string
+          kind: string
+          request_id: string
+          shop_date: string
+          shop_id: string
+          subtotal_cents: number
+          tax_cents: number
+          tax_rate_thousandths: number
+          tip_cents: number
+          tip_provider_id?: string | null
+          tip_provider_name?: string | null
+          total_cents: number
+        }
+        Update: {
+          booking_id?: string | null
+          cash_discount_cents?: number
+          corrects_sale_id?: string | null
+          created_at?: string
+          deposit_cents?: number
+          discount_cents?: number
+          due_cents?: number
+          id?: string
+          kind?: string
+          request_id?: string
+          shop_date?: string
+          shop_id?: string
+          subtotal_cents?: number
+          tax_cents?: number
+          tax_rate_thousandths?: number
+          tip_cents?: number
+          tip_provider_id?: string | null
+          tip_provider_name?: string | null
+          total_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_corrects_sale_id_fkey"
+            columns: ["corrects_sale_id"]
+            isOneToOne: false
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sales_tip_provider_id_fkey"
+            columns: ["tip_provider_id"]
+            isOneToOne: false
+            referencedRelation: "providers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           category: Database["public"]["Enums"]["service_category"]
@@ -1096,6 +1338,7 @@ export type Database = {
         Row: {
           address: string | null
           cancel_free_hours: number
+          cash_discount_basis_points: number
           categories: Database["public"]["Enums"]["service_category"][]
           contact_phone: string | null
           cover_image_url: string | null
@@ -1121,6 +1364,9 @@ export type Database = {
           reschedule_min_hours: number
           slug: string
           social_links: NonNullable<Json>
+          tax_products: boolean
+          tax_rate_thousandths: number
+          tax_services: boolean
           tiktok_url: string | null
           timezone: string
           updated_at: string
@@ -1133,6 +1379,7 @@ export type Database = {
         Insert: {
           address?: string | null
           cancel_free_hours?: number
+          cash_discount_basis_points?: number
           categories?: Database["public"]["Enums"]["service_category"][]
           contact_phone?: string | null
           cover_image_url?: string | null
@@ -1158,6 +1405,9 @@ export type Database = {
           reschedule_min_hours?: number
           slug: string
           social_links?: NonNullable<Json>
+          tax_products?: boolean
+          tax_rate_thousandths?: number
+          tax_services?: boolean
           tiktok_url?: string | null
           timezone?: string
           updated_at?: string
@@ -1169,6 +1419,7 @@ export type Database = {
         Update: {
           address?: string | null
           cancel_free_hours?: number
+          cash_discount_basis_points?: number
           categories?: Database["public"]["Enums"]["service_category"][]
           contact_phone?: string | null
           cover_image_url?: string | null
@@ -1194,6 +1445,9 @@ export type Database = {
           reschedule_min_hours?: number
           slug?: string
           social_links?: NonNullable<Json>
+          tax_products?: boolean
+          tax_rate_thousandths?: number
+          tax_services?: boolean
           tiktok_url?: string | null
           timezone?: string
           updated_at?: string
@@ -1500,6 +1754,19 @@ export type Database = {
     }
     Functions: {
       anonymize_customer_records: { Args: { p_user_id: string }; Returns: Json }
+      booking_has_open_sale: {
+        Args: { p_booking_id: string }
+        Returns: boolean
+      }
+      close_day: {
+        Args: {
+          p_counted_cash_cents: number
+          p_note?: string
+          p_shop_date: string
+          p_shop_id: string
+        }
+        Returns: string
+      }
       expire_stale_booking_holds: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -1514,6 +1781,10 @@ export type Database = {
           status: string
         }[]
       }
+      give_back_items: {
+        Args: { p_entry_id: string; p_item_ids: string[]; p_sale_id: string }
+        Returns: undefined
+      }
       invoke_feedback_job: { Args: { job_slug: string }; Returns: number }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       list_live_shops: {
@@ -1521,6 +1792,7 @@ export type Database = {
         Returns: {
           address: string | null
           cancel_free_hours: number
+          cash_discount_basis_points: number
           categories: Database["public"]["Enums"]["service_category"][]
           contact_phone: string | null
           cover_image_url: string | null
@@ -1546,6 +1818,9 @@ export type Database = {
           reschedule_min_hours: number
           slug: string
           social_links: NonNullable<Json>
+          tax_products: boolean
+          tax_rate_thousandths: number
+          tax_services: boolean
           tiktok_url: string | null
           timezone: string
           updated_at: string
@@ -1561,6 +1836,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      lock_shop_today: { Args: { p_shop_id: string }; Returns: string }
       pending_survey_retries: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1596,10 +1872,33 @@ export type Database = {
         Args: { _app_url: string; _secret: string }
         Returns: string
       }
+      record_sale: {
+        Args: {
+          p_booking_id?: string
+          p_items: Json
+          p_payments: Json
+          p_request_id: string
+          p_sale: Json
+          p_shop_id: string
+        }
+        Returns: string
+      }
       redeem_comp_code: {
         Args: { _code: string; _shop_id: string; _user_id: string }
         Returns: string
       }
+      refund_sale: {
+        Args: {
+          p_item_ids: string[]
+          p_method: string
+          p_request_id: string
+          p_sale_id: string
+          p_shop_id: string
+          p_tip_cents: number
+        }
+        Returns: string
+      }
+      require_sale_adds_up: { Args: { p_sale_id: string }; Returns: undefined }
       shop_has_active_analytics: {
         Args: { _env?: string; _shop_id: string }
         Returns: boolean
@@ -1626,6 +1925,10 @@ export type Database = {
           prompt_google: boolean
           rating: number
         }[]
+      }
+      void_sale: {
+        Args: { p_request_id: string; p_sale_id: string; p_shop_id: string }
+        Returns: string
       }
     }
     Enums: {
