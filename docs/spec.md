@@ -225,6 +225,13 @@ or explicitly accepted before Build. -->
   kept. The owner can download all sales as a CSV file, also while the shop is
   offline. The file has no client names, and text a spreadsheet would run as a
   formula is made safe.
+- **R33 Expenses and monthly profit.** The shop's owner, and nobody else, sees what the
+  shop spent; only the server writes it. Unlike sales, expenses can be changed and
+  deleted. A repeating expense is added once a month, on its day by the shop's clock, or
+  the month's last day when the month is shorter. One the owner deleted doesn't come
+  back, and stopping a repeat keeps what it added. A month's profit is the money
+  received (R32) less sales tax collected, tips, processing fees and expenses; profit
+  plus tips is shown beside it. It's a record, not tax advice.
 
 ### Input validation
 

@@ -1,6 +1,6 @@
 # Intent: expenses and monthly profit (back office 3)
 
-Branch: `expenses-profit` · Author: Michael (owner) · Date: 2026-12-24 · Status: draft
+Branch: `expenses-profit` · Author: Michael (owner) · Date: 2026-12-24 · Status: accepted
 Source: `docs/back-office.md`, piece 3, moved ahead of staff pay because the first shops have one person
 
 ## Problem

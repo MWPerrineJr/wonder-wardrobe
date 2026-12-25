@@ -1,6 +1,6 @@
 # Plan: expenses and monthly profit
 
-Branch: `expenses-profit` · From: intent.md (2026-12-24) · Approved by: not yet
+Branch: `expenses-profit` · From: intent.md (2026-12-24) · Approved by: Michael on 2026-12-25
 
 ## Choices to check
 
@@ -34,8 +34,9 @@ Branch: `expenses-profit` · From: intent.md (2026-12-24) · Approved by: not ye
 One migration, with the next free number and its `meta/_journal.json` entry.
 
 - `expenses`: shop, date, category, supplier (optional), note (optional), amount, the repeating
-  expense it came from (optional) and its month. Unique: one per repeating expense and month.
-- `repeating_expenses`: shop, category, supplier, amount, day of the month, start and end month.
+  expense it came from (optional) and that month. Unique: one per repeating expense and month.
+- `repeating_expenses`: shop, category, supplier, amount, day of the month, start and end month,
+  and the last month added.
   A day past the end of a month becomes its last day.
 - Categories: rent, supplies, products to resell, wages, insurance, licenses and training,
   marketing, software and phone, equipment, repairs, other.
@@ -44,8 +45,7 @@ One migration, with the next free number and its `meta/_journal.json` entry.
 ## Files that change
 
 - `drizzle/migrations/` + journal, `supabase/tests/99_expenses.sql` (new)
-- `src/lib/month-totals.ts`, `src/lib/repeating-expenses.ts`, `src/lib/expenses-csv.ts` (new, each
-  with a test)
+- `src/lib/month-totals.ts`, `src/lib/expenses-csv.ts` (new, each with a test)
 - `src/lib/expenses.schemas.ts`, `src/lib/expenses.functions.ts` (new)
 - `src/components/expenses.tsx`, `src/components/month-totals.tsx` (new)
 - `src/routes/_authenticated/owner.tsx`: Day, Month and Expenses in the Sales tab, and the
@@ -60,13 +60,14 @@ rules as `loadReceipts` and `getDaySales`, and changes none of them.
 
 ## Order of work
 
-### Phase 1: records and sums — to do
+### Phase 1: records and sums — done
 
 Migration and its tests, the month's sums, repeating dates.
 
 ### Phase 2: expenses — to do
 
-Add, edit, delete and repeat, from the server function to the page.
+Add, edit, delete and repeat, from the server function to the page. Before a repeating expense is
+changed, the server adds the months already due, so they keep the old amount.
 
 ### Phase 3: the month — to do
 
@@ -75,6 +76,12 @@ Profit, the count of appointments not checked out, earlier months.
 ### Phase 4: download and the rest — to do
 
 CSV file, offline shops, deletion, privacy policy, screenshots.
+
+## Release steps
+
+1. Merge the migration by itself first and have Lovable apply `0023_expenses`. To check,
+   `SELECT count(*) FROM public.expenses;` must answer 0, not an error.
+2. Then merge the code that reads it: the preview runs `main` straight away.
 
 ## Risks
 
@@ -97,8 +104,10 @@ CSV file, offline shops, deletion, privacy policy, screenshots.
 
 ## Deviations
 
-| Date | What changed from the plan | Why |
-| ---- | -------------------------- | --- |
+| Date       | What changed from the plan                                                                                    | Why                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 2026-12-25 | The database works out the repeating dates (`add_repeating_expenses`), so there is no `repeating-expenses.ts` | One locked step: two pages at once take turns, and the dates aren't worked out in two places |
+| 2026-12-25 | A repeating expense remembers the last month it added                                                         | Otherwise one the owner deleted would come back the next time the page opened                |
 
 ## Review decisions
 
