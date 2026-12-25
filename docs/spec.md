@@ -87,7 +87,9 @@ or explicitly accepted before Build. -->
   providers are added by name, renamed and paused), hours and time zone,
   links, cancellation policy, payouts and prepayment, billing, analytics,
   feedback, clients and support. Providers added by name can't sign in.
-- **R8 Providers.** A signed-in provider sees their schedule for a date range
+- **R8 Providers.** The schedule opens on today at the shop (the first one, for
+  someone with several), not on the device's date.
+  A signed-in provider sees their schedule for a date range
   and sets a booking's status.
 - **R9 Analytics.** Analytics cover 7 to 365 days (default 30) on the shop's
   clock. An AI briefing explains the numbers once the range has enough
@@ -191,6 +193,38 @@ or explicitly accepted before Build. -->
   including a client's own cancellation, it doesn't. The platform bears the difference on cards that cost more than the
   rate, and Stripe takes disputed payments from the platform, which recovers
   them from the shop by hand.
+
+- **R31 Checkout.** The shop's owner, and nobody else, checks a client out: from an
+  appointment that is pending, confirmed or completed, or as a new sale. An
+  appointment that is cancelled, a no-show or waiting for an online payment, a shop
+  that is offline, and the other kind of shop (R28) are refused. The app takes no
+  payment here: the owner records cash, their own card reader or other, and can split
+  a sale between them. The server works out every total (`src/lib/sale-totals.ts`)
+  from its own prices for the shop's services, and saves nothing if the owner was
+  shown a different amount. Listed prices don't include tax. Tax is worked out after
+  discounts, on services, products or both, at the rate the owner set, never on the
+  tip. The cash discount is off by default; it applies when everything still to pay
+  is paid in cash, to services and products less the online deposit. A deposit larger
+  than the total stops the checkout. Checking out marks the appointment completed,
+  and its status then can't change until the sale is voided. The same request twice,
+  or two at once, leaves one sale.
+  A finished sale is never changed. A void undoes a whole sale, only on the shop's
+  same day and before that day is closed, and sets the appointment back to confirmed
+  (it stays completed if its time was taken since). A refund gives back whole lines
+  and any part of the tip, dated the day it's given; each line once, and never more
+  tip than was given. A line's refund includes any online deposit in it, which the
+  shop hands back itself: nothing goes back through Stripe, and the appointment still
+  can't be cancelled, so the deposit can't be returned twice. Sales
+  don't hold the client's name.
+- **R32 Daily totals.** For one day on the shop's clock: money by payment method and
+  provider, tips, tax, refunds, online payments on the day they were paid (saved as
+  `paid_at`), online refunds on the day they were made (`refunded_at`), processing
+  fees and late fees kept. An online deposit is counted once, from its booking.
+  Closing the day saves the cash expected and counted. It doesn't lock the day: later
+  entries show as added after closing, and the owner can close again; every count is
+  kept. The owner can download all sales as a CSV file, also while the shop is
+  offline. The file has no client names, and text a spreadsheet would run as a
+  formula is made safe.
 
 ### Input validation
 

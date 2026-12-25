@@ -72,6 +72,10 @@ test("on a live address, payment and booking actions refuse a test shop", async 
       const fee = await load("/src/lib/processing-fee.functions.ts");
       const booking = await load("/src/lib/booking.functions.ts");
       const walkIn = await load("/src/lib/walk-in.functions.ts");
+      const checkout = await load("/src/lib/checkout.functions.ts");
+      const totals = await load("/src/lib/daily-totals.functions.ts");
+      const requestId = crypto.randomUUID();
+      const correction = { shopId, saleId: crypto.randomUUID(), requestId };
       const sandbox = { shopId, environment: "sandbox" };
       const visit = { shopId, serviceId, date, time: "10:00", customerName: "Tess Test" };
       const calls: Record<string, () => Promise<unknown>> = {
@@ -86,6 +90,28 @@ test("on a live address, payment and booking actions refuse a test shop", async 
           fee.acceptCurrentProcessingFee({
             data: { shopId, rateBasisPoints: 290, fixedCents: 30 },
           }),
+        getCheckout: () => checkout.getCheckout({ data: { shopId, bookingId: null } }),
+        completeSale: () =>
+          checkout.completeSale({
+            data: {
+              shopId,
+              bookingId: null,
+              requestId,
+              lines: [{ type: "service", serviceId, quantity: 1, providerId: null }],
+              discountCents: 0,
+              tipCents: 0,
+              tipProviderId: null,
+              payments: [{ method: "cash", amountCents: 4000 }],
+              expectedDueCents: 4000,
+            },
+          }),
+        getDaySales: () => totals.getDaySales({ data: { shopId } }),
+        voidSale: () => totals.voidSale({ data: correction }),
+        refundSale: () =>
+          totals.refundSale({
+            data: { ...correction, itemIds: [], tipCents: 1, method: "cash" },
+          }),
+        closeDay: () => totals.closeDay({ data: { shopId, date, countedCashCents: 0, note: "" } }),
         createBooking: () =>
           booking.createBooking({ data: { ...visit, customerPhone: "(555) 010-0101" } }),
         createWalkInBooking: () =>
@@ -112,6 +138,12 @@ test("on a live address, payment and booking actions refuse a test shop", async 
     refreshPayoutAccount: `threw ${REFUSED}`,
     createPayoutLoginLink: `threw ${REFUSED}`,
     acceptCurrentProcessingFee: `threw ${REFUSED}`,
+    getCheckout: `threw ${REFUSED}`,
+    completeSale: `threw ${REFUSED}`,
+    getDaySales: `threw ${REFUSED}`,
+    voidSale: `threw ${REFUSED}`,
+    refundSale: `threw ${REFUSED}`,
+    closeDay: `threw ${REFUSED}`,
     createBooking: "threw Shop not found",
     createWalkInBooking: "threw Shop not found",
   });

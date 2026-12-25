@@ -112,3 +112,18 @@ test("deleting an owner account deletes the shop and cancels its subscription", 
   expect(remaining).toEqual([]);
   expect(await loginExists(shop.owner.id)).toBe(false);
 });
+
+test("saved payment settings are still there after switching tabs", async ({ page }) => {
+  const shop = await createShopOnTrial();
+  await page.goto("/auth?next=/owner");
+  await fillSignIn(page, shop.owner.email);
+  await page.getByRole("button", { name: "Skip tour" }).click();
+  await page.getByRole("tab", { name: "Payments", exact: true }).click();
+  await page.getByRole("radio", { name: /deposit/i }).check();
+  await page.getByRole("button", { name: "Save prepayment settings" }).click();
+  await expect(page.getByText("Prepayment settings saved.")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Links", exact: true }).click();
+  await page.getByRole("tab", { name: "Payments", exact: true }).click();
+  await expect(page.getByRole("radio", { name: /deposit/i })).toBeChecked();
+});

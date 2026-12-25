@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { CheckoutDialog } from "@/components/checkout-dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { formatShopTime, toShopDate } from "@/lib/booking-time";
 import { formatMoney, isClosedPrepaidBooking } from "@/lib/cancellation";
@@ -98,9 +99,11 @@ const Icon = ({ name, className = "" }: { name: string; className?: string }) =>
 export function ProviderSchedule() {
   const { user, loading } = useAuth();
   const qc = useQueryClient();
-  const todayIso = useMemo(() => isoDate(new Date()), []);
+  // The device's date until the shop's own arrives with the first appointments.
+  const [todayIso, setTodayIso] = useState(() => isoDate(new Date()));
   const [view, setView] = useState<ViewMode>("day");
-  const [anchor, setAnchor] = useState(todayIso);
+  const [chosenDay, setAnchor] = useState<string | null>(null);
+  const anchor = chosenDay ?? todayIso;
 
   // Visible date range for the active view (inclusive dates).
   const range = useMemo(() => {
@@ -122,8 +125,14 @@ export function ProviderSchedule() {
       }),
   });
 
+  const shopToday = rangeQuery.data?.schedule?.today;
+  useEffect(() => {
+    if (shopToday) setTodayIso(shopToday);
+  }, [shopToday]);
+
   // Cancelling gives a prepaid customer their money back, so it asks first.
   const [toCancel, setToCancel] = useState<ProviderBooking | null>(null);
+  const [toCheckOut, setToCheckOut] = useState<ProviderBooking | null>(null);
   const statusMutation = useMutation({
     mutationFn: (vars: { bookingId: string; status: (typeof STATUSES)[number] }) =>
       setBookingStatus({ data: vars }),
@@ -399,8 +408,22 @@ export function ProviderSchedule() {
                       <PaymentNote booking={b} />
                     </div>
                   </div>
-                  {!isClosedPrepaidBooking(b) && (
+                  {b.checkedOut && (
+                    <p className="pt-2 border-t border-border-subtle text-label-sm text-text-muted">
+                      Checked out. To change it, void the sale on your dashboard's Sales tab.
+                    </p>
+                  )}
+                  {!isClosedPrepaidBooking(b) && !b.checkedOut && (
                     <div className="flex flex-wrap gap-2 pt-2 border-t border-border-subtle">
+                      {b.canCheckOut && (
+                        <button
+                          type="button"
+                          onClick={() => setToCheckOut(b)}
+                          className="text-label-sm rounded px-3 py-1 bg-primary text-on-primary font-bold"
+                        >
+                          Check out
+                        </button>
+                      )}
                       {STATUSES.filter((s) => s !== b.status).map((s) => (
                         <button
                           key={s}
@@ -577,6 +600,13 @@ export function ProviderSchedule() {
         )}
       </div>
 
+      {toCheckOut && (
+        <CheckoutDialog
+          shopId={toCheckOut.shop_id}
+          bookingId={toCheckOut.id}
+          onClose={() => setToCheckOut(null)}
+        />
+      )}
       <CancelPaidDialog
         booking={toCancel}
         pending={statusMutation.isPending}

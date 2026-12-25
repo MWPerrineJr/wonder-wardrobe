@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { bucketKey, bucketKeys, bucketLabel, shopWeekdayAndHour } from "@/lib/analytics-buckets";
 import { dbError } from "@/lib/db-error";
+import { loadReceipts, type Receipt } from "@/lib/received-money.server";
 import {
   granularityForDays,
   type HeatmapCell,
@@ -26,8 +27,6 @@ type BookingRow = {
   ends_at: string;
   status: string;
   price_cents: number;
-  amount_paid_cents: number;
-  payment_status: string;
   service_id: string;
   provider_id: string | null;
   /** NULL once the customer deleted their account. */
@@ -52,8 +51,8 @@ function bookedRevenue(rows: BookingRow[]): number {
   return sum(rows.filter((b) => BOOKED_STATUSES.has(b.status)).map((b) => b.price_cents));
 }
 
-function collectedRevenue(rows: BookingRow[]): number {
-  return sum(rows.filter((b) => b.payment_status === "paid").map((b) => b.amount_paid_cents));
+function received(receipts: readonly Receipt[]): number {
+  return sum(receipts.map((r) => r.cents));
 }
 
 function ratingAverage(values: number[]): number {
@@ -78,7 +77,7 @@ export async function buildShopAnalytics(
         .from("bookings")
         .select(
           sel(
-            "id, starts_at, ends_at, status, price_cents, amount_paid_cents, payment_status, service_id, provider_id, customer_id, customer_name",
+            "id, starts_at, ends_at, status, price_cents, service_id, provider_id, customer_id, customer_name",
           ),
         )
         .eq("shop_id", shopId)
@@ -132,6 +131,10 @@ export async function buildShopAnalytics(
     if (res.error) throw dbError(res.error, "analytics");
   }
 
+  const receipts = await loadReceipts(supabase, shopId, prevStart, end);
+  const currentReceipts = receipts.filter((r) => new Date(r.at) >= start);
+  const previousReceipts = receipts.filter((r) => new Date(r.at) < start);
+
   const all = (bookingsRes.data ?? []) as BookingRow[];
   const current = all.filter((b) => new Date(b.starts_at) >= start);
   const previous = all.filter((b) => new Date(b.starts_at) < start);
@@ -182,7 +185,9 @@ export async function buildShopAnalytics(
       bucket: key,
       label: bucketLabel(key, granularity),
       revenueBookedCents: bookedRevenue(rows),
-      revenueCollectedCents: collectedRevenue(rows),
+      revenueCollectedCents: received(
+        currentReceipts.filter((r) => bucketKey(r.at, granularity, timeZone) === key),
+      ),
       total: rows.length,
       completed: rows.filter((b) => b.status === "completed").length,
       confirmed: rows.filter((b) => b.status === "confirmed").length,
@@ -376,7 +381,7 @@ export async function buildShopAnalytics(
     range: { start: start.toISOString(), end: end.toISOString(), days, granularity },
     kpis: {
       revenueBookedCents: trend(bookedRevenue(current), bookedRevenue(previous)),
-      revenueCollectedCents: trend(collectedRevenue(current), collectedRevenue(previous)),
+      revenueCollectedCents: trend(received(currentReceipts), received(previousReceipts)),
       appointments: trend(current.length, previous.length),
       avgTicketCents: trend(avgTicket(current), avgTicket(previous)),
       completionRate: trend(completedShare(current), completedShare(previous)),

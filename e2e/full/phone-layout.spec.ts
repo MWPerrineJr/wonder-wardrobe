@@ -6,6 +6,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const PHONE = { width: 375, height: 812 };
 const DASHBOARD_TABS = [
   "Overview",
+  "Sales",
   "Clients",
   "Shop details",
   "Services",
@@ -67,3 +68,45 @@ for (const { path, content } of PAGES) {
     await expectFitsPhone(page, path);
   });
 }
+
+test("the checkout ticket fits a phone, with Finish always in reach", async ({ page }) => {
+  const shop = await createShopOnTrial();
+  const customer = await createUser("customer");
+  await addBooking(shop, customer.id, new Date(), { status: "confirmed" });
+  await page.goto("/auth?next=/provider");
+  await fillSignIn(page, shop.owner.email);
+  await page.getByRole("button", { name: "Check out" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Product name").fill("A beard oil with quite a long name");
+  await dialog.getByLabel("Product price").fill("18");
+  await dialog.getByRole("button", { name: "Add product" }).click();
+  await dialog.getByLabel("Tip ($)").fill("10");
+  await dialog.getByRole("button", { name: "Split" }).click();
+
+  const extraWidth = await dialog.evaluate((box) => box.scrollWidth - box.clientWidth);
+  expect.soft(extraWidth, "the ticket scrolls sideways").toBe(0);
+  await dialog.evaluate((box) => box.scrollTo(0, 0));
+  await expect(dialog.getByRole("button", { name: /Finish sale/ })).toBeInViewport({ ratio: 1 });
+});
+
+test("starter services show whole minutes and prices on a phone", async ({ page }) => {
+  await openDashboard(page);
+  await page.goto("/onboarding/owner");
+  for (const [placeholder, longest] of [
+    ["Service name", "Classic Haircut"],
+    ["Min", "120"],
+    ["Price", "35.50"],
+  ] as const) {
+    const field = page.getByPlaceholder(placeholder).first();
+    await expect(field).toBeVisible();
+    const spare = await field.evaluate((input, text) => {
+      const style = getComputedStyle(input);
+      const pen = document.createElement("canvas").getContext("2d")!;
+      pen.font = style.font;
+      const room =
+        input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      return room - pen.measureText(text).width;
+    }, longest);
+    expect.soft(spare, `${placeholder} has no room for ${longest}`).toBeGreaterThanOrEqual(0);
+  }
+});

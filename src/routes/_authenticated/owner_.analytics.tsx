@@ -194,10 +194,10 @@ function AnalyticsContent({ shopId, days }: { shopId: string; days: number }) {
           trend={kpis.revenueBookedCents}
         />
         <KpiCard
-          label="Collected"
+          label="Received"
           value={money(kpis.revenueCollectedCents.current)}
           trend={kpis.revenueCollectedCents}
-          hint="Prepayments only"
+          hint="Online and at checkout"
         />
         <KpiCard
           label="Appointments"

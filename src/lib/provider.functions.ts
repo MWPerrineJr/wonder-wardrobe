@@ -21,6 +21,10 @@ export type ProviderBooking = {
   payment_status: string;
   amount_paid_cents: number;
   refunded_cents: number;
+  shop_id: string;
+  /** Only the shop's owner can check out, or see that it's done (R31). */
+  canCheckOut: boolean;
+  checkedOut: boolean;
   service: { id: string; name: string; duration_minutes: number } | null;
   /** Null when the customer was happy with anyone. */
   provider: { display_name: string } | null;
@@ -28,8 +32,8 @@ export type ProviderBooking = {
 };
 
 export type ProviderDay = {
-  /** Whose appointments these are; null when the account has no shop or provider profile. */
-  schedule: { title: string; shopNames: string } | null;
+  /** Whose appointments these are, and today at their (first) shop; null when the account has no shop or provider profile. */
+  schedule: { title: string; shopNames: string; today: string } | null;
   bookings: ProviderBooking[];
 };
 
@@ -66,7 +70,11 @@ export const getMyProviderProfile = createServerFn({ method: "GET" })
     };
   });
 
-type ScheduleScope = { filter: string; schedule: NonNullable<ProviderDay["schedule"]> };
+type ScheduleScope = {
+  filter: string;
+  ownedShopIds: string[];
+  schedule: NonNullable<ProviderDay["schedule"]>;
+};
 
 /**
  * Owners see every appointment at their shops: nobody else can see one booked with "any
@@ -77,10 +85,10 @@ async function findScheduleScope(
   userId: string,
 ): Promise<ScheduleScope | null> {
   const [shops, seats] = await Promise.all([
-    supabase.from("shops").select("id, name").eq("owner_id", userId).order("created_at"),
+    supabase.from("shops").select("id, name, timezone").eq("owner_id", userId).order("created_at"),
     supabase
       .from("providers")
-      .select("id, display_name, shop:shops(name)")
+      .select("id, display_name, shop:shops(name, timezone)")
       .eq("user_id", userId)
       .order("created_at"),
   ]);
@@ -92,15 +100,18 @@ async function findScheduleScope(
   if (seats.data.length) filters.push(`provider_id.in.(${seats.data.map((p) => p.id).join(",")})`);
   if (!filters.length) return null;
 
+  const firstShop = shops.data[0] ?? seats.data[0]!.shop;
   const shopNames = new Set([
     ...shops.data.map((s) => s.name),
     ...seats.data.map((p) => p.shop.name),
   ]);
   return {
     filter: filters.join(","),
+    ownedShopIds: shops.data.map((s) => s.id),
     schedule: {
       title: shops.data.length ? "All providers" : seats.data[0]!.display_name,
       shopNames: [...shopNames].join(", "),
+      today: toShopDate(new Date(), firstShop.timezone),
     },
   };
 }
@@ -135,8 +146,8 @@ export const getMyProviderRange = createServerFn({ method: "POST" })
     const { data: bookings, error } = await supabase
       .from("bookings")
       .select(
-        `id, starts_at, ends_at, status, price_cents, customer_name, customer_phone, notes,
-         payment_status, amount_paid_cents, refunded_cents,
+        `id, shop_id, starts_at, ends_at, status, price_cents, customer_name, customer_phone, notes,
+         payment_status, amount_paid_cents, refunded_cents, sales(kind),
          service:services(id, name, duration_minutes), provider:providers(display_name), shop:shops(timezone)`,
       )
       .or(scope.filter)
@@ -149,8 +160,28 @@ export const getMyProviderRange = createServerFn({ method: "POST" })
       const date = toShopDate(b.starts_at, b.shop.timezone);
       return date >= data.startDate && date <= data.endDate;
     });
-    return { schedule: scope.schedule, bookings: inRange };
+    return {
+      schedule: scope.schedule,
+      bookings: inRange.map(({ sales, ...booking }) => ({
+        ...booking,
+        ...checkoutState(booking, sales, scope.ownedShopIds.includes(booking.shop_id)),
+      })),
+    };
   });
+
+/** Checked out while one of its sales isn't voided. */
+function checkoutState(
+  booking: { status: string; payment_status: string },
+  sales: readonly { kind: string }[],
+  isOwner: boolean,
+) {
+  const count = (kind: string) => sales.filter((sale) => sale.kind === kind).length;
+  const checkedOut = count("sale") > count("void");
+  const isOpen =
+    ["pending", "confirmed", "completed"].includes(booking.status) &&
+    booking.payment_status !== "awaiting_payment";
+  return { checkedOut, canCheckOut: isOwner && isOpen && !checkedOut };
+}
 
 /** The booking, if this person owns its shop or is its provider. Its customer may not. */
 async function bookingForShopSide(admin: SupabaseClient<Database>, id: string, userId: string) {

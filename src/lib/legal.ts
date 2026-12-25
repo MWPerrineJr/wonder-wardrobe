@@ -14,7 +14,7 @@ export const LEGAL_EMAIL = SUPPORT_EMAIL;
 export const LEGAL_MAILING_ADDRESS: string | null = "1023 Cerro Alto Dr, San Antonio, TX 78213";
 
 // Update whenever any of the three documents changes in substance.
-export const POLICIES_LAST_UPDATED = "December 23, 2026";
+export const POLICIES_LAST_UPDATED = "December 24, 2026";
 
 // Days a shop stays offline after its paid term ends before its data is deleted.
 export const SHOP_DELETION_GRACE_DAYS = 30;
