@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
@@ -76,4 +76,18 @@ test("text and charts are readable in the light theme", () => {
       .map(({ on, ratio }) => `${color} on ${on}: ${ratio.toFixed(2)}, needs ${minimum}`),
   );
   assert.deepEqual(tooFaint, []);
+});
+
+test("error messages and example text use the theme's colors", () => {
+  const src = new URL("../", import.meta.url);
+  const fixedColors = readdirSync(src, { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".tsx"))
+    .flatMap((path) =>
+      [
+        ...readFileSync(new URL(path, src), "utf8").matchAll(
+          /\btext-red-[56]00\b|placeholder:text-[\w-]+\/\d+/g,
+        ),
+      ].map(([color]) => `${path}: ${color}`),
+    );
+  assert.deepEqual(fixedColors, []);
 });

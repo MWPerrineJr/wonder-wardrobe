@@ -115,7 +115,7 @@ export function WelcomeGate() {
           >
             Continue as guest
           </button>
-          {error ? <p className="text-center text-body-sm text-red-600">{error}</p> : null}
+          {error ? <p className="text-center text-body-sm text-error">{error}</p> : null}
         </div>
       </div>
     </div>

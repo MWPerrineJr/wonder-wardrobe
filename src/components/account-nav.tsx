@@ -102,7 +102,7 @@ function AccountMenu() {
             {googleLoading ? "Redirecting…" : "Continue with Google"}
           </button>
           {googleError ? (
-            <p className="mt-2 text-center text-body-sm text-red-600">{googleError}</p>
+            <p className="mt-2 text-center text-body-sm text-error">{googleError}</p>
           ) : null}
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>

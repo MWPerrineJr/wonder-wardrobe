@@ -268,7 +268,7 @@ function SupportInboxPage() {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search mail"
-                  className="px-4 py-2 rounded-lg bg-surface border border-border-subtle text-on-surface placeholder:text-on-surface-variant/70 min-w-[200px]"
+                  className="px-4 py-2 rounded-lg bg-surface border border-border-subtle text-on-surface min-w-[200px]"
                 />
                 <button
                   type="submit"
@@ -428,7 +428,7 @@ function SupportInboxPage() {
                         onChange={(e) => setReply(e.target.value)}
                         rows={5}
                         placeholder="Write your reply…"
-                        className="w-full rounded-xl border border-border-subtle bg-surface-container p-4 text-on-surface placeholder:text-on-surface-variant/70"
+                        className="w-full rounded-xl border border-border-subtle bg-surface-container p-4 text-on-surface"
                       />
                       <div className="flex justify-end">
                         <button
