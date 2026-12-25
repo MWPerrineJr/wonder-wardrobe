@@ -146,8 +146,14 @@ where the preview runs).
 
 ## Test mode in the preview
 
-The Lovable preview, `preview--cheerful-code-cottage.lovable.app`, is the only
-address that uses test mode (`src/lib/payments-mode.ts`). Every other address
+The Lovable preview has two addresses, and only these use test mode
+(`src/lib/payments-mode.ts`):
+
+- `preview--cheerful-code-cottage.lovable.app`
+- `id-preview--cb8ddcf9-1e7f-46aa-9db6-91cb52002384.lovable.app`, which Lovable's
+  own preview link opens
+
+Every other address
 uses `PAYMENTS_ENV`, so thestandingchair.com can't charge in test mode.
 
 - **Test shops.** A shop created in the preview is a test shop
@@ -174,8 +180,8 @@ except where noted:
   (`pk_test_…`). This one goes in the committed `.env.production`, not in Lovable's
   secrets: Lovable builds both the preview and the live site from that file.
   Publishable keys are safe in the browser. Don't add it to `.env.development`.
-- `APP_URL_ALLOWLIST` includes the preview address, so Stripe returns there
-  after checkout.
+- `APP_URL_ALLOWLIST` includes both preview addresses, each with `https://` and
+  separated by a comma, so Stripe returns there after checkout.
 - A Stripe sandbox webhook endpoint whose signing secret is the one in
   `PAYMENTS_SANDBOX_WEBHOOK_SECRET`. Events must reach the live site, at
   `https://thestandingchair.com/api/public/payments/webhook?env=sandbox`: the
@@ -194,13 +200,14 @@ Test shops never count in the admin sign-up registry (`/admin/owners`).
 
 Release migration 0017 (`shops.is_test`) before the code that reads it: apply
 it in Lovable Cloud and check the column exists before merging, because the
-preview runs `main` as soon as it changes. Test in its own tab at
-`https://preview--cheerful-code-cottage.lovable.app`, not the editor's preview
-pane, whose address may differ and would be live.
+preview runs `main` as soon as it changes. Test in its own tab at one of
+the two addresses above, not the editor's preview pane, whose address may differ
+and would be live. Before testing, check that the page shows the latest change: a
+preview address can still serve an older build.
 
 ## Testing in the preview
 
-0. Open the preview address and sign up as a new owner, so the shop is a test
+0. Open a preview address and sign up as a new owner, so the shop is a test
    shop. A shop made on thestandingchair.com can't pay in the preview.
 1. Owner opens Feedback Intelligence → plan comparison renders (no data leaves the server).
 2. Choose Monthly or Annual → Start free trial → pay with test card
