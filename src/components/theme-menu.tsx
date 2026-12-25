@@ -7,12 +7,18 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { parseThemeChoice, readThemeChoice, saveThemeChoice, type ThemeChoice } from "@/lib/theme";
+import {
+  DEFAULT_THEME_CHOICE,
+  parseThemeChoice,
+  readThemeChoice,
+  saveThemeChoice,
+  type ThemeChoice,
+} from "@/lib/theme";
 
 const LABELS: Record<ThemeChoice, string> = { light: "Light", dark: "Dark", system: "System" };
 
 export function ThemeMenu() {
-  const [choice, setChoice] = useState<ThemeChoice>("dark");
+  const [choice, setChoice] = useState<ThemeChoice>(DEFAULT_THEME_CHOICE);
 
   return (
     // Read on opening: the server can't know the choice, and another menu may have changed it.

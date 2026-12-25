@@ -375,10 +375,11 @@ Each needs a test.
   setting) from the theme menu: next to the account menu, and on the sign-in,
   account, shop list, schedule and policy pages. On a phone the home page has it
   in the footer; the shop page has it on wider screens only. A new visitor gets
-  dark. The choice is saved on the device, not the account, and is set before the
-  page first appears. If the browser blocks storage, a choice lasts until the page
-  is reloaded. Both themes use the same color names in `src/styles.css`; a shop's
-  banner photo stays dark in both. Emails and Stripe's payment form don't follow
+  light, whatever their device is set to. The choice is saved on the device, not
+  the account, and is set before the page first appears. If the browser blocks storage, a choice lasts until the page
+  is reloaded. Both themes use the same color names in `src/styles.css`; rust text
+  has its own color, lighter than rust buttons in dark; a shop's banner photo stays
+  dark in both. Emails and Stripe's payment form don't follow
   the choice.
 
 ## Architecture and deliverables

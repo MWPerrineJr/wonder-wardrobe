@@ -3,8 +3,8 @@ import { test } from "node:test";
 
 import { parseThemeChoice, THEME_SCRIPT, THEME_STORAGE_KEY, themeFor } from "./theme.ts";
 
-test("a new visitor, or an unknown saved value, gets dark", () => {
-  for (const saved of [null, "", "sepia"]) assert.equal(parseThemeChoice(saved), "dark");
+test("a new visitor, or an unknown saved value, gets light", () => {
+  for (const saved of [null, "", "sepia"]) assert.equal(parseThemeChoice(saved), "light");
 });
 
 test("a saved choice is kept", () => {
@@ -42,9 +42,9 @@ test("the page-head script follows the same rule", () => {
   }
 });
 
-test("the page-head script stays dark when storage is blocked", () => {
+test("the page-head script stays light when storage is blocked", () => {
   const blocked = () => {
     throw new Error("blocked");
   };
-  assert.equal(runHeadScript(blocked, true), "dark");
+  assert.equal(runHeadScript(blocked, false), "light");
 });

@@ -94,6 +94,10 @@
   --color-photo-fade: #121416;
   --color-on-photo: #e3e1da;
 
+  /* Rust as text (text-primary). Lighter than the rust of buttons, which is too faint to read
+     on dark; Tailwind uses --text-color-* before --color-* for text. */
+  --text-color-primary: #c88b72;
+
   /* Fonts */
   --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
   --font-body-md: "Figtree", ui-sans-serif, system-ui, sans-serif;
@@ -149,6 +153,7 @@
  */
 :root[data-theme="light"] {
   color-scheme: light;
+  --text-color-primary: #8a4a32;
   --color-primary: #8a4a32;
   --color-on-primary: #fff8f4;
   --color-primary-container: #f3d9cd;
