@@ -232,6 +232,12 @@ function ShopPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
           <div className="lg:col-span-8 flex flex-col gap-10">
+            {shop.cash_discount_basis_points > 0 && (
+              <p className="text-on-surface-variant text-body-md">
+                Listed prices are the card price. Pay the whole balance in cash at the shop and get{" "}
+                {shop.cash_discount_basis_points / 100}% off services and products.
+              </p>
+            )}
             {bookingCtx ? (
               <BookingPanel ctx={bookingCtx} slug={slug} />
             ) : (

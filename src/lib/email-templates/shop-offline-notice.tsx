@@ -20,6 +20,7 @@ interface ShopOfflineNoticeProps {
   shopName?: string;
   deletionDate?: string;
   plansUrl?: string;
+  salesUrl?: string;
   cancellationUrl?: string;
 }
 
@@ -31,6 +32,7 @@ const ShopOfflineNoticeEmail = ({
   shopName,
   deletionDate,
   plansUrl,
+  salesUrl,
   cancellationUrl,
 }: ShopOfflineNoticeProps) => {
   const greeting = ownerName?.trim() ? `Hi ${ownerName.trim()},` : "Hi there,";
@@ -70,10 +72,19 @@ const ShopOfflineNoticeEmail = ({
               </Link>
             </Text>
           ) : null}
+          {salesUrl ? (
+            <Text style={text}>
+              Need your records? You can still{" "}
+              <Link href={salesUrl} style={link}>
+                download your sales
+              </Link>{" "}
+              from your dashboard until then.
+            </Text>
+          ) : null}
           <Text style={text}>
-            On {date}, the shop and all of its data, including services, bookings, customer feedback
-            and reports, are permanently deleted and can't be recovered. If customers have upcoming
-            appointments with you, please let them know.
+            On {date}, the shop and all of its data, including services, bookings, sales, customer
+            feedback and reports, are permanently deleted and can't be recovered. If customers have
+            upcoming appointments with you, please let them know.
             {cancellationUrl ? (
               <>
                 {" "}
@@ -114,6 +125,7 @@ export const template = {
     shopName: "Crown & Cut",
     deletionDate: "March 3, 2027",
     plansUrl: "https://thestandingchair.com/owner/subscribe",
+    salesUrl: "https://thestandingchair.com/owner",
     cancellationUrl: "https://thestandingchair.com/cancellation",
   },
 } satisfies TemplateEntry;

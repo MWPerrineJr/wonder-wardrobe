@@ -69,10 +69,6 @@ export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
 
   const topServiceShare = services[0]?.sharePct ?? 0;
   const topProviderShare = providers[0]?.sharePct ?? 0;
-  const unpaidShare =
-    kpis.revenueBookedCents.current === 0
-      ? 0
-      : (1 - kpis.revenueCollectedCents.current / kpis.revenueBookedCents.current) * 100;
 
   return {
     appointments: kpis.appointments.current,
@@ -81,7 +77,7 @@ export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
       "",
       "KPIs (current vs previous equal-length period):",
       `- Booked revenue: ${cents(kpis.revenueBookedCents.current)} (prev ${cents(kpis.revenueBookedCents.previous)}, ${delta(kpis.revenueBookedCents.current, kpis.revenueBookedCents.previous)})`,
-      `- Collected up front: ${cents(kpis.revenueCollectedCents.current)} (prev ${cents(kpis.revenueCollectedCents.previous)}, ${delta(kpis.revenueCollectedCents.current, kpis.revenueCollectedCents.previous)}); ${pct(unpaidShare)} of booked value is not prepaid`,
+      `- Money received, online and at checkout, with tips and tax: ${cents(kpis.revenueCollectedCents.current)} (prev ${cents(kpis.revenueCollectedCents.previous)}, ${delta(kpis.revenueCollectedCents.current, kpis.revenueCollectedCents.previous)})`,
       `- Appointments: ${kpis.appointments.current} (prev ${kpis.appointments.previous}, ${delta(kpis.appointments.current, kpis.appointments.previous)})`,
       `- Average ticket: ${cents(kpis.avgTicketCents.current)} (prev ${cents(kpis.avgTicketCents.previous)}, ${delta(kpis.avgTicketCents.current, kpis.avgTicketCents.previous)})`,
       `- Completion rate: ${pct(kpis.completionRate.current)} (prev ${pct(kpis.completionRate.previous)})`,

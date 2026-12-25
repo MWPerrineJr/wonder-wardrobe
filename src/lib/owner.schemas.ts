@@ -76,6 +76,11 @@ export const UpdateShopInput = z.object({
     late_cancel_fee_percent: z.number().int().min(0).max(100).optional(),
     reschedule_allowed: z.boolean().optional(),
     reschedule_min_hours: z.number().int().min(0).max(168).optional(),
+    // Thousandths of a percent: 8.875% is 8875.
+    tax_rate_thousandths: z.number().int().min(0).max(30_000).optional(),
+    tax_services: z.boolean().optional(),
+    tax_products: z.boolean().optional(),
+    cash_discount_basis_points: z.number().int().min(0).max(2_000).optional(),
     google_review_url: z
       .string()
       .trim()

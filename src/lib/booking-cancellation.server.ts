@@ -55,6 +55,7 @@ export async function cancelBooking(
   const refunded = refundError ? 0 : refundCents;
   await saveRefund(admin, booking.id, {
     refunded_cents: refunded,
+    refunded_at: refundError ? null : new Date().toISOString(),
     payment_status: refundError
       ? "refund_failed"
       : feeCents > 0

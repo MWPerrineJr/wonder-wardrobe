@@ -53,7 +53,7 @@ export function RevenueTrend({ series }: { series: SeriesPoint[] }) {
   return (
     <Panel
       title="Revenue trend"
-      subtitle="Booked value is everything on the calendar; collected is what customers prepaid."
+      subtitle="Booked value is the listed price of everything on the calendar; received is what clients paid, online and at checkout."
     >
       {!hasData ? (
         <EmptyState message="No revenue in this period yet." />
@@ -102,7 +102,7 @@ export function RevenueTrend({ series }: { series: SeriesPoint[] }) {
               />
               <Area
                 type="monotone"
-                name="Collected"
+                name="Received"
                 dataKey="revenueCollectedCents"
                 stroke={CHART_COLORS[1]}
                 strokeWidth={2}

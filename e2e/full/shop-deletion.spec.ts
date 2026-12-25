@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import type { Page } from "@playwright/test";
 
 import { admin, createShopOnTrial, createUser, expect, fillSignIn, test } from "./helpers";
@@ -56,6 +58,36 @@ async function addShopHistory(shop: TestShop) {
         customer_email: customer.email,
       })
       .select("id"),
+  );
+  dataOrThrow(
+    await admin.rpc("record_sale", {
+      p_shop_id: shop.id,
+      p_request_id: randomUUID(),
+      p_booking_id: booking.id,
+      p_sale: {
+        subtotal_cents: 4000,
+        discount_cents: 0,
+        cash_discount_cents: 0,
+        tax_cents: 0,
+        tax_rate_thousandths: 0,
+        tip_cents: 0,
+        total_cents: 4000,
+        deposit_cents: 0,
+        due_cents: 4000,
+      },
+      p_items: [
+        {
+          kind: "service",
+          name: "Test Cut",
+          unit_price_cents: 4000,
+          quantity: 1,
+          discount_cents: 0,
+          tax_cents: 0,
+          total_cents: 4000,
+        },
+      ],
+      p_payments: [{ method: "cash", amount_cents: 4000 }],
+    }),
   );
   dataOrThrow(
     await admin.storage

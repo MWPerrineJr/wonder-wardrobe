@@ -196,6 +196,7 @@ async function markBookingPaid(
     .from("bookings")
     .update({
       payment_status: "paid",
+      paid_at: new Date().toISOString(),
       amount_paid_cents: typeof session.amount_total === "number" ? session.amount_total : 0,
       stripe_payment_intent_id: paymentIntentId(session),
       status: "confirmed",
@@ -242,17 +243,20 @@ async function refundLatePayment(
     returnProcessingFee: (booking.processing_fee_cents ?? 0) > 0,
   });
 
+  const now = new Date().toISOString();
   const result = await admin
     .from("bookings")
     .update({
       status: "cancelled",
       payment_status: "refunded",
+      paid_at: now,
+      refunded_at: now,
       amount_paid_cents: amountCents,
       refunded_cents: amountCents,
       processing_fee_cents: 0,
       stripe_payment_intent_id: paymentIntent,
       hold_expires_at: null,
-      cancelled_at: new Date().toISOString(),
+      cancelled_at: now,
       cancellation_reason: LATE_PAYMENT_REASON,
     })
     .eq("id", booking.id)
