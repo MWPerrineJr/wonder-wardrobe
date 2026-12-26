@@ -1,5 +1,6 @@
 import { admin, createShopOnTrial, expect, fillSignIn, fillSignUp, loginExists } from "./helpers";
-import { sendSubscriptionEvent, stripeCalls, test, uniqueEmail } from "./helpers";
+import { autoRenewSwitch, sendSubscriptionEvent, stripeCalls, termsBox } from "./helpers";
+import { test, uniqueEmail } from "./helpers";
 
 test("a new owner opens a shop, starts a trial and controls auto-renew", async ({ page }) => {
   const slug = `journey-${Date.now()}`;
@@ -36,6 +37,7 @@ test("a new owner opens a shop, starts a trial and controls auto-renew", async (
       .click();
     await expect(page.getByText("Auto-renew is on for this plan")).toBeVisible();
     await expect(page.getByText(/Payments are non-refundable/)).toBeVisible();
+    await termsBox(page).check();
     await expect
       .poll(() => stripeCalls((c) => c.params["metadata[shop_id]"] === shopId).map((c) => c.path))
       .toContain("checkout/sessions");
@@ -52,7 +54,7 @@ test("a new owner opens a shop, starts a trial and controls auto-renew", async (
   await test.step("the trial puts the shop online", async () => {
     await sendSubscriptionEvent({ shopId, subscriptionId });
     await page.goto("/owner/subscribe");
-    await expect(page.getByText("Auto-renew on", { exact: true })).toBeVisible();
+    await expect(autoRenewSwitch(page)).toBeChecked();
     await expect(page.getByText(/Trial ends .*, then renews at/)).toBeVisible();
 
     const visitor = await page.context().newPage();
@@ -66,24 +68,32 @@ test("a new owner opens a shop, starts a trial and controls auto-renew", async (
       (c) => c.params["cancel_at_period_end"],
     );
 
+  const dialog = page.getByRole("alertdialog");
+
+  await test.step("keeping auto-renew on changes nothing", async () => {
+    await autoRenewSwitch(page).click();
+    await dialog.getByRole("button", { name: "Keep auto-renew on" }).click();
+    await expect(autoRenewSwitch(page)).toBeChecked();
+    expect(renewalChanges()).toEqual([]);
+  });
+
+  // Stripe's message never arrives in these two steps: the app's own save has to be enough.
   await test.step("turn auto-renew off", async () => {
-    await page.getByRole("button", { name: "Turn off auto-renew" }).click();
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Turn off auto-renew" })
-      .click();
+    await autoRenewSwitch(page).click();
+    await dialog.getByRole("button", { name: "Turn off auto-renew" }).click();
     await expect.poll(renewalChanges).toEqual(["true"]);
-    await sendSubscriptionEvent({ shopId, subscriptionId, cancelAtPeriodEnd: true });
+    await expect(autoRenewSwitch(page)).not.toBeChecked();
     await page.reload();
-    await expect(page.getByText("Auto-renew off", { exact: true })).toBeVisible();
+    await expect(autoRenewSwitch(page)).not.toBeChecked();
+    await expect(page.getByText(/Ends on .*, no further charges/)).toBeVisible();
   });
 
   await test.step("turn auto-renew back on", async () => {
-    await page.getByRole("button", { name: "Turn auto-renew back on" }).click();
+    await autoRenewSwitch(page).click();
     await expect.poll(renewalChanges).toEqual(["true", "false"]);
-    await sendSubscriptionEvent({ shopId, subscriptionId });
+    await expect(autoRenewSwitch(page)).toBeChecked();
     await page.reload();
-    await expect(page.getByText("Auto-renew on", { exact: true })).toBeVisible();
+    await expect(autoRenewSwitch(page)).toBeChecked();
   });
 });
 

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { dbError } from "@/lib/db-error";
+import { POLICIES_LAST_UPDATED } from "@/lib/legal";
 import { prepareForCheckout } from "@/lib/plan-checkout-guard";
 import { RETURN_PATHS, resolveAppReturnUrl } from "@/lib/return-url";
 
@@ -41,6 +42,8 @@ const checkoutInput = z.object({
     "analytics_enterprise_monthly",
     "analytics_enterprise_yearly",
   ]),
+  /** The "last updated" date of the policies the owner ticked the box for. */
+  agreedTermsVersion: z.string().max(64).optional(),
   returnUrl: z.string().max(2048).optional(),
 });
 
@@ -309,6 +312,15 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       );
     }
 
+    // A page left open while the policies changed still names the old version.
+    if (data.agreedTermsVersion !== POLICIES_LAST_UPDATED) {
+      return {
+        error:
+          "Please agree to the current Terms of Service and Cancellation Policy first. If you " +
+          "already did, they've changed since: refresh the page to see the new ones.",
+      };
+    }
+
     let returnUrl: string;
     try {
       returnUrl = resolveAppReturnUrl(data.returnUrl, {
@@ -343,6 +355,8 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       const prepared = await prepareForCheckout(stripe, { customerId, shopId: shop.id });
       if (prepared.outcome === "already-paid") return { alreadyPaid: true };
 
+      // Kept in Stripe as the record of what the owner agreed to; Stripe adds the time.
+      const metadata = { userId, shop_id: shop.id, terms_version: data.agreedTermsVersion };
       const sessionParams = {
         line_items: [{ price: price.id, quantity: 1 }],
         mode: "subscription",
@@ -350,10 +364,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         return_url: returnUrl,
         customer: customerId,
         managed_payments: { enabled: true },
-        metadata: { userId, shop_id: shop.id, managed_payments: "true" },
+        metadata: { ...metadata, managed_payments: "true" },
         subscription_data: {
           ...(trialAnchor.trialEndUnix === null ? {} : { trial_end: trialAnchor.trialEndUnix }),
-          metadata: { userId, shop_id: shop.id },
+          metadata,
         },
       } as Stripe.Checkout.SessionCreateParams;
       const session = await stripe.checkout.sessions.create(sessionParams, {
@@ -373,8 +387,8 @@ type CancelResult =
 
 /**
  * Cancel (or un-cancel) the shop's analytics subscription at the end of the
- * current paid period. Access continues until `current_period_end`; the
- * webhook keeps the local row authoritative.
+ * current paid period. Access continues until `current_period_end`. The new
+ * setting is saved here so it shows at once; the webhook confirms it later.
  */
 export const cancelSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -411,14 +425,19 @@ export const cancelSubscription = createServerFn({ method: "POST" })
       const periodEnd = (updated as unknown as { current_period_end?: number }).current_period_end;
       const currentPeriodEnd = periodEnd ? new Date(periodEnd * 1000).toISOString() : null;
 
-      await supabase
+      // Owners can only read this table, so the server saves it with its own access.
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error: saveError } = await supabaseAdmin
         .from("subscriptions")
         .update({
           cancel_at_period_end: !resume,
           ...(currentPeriodEnd ? { current_period_end: currentPeriodEnd } : {}),
         })
         .eq("shop_id", data.shopId)
-        .eq("environment", environment);
+        .eq("environment", environment)
+        .eq("stripe_subscription_id", sub.stripe_subscription_id);
+      // Stripe has already changed, so this isn't a failure: its message will correct the row.
+      if (saveError) console.error("auto-renew save failed", saveError.message);
 
       return { ok: true, cancelAtPeriodEnd: !resume, currentPeriodEnd };
     } catch (err) {

@@ -1,9 +1,10 @@
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import { createCheckoutSession } from "@/lib/billing.functions";
-import { renewalDisclosure, type BillingCycle } from "@/lib/legal";
+import { POLICIES_LAST_UPDATED, renewalDisclosure, type BillingCycle } from "@/lib/legal";
 import {
   PLAN_TIERS,
   getStripe,
@@ -12,7 +13,7 @@ import {
   type AnalyticsPriceId,
 } from "@/lib/stripe";
 
-/** The renewal terms and the card form, kept together so the terms are always read first. */
+/** The renewal terms, then the card form once the owner has agreed to them. */
 export function PlanCheckout({
   shopId,
   priceId,
@@ -22,10 +23,16 @@ export function PlanCheckout({
   priceId: AnalyticsPriceId;
   trialDaysLeft: number;
 }) {
+  const [agreed, setAgreed] = useState(false);
   return (
     <div className="bg-surface border border-border-subtle rounded-xl p-4 shadow-sm">
       <CheckoutTerms priceId={priceId} trialDaysLeft={trialDaysLeft} />
-      <CheckoutForm shopId={shopId} priceId={priceId} />
+      <TermsAgreement agreed={agreed} onChange={setAgreed} />
+      {agreed ? (
+        <CheckoutForm shopId={shopId} priceId={priceId} />
+      ) : (
+        <p className="text-body-md text-on-surface-variant">Tick the box to continue to payment.</p>
+      )}
     </div>
   );
 }
@@ -49,17 +56,42 @@ function CheckoutTerms({
       <p className="text-on-surface-variant">
         {renewalDisclosure({ cycle, priceLabel, trialDaysLeft })}
       </p>
-      <p className="text-label-sm text-on-surface-variant mt-2">
-        By subscribing, you agree to the{" "}
-        <Link to="/terms" className="text-primary underline">
+      <p className="text-on-surface-variant mt-2">
+        You can turn off auto-renew in Billing any time after you subscribe.
+      </p>
+    </div>
+  );
+}
+
+/** Starts unticked: agreeing has to be the owner's own action. The server checks it too. */
+function TermsAgreement({
+  agreed,
+  onChange,
+}: {
+  agreed: boolean;
+  onChange: (agreed: boolean) => void;
+}) {
+  const boxId = useId();
+  // The policies open in a new tab, so reading them doesn't lose the checkout.
+  return (
+    <div className="mb-4 flex items-start gap-3">
+      <Checkbox
+        id={boxId}
+        checked={agreed}
+        onCheckedChange={(checked) => onChange(checked === true)}
+        className="mt-1"
+      />
+      <label htmlFor={boxId} className="text-body-md text-on-surface cursor-pointer">
+        I agree to the{" "}
+        <Link to="/terms" target="_blank" className="text-primary underline">
           Terms of Service
         </Link>{" "}
         and{" "}
-        <Link to="/cancellation" className="text-primary underline">
+        <Link to="/cancellation" target="_blank" className="text-primary underline">
           Cancellation Policy
         </Link>
-        .
-      </p>
+        , and I understand my plan renews automatically until I turn off auto-renew.
+      </label>
     </div>
   );
 }
@@ -74,6 +106,7 @@ function CheckoutForm({ shopId, priceId }: { shopId: string; priceId: AnalyticsP
         shopId,
         environment: getStripeEnvironment(),
         priceId,
+        agreedTermsVersion: POLICIES_LAST_UPDATED,
         returnUrl: `/owner/subscribe?shop=${shopId}&billing=complete`,
       },
     });

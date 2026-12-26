@@ -109,9 +109,13 @@ or explicitly accepted before Build. -->
   comp codes, turn auto-renew off and on and open Stripe's portal, all on the Billing
   page (`/owner/subscribe`; `?shop=` picks one of several shops). Every owner page links to
   it, and so does the account menu, which is the way there on a phone. The Payments tab
-  shows the shop's plan and links to Billing, but changes nothing. Choosing a plan opens
-  `/owner/subscribe/checkout`, with only that plan's price, the renewal terms and the card
-  form; a missing or unknown plan, a shop that isn't the owner's or one that already has a
+  shows the shop's plan and links to Billing. Both have the auto-renew switch while a plan is
+  running; turning it off asks first, and the change shows at once, without waiting for Stripe's
+  message. Choosing a plan opens
+  `/owner/subscribe/checkout`, with only that plan's price, the renewal terms and a box to agree
+  to the Terms and Cancellation Policy. The card form appears once it's ticked. The server refuses
+  a checkout without agreement to the current version, and stores that version on the checkout and
+  subscription in Stripe. A missing or unknown plan, a shop that isn't the owner's or one that already has a
   plan goes back to Billing. Stripe returns the owner to Billing, which looks for the plan
   for a minute and hides the plan picker meanwhile. After that it says not to pay again and
   links to Contact. Once a plan has ended, Billing shows the plans to choose from again.
