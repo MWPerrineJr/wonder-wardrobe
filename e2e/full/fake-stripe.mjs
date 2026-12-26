@@ -6,6 +6,7 @@
  * Each Stripe call is appended to E2E_STRIPE_LOG for the tests to check.
  * A test can make one shop's or owner's local request go wrong through E2E_FAULTS.
  */
+import { randomUUID } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 
 const STRIPE_GATEWAY = "https://connector-gateway.lovable.dev/stripe/";
@@ -19,14 +20,57 @@ const AI_REPORT = {
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 const realFetch = globalThis.fetch;
 
-function stripeResponse(method, path, params) {
+/** Plan checkouts by repeat-protection key, for every shop: the app must pick out its own. */
+const planCheckouts = new Map();
+
+/** Checkouts and plans on one customer. All shops share a customer here. */
+function planRecords(path, params) {
+  if (params.customer.startsWith("cus_unreachable_")) return null;
+  if (path === "checkout/sessions")
+    return { object: "list", data: [...planCheckouts.values()].reverse() };
+  const paid = faultIds("plan-paid-in-stripe");
+  return {
+    object: "list",
+    data: paid.map((shop_id) => ({
+      id: `sub_${shop_id}`,
+      status: "trialing",
+      metadata: { shop_id },
+    })),
+  };
+}
+
+/** As Stripe does, the same key gives back the same checkout. */
+function openPlanCheckout(params, idempotencyKey) {
+  if (planCheckouts.has(idempotencyKey)) return planCheckouts.get(idempotencyKey);
+  const session = {
+    id: `cs_test_plan_${randomUUID()}`,
+    object: "checkout.session",
+    mode: "subscription",
+    status: "open",
+    metadata: { shop_id: params["metadata[shop_id]"] },
+    client_secret: "cs_test_secret",
+  };
+  planCheckouts.set(idempotencyKey, session);
+  return session;
+}
+
+function stripeResponse(method, path, params, idempotencyKey) {
   const [resource, id] = path.split("/");
+  if (method === "GET" && (path === "checkout/sessions" || path === "subscriptions")) {
+    return planRecords(path, params);
+  }
   if (path === "prices") {
     return { object: "list", data: [{ id: "price_test", lookup_key: params["lookup_keys[0]"] }] };
   }
-  if (path === "customers/search") return { object: "search_result", data: [] };
+  if (path === "customers/search") {
+    const shopId = faultIds("plan-lookup-fails").find((id) => params.query.includes(id));
+    const data = shopId ? [{ id: `cus_unreachable_${shopId}`, object: "customer" }] : [];
+    return { object: "search_result", data };
+  }
   if (path === "customers" && method === "GET") return { object: "list", data: [] };
   if (path === "customers") return { id: "cus_test", object: "customer" };
+  if (path === "checkout/sessions" && params.mode === "subscription")
+    return openPlanCheckout(params, idempotencyKey);
   if (path === "checkout/sessions") {
     const bookingId = params["metadata[booking_id]"];
     return {
@@ -38,6 +82,8 @@ function stripeResponse(method, path, params) {
     };
   }
   if (path.startsWith("checkout/sessions/") && path.endsWith("/expire")) {
+    const plan = [...planCheckouts.values()].find((s) => s.id === path.split("/")[2]);
+    if (plan) plan.status = "expired";
     return { id: path.split("/")[2], object: "checkout.session", status: "expired" };
   }
   if (resource === "subscriptions" && method === "DELETE") return { id, status: "canceled" };
@@ -74,8 +120,14 @@ function aiReportResponse() {
   return new Response(body, { headers: { "content-type": "text/event-stream" } });
 }
 
-const hasFault = (name, id) =>
-  readFileSync(process.env.E2E_FAULTS, "utf8").split("\n").includes(`${name} ${id}`);
+/** Whose requests should go wrong in this way. */
+const faultIds = (name) =>
+  readFileSync(process.env.E2E_FAULTS, "utf8")
+    .split("\n")
+    .filter((line) => line.startsWith(`${name} `))
+    .map((line) => line.slice(name.length + 1));
+
+const hasFault = (name, id) => faultIds(name).includes(id);
 
 /** The local database and login server, except where a test asked for a fault. */
 async function localResponse(input, init, method, url) {
@@ -122,7 +174,8 @@ globalThis.fetch = async (input, init) => {
     })}\n`,
   );
 
-  const response = stripeResponse(request.method, path, params);
+  const idempotencyKey = request.headers.get("idempotency-key");
+  const response = stripeResponse(request.method, path, params, idempotencyKey);
   if (response) return Response.json(response);
   return Response.json(
     { error: { message: `No fake for ${request.method} ${path}` } },

@@ -60,7 +60,7 @@ function CancellationPage() {
       <LegalSection title="2. Turning off auto-renew">
         <p>
           You can turn off auto-renew at any time, online, with no need to call or write to us: go
-          to Billing in your owner dashboard and choose <strong>Turn off auto-renew</strong>, or use
+          to Billing in your owner dashboard and switch <strong>Auto-renew</strong> off, or use
           Manage billing. You won't be charged for another term, and your shop keeps working until
           the end of the term you've already paid for. You can turn auto-renew back on at any time
           before that term ends.

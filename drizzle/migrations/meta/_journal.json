@@ -166,8 +166,22 @@
     {
       "idx": 23,
       "version": "7",
-      "when": 1798222138037,
-      "tag": "0023_expenses",
+      "when": 1798228833105,
+      "tag": "0023_booking_slot_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798231675584,
+      "tag": "0024_apply_pending_0023",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798326966830,
+      "tag": "0025_expenses",
       "breakpoints": true
     }
   ]

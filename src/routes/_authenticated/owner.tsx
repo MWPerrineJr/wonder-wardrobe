@@ -210,7 +210,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
                 </Link>
               )}
               <Link to="/owner/subscribe" className="text-on-surface-variant hover:text-on-surface">
-                Plans
+                Billing
               </Link>
               <Link to="/owner/contact" className="text-on-surface-variant hover:text-on-surface">
                 Contact

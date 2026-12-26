@@ -76,7 +76,7 @@ function ContactPage() {
                 Support
               </Link>
               <Link to="/owner/subscribe" className="text-on-surface-variant hover:text-on-surface">
-                Plans
+                Billing
               </Link>
               <Link to="/owner/contact" className="text-primary font-semibold">
                 Contact

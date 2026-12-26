@@ -43,3 +43,6 @@ rule in CLAUDE.md or REVIEW.md, or better, a check.
 - connect-accounts-v2: setup advice for a Stripe webhook was nearly written
   before checking how Stripe signs each endpoint, and would have failed. Check
   how an outside service works before writing steps for it.
+- booking-slot-check: Lovable's new `types.ts` dropped two functions, and that was noted as
+  harmless because the app doesn't call them. A database trigger did. When a function leaves
+  `types.ts`, search the migrations for it too: it's probably missing from the hosted database.

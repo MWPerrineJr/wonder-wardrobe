@@ -122,6 +122,9 @@ function FeedbackPage() {
               <Link to="/owner/support" className="text-on-surface-variant hover:text-on-surface">
                 Support
               </Link>
+              <Link to="/owner/subscribe" className="text-on-surface-variant hover:text-on-surface">
+                Billing
+              </Link>
             </nav>
           </div>
           <AccountNav />

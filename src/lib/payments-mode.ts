@@ -1,21 +1,24 @@
 import type { StripeEnv } from "./payments-env.ts";
 
 /**
- * The Lovable preview. It shares the live site's database and settings, so it
- * is the one address that charges in Stripe test mode (spec R27).
+ * The Lovable preview. It shares the live site's database and settings, so its
+ * two addresses are the only ones that charge in Stripe test mode (spec R27).
  */
 export const PREVIEW_HOST = "preview--cheerful-code-cottage.lovable.app";
 
+/** The same preview by project id, which is where Lovable's own preview link goes. */
+const ID_PREVIEW_HOST = "id-preview--cb8ddcf9-1e7f-46aa-9db6-91cb52002384.lovable.app";
+
 /**
- * The Stripe mode for a request to `host`. Only an exact match on the preview
- * is test mode; anything else, look-alikes included, uses PAYMENTS_ENV, so a
+ * The Stripe mode for a request to `host`. Only an exact match on a preview
+ * address is test mode; anything else, look-alikes included, uses PAYMENTS_ENV, so a
  * mistake here can never make the live site charge in test mode.
  */
 export function paymentsModeForHost(
   host: string | null | undefined,
   configured: StripeEnv,
 ): StripeEnv {
-  return host === PREVIEW_HOST ? "sandbox" : configured;
+  return host === PREVIEW_HOST || host === ID_PREVIEW_HOST ? "sandbox" : configured;
 }
 
 /** A test request runs in a mode other than PAYMENTS_ENV (spec R28). */

@@ -14,7 +14,9 @@ import {
   shopKindError,
 } from "./payments-mode.ts";
 
-// Spec R27: only the exact preview address is test mode; every other address,
+const ID_PREVIEW = "id-preview--cb8ddcf9-1e7f-46aa-9db6-91cb52002384.lovable.app";
+
+// Spec R27: only the two exact preview addresses are test mode; every other address,
 // including look-alikes, uses PAYMENTS_ENV.
 describe("paymentsModeForHost", () => {
   it("gives sandbox on the Lovable preview", () => {
@@ -23,6 +25,11 @@ describe("paymentsModeForHost", () => {
       paymentsModeForHost("preview--cheerful-code-cottage.lovable.app", "live"),
       "sandbox",
     );
+  });
+
+  it("gives sandbox on the address Lovable's own preview link opens", () => {
+    assert.equal(paymentsModeForHost(ID_PREVIEW, "live"), "sandbox");
+    assert.equal(paymentsModeForHost(ID_PREVIEW, "sandbox"), "sandbox");
   });
 
   it("gives PAYMENTS_ENV on the live site's addresses", () => {
@@ -44,6 +51,15 @@ describe("paymentsModeForHost", () => {
       "PREVIEW--CHEERFUL-CODE-COTTAGE.LOVABLE.APP",
       "preview--cheerful-code-cottage.lovable.app.",
       " preview--cheerful-code-cottage.lovable.app",
+      // Another project's preview, and changed or extended forms of ours.
+      "id-preview--00000000-0000-0000-0000-000000000000.lovable.app",
+      "cb8ddcf9-1e7f-46aa-9db6-91cb52002384.lovable.app",
+      `${ID_PREVIEW}.example.com`,
+      `x${ID_PREVIEW}`,
+      `evil.${ID_PREVIEW}`,
+      `${ID_PREVIEW}:443`,
+      `${ID_PREVIEW}.`,
+      ID_PREVIEW.toUpperCase(),
     ]) {
       assert.equal(paymentsModeForHost(host, "live"), "live", host);
     }
@@ -66,6 +82,7 @@ describe("paymentsModeForHost", () => {
 describe("isTestRequest", () => {
   it("is true only on the preview of a live deployment", () => {
     assert.equal(isTestRequest(PREVIEW_HOST, "live"), true);
+    assert.equal(isTestRequest(ID_PREVIEW, "live"), true);
     assert.equal(isTestRequest("thestandingchair.com", "live"), false);
     assert.equal(isTestRequest(PREVIEW_HOST, "sandbox"), false);
     assert.equal(isTestRequest("127.0.0.1", "sandbox"), false);

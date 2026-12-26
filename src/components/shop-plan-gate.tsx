@@ -3,7 +3,8 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { AnalyticsUpgradePanel } from "@/components/analytics-upgrade-panel";
-import { getBillingStatus, type BillingStatus } from "@/lib/billing.functions";
+import { getBillingStatus } from "@/lib/billing.functions";
+import { inFreeWindow } from "@/lib/plan-summary";
 import { getStripeEnvironment } from "@/lib/stripe";
 
 const formatDate = (iso: string) =>
@@ -55,7 +56,7 @@ export function ShopPlanGate({
 
   return (
     <>
-      {status && showsFreeWindow(status) && status.freeUntil && (
+      {status && inFreeWindow(status) && status.freeUntil && (
         <div className="bg-primary/10 border border-primary/30 rounded-xl p-4 flex flex-wrap items-center gap-3 mb-6">
           <p className="text-body-md text-on-surface flex-1">
             Your shop stays live free until <strong>{formatDate(status.freeUntil)}</strong>. Choose
@@ -63,6 +64,7 @@ export function ShopPlanGate({
           </p>
           <Link
             to="/owner/subscribe"
+            search={{ shop: shopId }}
             className="bg-primary text-on-primary rounded-lg px-4 py-2 font-label-md font-bold"
           >
             Choose a plan
@@ -72,10 +74,4 @@ export function ShopPlanGate({
       {children}
     </>
   );
-}
-
-function showsFreeWindow(status: BillingStatus): boolean {
-  if (status.lifetime || !status.freeUntil) return false;
-  if (["trialing", "active", "past_due"].includes(status.status ?? "")) return false;
-  return new Date(status.freeUntil).getTime() > Date.now();
 }

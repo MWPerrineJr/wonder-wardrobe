@@ -79,7 +79,7 @@ CSV file, offline shops, deletion, privacy policy, screenshots.
 
 ## Release steps
 
-1. Merge the migration by itself first and have Lovable apply `0023_expenses`. To check,
+1. Merge the migration by itself first and have Lovable apply `0025_expenses`. To check,
    `SELECT count(*) FROM public.expenses;` must answer 0, not an error.
 2. Then merge the code that reads it: the preview runs `main` straight away.
 
@@ -108,6 +108,7 @@ CSV file, offline shops, deletion, privacy policy, screenshots.
 | ---------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | 2026-12-25 | The database works out the repeating dates (`add_repeating_expenses`), so there is no `repeating-expenses.ts` | One locked step: two pages at once take turns, and the dates aren't worked out in two places |
 | 2026-12-25 | A repeating expense remembers the last month it added                                                         | Otherwise one the owner deleted would come back the next time the page opened                |
+| 2026-12-26 | The migration is `0025_expenses`, not 0023                                                                    | 0023 and 0024 were used on `main` while this branch waited                                   |
 
 ## Review decisions
 
