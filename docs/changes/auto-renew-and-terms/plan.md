@@ -70,3 +70,4 @@ Plan checkouts are created only in `createCheckoutSession`.
 ## Review decisions
 
 - 2026-12-26, Claude and Codex (`--uncommitted`): no findings.
+- 2026-12-26, Codex (`--base origin/main`): if our save fails after Stripe has changed, the owner is still told it worked, and the switch can show the old setting. Not changed. The message is true, because Stripe decides whether to charge, and an error would suggest auto-renew is still on. If Stripe's message came first, it already saved the right setting; if it comes later, it corrects it. Switching it again does no harm. The failure is logged.
