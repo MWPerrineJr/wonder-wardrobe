@@ -16,19 +16,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { cancelSubscription, type BillingStatus } from "@/lib/billing.functions";
 import { SHOP_DELETION_GRACE_DAYS } from "@/lib/legal";
-import { PLAN_TIERS, getStripeEnvironment, tierForPriceId } from "@/lib/stripe";
+import { hasCurrentPlan, planSummary } from "@/lib/plan-summary";
+import { getStripeEnvironment, planForPriceId } from "@/lib/stripe";
 
 const formatDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: "long" }) : null;
-
-const STATUS_COPY: Record<string, string> = {
-  trialing: "Free trial",
-  active: "Active",
-  past_due: "Payment failed — retrying",
-  canceled: "Canceled",
-  unpaid: "Unpaid",
-  paused: "Paused",
-};
 
 /** Subscription summary with an in-app cancel (and resume) control. */
 export function SubscriptionStatusCard({
@@ -60,14 +52,18 @@ export function SubscriptionStatusCard({
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const cancellable = ["trialing", "active", "past_due"].includes(status.status ?? "");
-  if (!status.status || (!cancellable && !status.cancelAtPeriodEnd)) return null;
+  if (!hasCurrentPlan(status.status)) return null;
 
-  const tierId = tierForPriceId(status.priceId);
-  const tier = PLAN_TIERS.find((t) => t.id === tierId);
-  const yearly = status.priceId?.endsWith("_yearly");
+  const plan = planForPriceId(status.priceId);
   const endsOn = formatDate(status.currentPeriodEnd);
-  const priceLabel = tier ? (yearly ? tier.yearlyLabel : tier.monthlyLabel) : null;
+  // Lifetime access has its own panel; this card is about the subscription on file.
+  const summary = planSummary({
+    ...status,
+    lifetime: false,
+    endsOn,
+    freeUntil: null,
+    priceLabel: plan?.priceLabel ?? null,
+  });
   const autoRenewOn = !status.cancelAtPeriodEnd;
 
   return (
@@ -78,17 +74,11 @@ export function SubscriptionStatusCard({
             Your subscription
           </p>
           <p className="font-headline-md text-headline-md text-on-surface">
-            {tier ? `${tier.name} plan` : "Your plan"}
-            {tier ? ` — ${yearly ? tier.yearlyLabel : tier.monthlyLabel}` : ""}
+            {plan ? `${plan.tier.name} plan — ${plan.priceLabel}` : "Your plan"}
           </p>
           <p className="text-label-sm text-on-surface-variant">
-            {STATUS_COPY[status.status] ?? status.status}
-            {renewalLine({
-              autoRenewOn,
-              endsOn,
-              priceLabel,
-              trialing: status.status === "trialing",
-            })}
+            {summary.status}
+            {summary.detail && ` · ${summary.detail}`}
           </p>
         </div>
         <span
@@ -164,18 +154,4 @@ export function SubscriptionStatusCard({
       </AlertDialog>
     </div>
   );
-}
-
-/** "Auto-renew on" detail: when the next charge happens, or when access ends. */
-function renewalLine(input: {
-  autoRenewOn: boolean;
-  endsOn: string | null;
-  priceLabel: string | null;
-  trialing: boolean;
-}): string {
-  const { autoRenewOn, endsOn, priceLabel, trialing } = input;
-  if (!endsOn) return "";
-  if (!autoRenewOn) return ` · Ends on ${endsOn}, no further charges`;
-  const price = priceLabel ? ` at ${priceLabel}` : "";
-  return trialing ? ` · Trial ends ${endsOn}, then renews${price}` : ` · Renews ${endsOn}${price}`;
 }

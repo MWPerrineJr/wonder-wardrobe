@@ -1,10 +1,10 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
 
 import { AccountNav } from "@/components/account-nav";
 import { AnalyticsUpgradePanel } from "@/components/analytics-upgrade-panel";
 import { PaymentTestModeBanner } from "@/components/payment-test-banner";
+import { PlanAfterPayment } from "@/components/plan-after-payment";
 import { ShareEmbed } from "@/components/share-embed";
 import { getMyShops } from "@/lib/shops.functions";
 import { TRIAL_DAYS } from "@/lib/trial";
@@ -14,16 +14,23 @@ const myShopsQuery = queryOptions({
   queryFn: () => getMyShops(),
 });
 
+/** Where checkout sends the owner: after paying, or on trying to pay a second time. */
+type AfterCheckout = "complete" | "already-paid";
+
 export const Route = createFileRoute("/_authenticated/owner_/subscribe")({
   staticData: { sitemap: false },
+  validateSearch: (s: Record<string, unknown>): { shop?: string; billing?: AfterCheckout } => ({
+    shop: typeof s.shop === "string" ? s.shop : undefined,
+    billing: s.billing === "complete" || s.billing === "already-paid" ? s.billing : undefined,
+  }),
   head: () => ({
     meta: [
-      { title: "Choose your Analytics plan — The Standing Chair" },
+      { title: "Billing — The Standing Chair" },
       {
         name: "description",
-        content: `Pick the Analytics plan that matches your team size. Analytics is free for ${TRIAL_DAYS} days from the day you created your shop.`,
+        content: `See or change your shop's plan. New shops are free for ${TRIAL_DAYS} days from the day they're created.`,
       },
-      { property: "og:title", content: "Choose your Analytics plan — The Standing Chair" },
+      { property: "og:title", content: "Billing — The Standing Chair" },
       {
         property: "og:description",
         content: "Solo, Team and Enterprise plans for shops with multiple providers.",
@@ -48,7 +55,7 @@ export const Route = createFileRoute("/_authenticated/owner_/subscribe")({
 function SubscribePage() {
   const navigate = useNavigate();
   const { data: shops } = useSuspenseQuery(myShopsQuery);
-  const [selectedId, setSelectedId] = useState<string | null>(shops[0]?.id ?? null);
+  const { shop: shopId, billing } = Route.useSearch();
 
   if (shops.length === 0) {
     return (
@@ -68,7 +75,7 @@ function SubscribePage() {
     );
   }
 
-  const selected = shops.find((s) => s.id === selectedId) ?? shops[0];
+  const selected = shops.find((s) => s.id === shopId) ?? shops[0];
 
   return (
     <div className="bg-background text-on-background font-body-md min-h-screen">
@@ -86,7 +93,7 @@ function SubscribePage() {
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
             <h1 className="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">
-              Choose your plan
+              Billing
             </h1>
             <p className="text-on-surface-variant text-body-md mt-1">
               Your plan keeps {selected.name} live and taking bookings, with surveys and AI
@@ -96,7 +103,13 @@ function SubscribePage() {
           {shops.length > 1 && (
             <select
               value={selected.id}
-              onChange={(e) => setSelectedId(e.target.value)}
+              onChange={(e) =>
+                navigate({
+                  to: "/owner/subscribe",
+                  search: { shop: e.target.value },
+                  replace: true,
+                })
+              }
               className="bg-surface border border-border-subtle rounded-lg px-3 py-2 text-on-surface focus:border-primary focus:outline-none"
             >
               {shops.map((s) => (
@@ -108,7 +121,11 @@ function SubscribePage() {
           )}
         </div>
 
-        <AnalyticsUpgradePanel shopId={selected.id} />
+        {billing ? (
+          <PlanAfterPayment shopId={selected.id} alreadyPaid={billing === "already-paid"} />
+        ) : (
+          <AnalyticsUpgradePanel shopId={selected.id} />
+        )}
 
         <ShareEmbed
           heading="Show clients what they get"

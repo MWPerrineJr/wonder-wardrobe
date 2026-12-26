@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { dbError } from "@/lib/db-error";
+import { prepareForCheckout } from "@/lib/plan-checkout-guard";
 import { RETURN_PATHS, resolveAppReturnUrl } from "@/lib/return-url";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -270,7 +271,8 @@ async function resolveCustomer(
   return created.id;
 }
 
-type CheckoutResult = { clientSecret: string } | { error: string };
+/** alreadyPaid: Stripe has a plan for this shop that our records don't show yet. */
+type CheckoutResult = { clientSecret: string } | { alreadyPaid: true } | { error: string };
 
 export const createCheckoutSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -338,8 +340,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
         shopName: shop.name,
         email: user?.email ?? undefined,
       });
+      const prepared = await prepareForCheckout(stripe, { customerId, shopId: shop.id });
+      if (prepared.outcome === "already-paid") return { alreadyPaid: true };
 
-      const session = await stripe.checkout.sessions.create({
+      const sessionParams = {
         line_items: [{ price: price.id, quantity: 1 }],
         mode: "subscription",
         ui_mode: "embedded_page",
@@ -351,7 +355,10 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
           ...(trialAnchor.trialEndUnix === null ? {} : { trial_end: trialAnchor.trialEndUnix }),
           metadata: { userId, shop_id: shop.id },
         },
-      } as Stripe.Checkout.SessionCreateParams);
+      } as Stripe.Checkout.SessionCreateParams;
+      const session = await stripe.checkout.sessions.create(sessionParams, {
+        idempotencyKey: prepared.idempotencyKey,
+      });
 
       return { clientSecret: session.client_secret ?? "" };
     } catch (error) {

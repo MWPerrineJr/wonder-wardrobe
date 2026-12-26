@@ -12,7 +12,7 @@ repos:
         types_or: [ts, tsx, javascript, jsx, json, css, markdown, yaml]
       - id: eslint
         name: eslint
-        entry: node_modules/.bin/eslint --max-warnings 0
+        entry: node_modules/.bin/eslint --max-warnings 0 --no-warn-ignored
         language: system
         types_or: [ts, tsx, javascript, jsx]
 

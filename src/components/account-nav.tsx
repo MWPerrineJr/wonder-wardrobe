@@ -169,6 +169,11 @@ function AccountMenu() {
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
+            <Link to="/owner/subscribe" className="cursor-pointer">
+              <Icon name="credit_card" className="text-[18px] mr-2" /> Shop billing
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
             <Link to="/onboarding/owner" className="cursor-pointer">
               <Icon name="storefront" className="text-[18px] mr-2" /> Become a shop owner
             </Link>
