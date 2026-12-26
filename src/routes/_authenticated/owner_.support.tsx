@@ -167,6 +167,9 @@ function SupportInboxPage() {
               <Link to="/owner/support" className="text-primary font-semibold">
                 Support
               </Link>
+              <Link to="/owner/subscribe" className="text-on-surface-variant hover:text-on-surface">
+                Billing
+              </Link>
               <Link to="/owner/contact" className="text-on-surface-variant hover:text-on-surface">
                 Contact
               </Link>

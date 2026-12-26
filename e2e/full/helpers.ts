@@ -305,7 +305,15 @@ export function stripeCalls(matches: (call: StripeCall) => boolean): StripeCall[
 }
 
 /** Makes the app's own request go wrong for one shop or owner (see fake-stripe.mjs). */
-export function injectFault(name: "payout-lookup-fails" | "owner-has-no-email", id: string) {
+export function injectFault(
+  name:
+    | "payout-lookup-fails"
+    | "owner-has-no-email"
+    | "plan-lookup-fails"
+    // The owner paid, but Stripe's message hasn't reached the app.
+    | "plan-paid-in-stripe",
+  id: string,
+) {
   appendFileSync(requiredEnv("E2E_FAULTS"), `${name} ${id}\n`);
 }
 

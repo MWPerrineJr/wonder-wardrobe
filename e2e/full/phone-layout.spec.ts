@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
-import { addBooking, createShopOnTrial, createUser, expect, fillSignIn, test } from "./helpers";
+import { addBooking, admin, createShopOnTrial, createUser, expect, fillSignIn } from "./helpers";
+import { test } from "./helpers";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PHONE = { width: 375, height: 812 };
@@ -19,6 +20,7 @@ const DASHBOARD_TABS = [
 const PAGES = [
   { path: "/owner/feedback", content: "Total feedback" },
   { path: "/owner/analytics", content: "Capacity & peak hours" },
+  { path: "/owner/subscribe", content: "Your subscription" },
   { path: "/onboarding/owner", content: "Lowercase letters, numbers, and hyphens only." },
 ];
 
@@ -47,6 +49,7 @@ async function openDashboard(page: Page) {
   await page.goto("/auth?next=/owner");
   await fillSignIn(page, shop.owner.email);
   await page.getByRole("button", { name: "Skip tour" }).click();
+  return shop;
 }
 
 test("every dashboard tab fits a phone", async ({ page }) => {
@@ -68,6 +71,22 @@ for (const { path, content } of PAGES) {
     await expectFitsPhone(page, path);
   });
 }
+
+test("choosing and paying for a plan fits a phone", async ({ page }) => {
+  const shop = await openDashboard(page);
+  const { error } = await admin.from("subscriptions").delete().eq("shop_id", shop.id);
+  if (error) throw error;
+  const billing = `/owner/subscribe?shop=${shop.id}`;
+  for (const [path, content] of [
+    [billing, "Choose a plan to keep your shop live"],
+    [`/owner/subscribe/checkout?shop=${shop.id}&price=analytics_monthly`, "Back to plans"],
+    [`${billing}&billing=complete`, "Setting up your plan…"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByText(content)).toBeVisible();
+    await expectFitsPhone(page, path);
+  }
+});
 
 test("the checkout ticket fits a phone, with Finish always in reach", async ({ page }) => {
   const shop = await createShopOnTrial();

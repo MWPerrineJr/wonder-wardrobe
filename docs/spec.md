@@ -106,7 +106,19 @@ or explicitly accepted before Build. -->
 - **R11 Clients.** Owners keep notes on clients and see each client's history.
   Recall uses mailto and sms links the owner sends, never app email.
 - **R12 Billing and end of term.** Owners start a trial, choose a plan, redeem
-  comp codes, turn auto-renew off and on and open Stripe's portal. The
+  comp codes, turn auto-renew off and on and open Stripe's portal, all on the Billing
+  page (`/owner/subscribe`; `?shop=` picks one of several shops). Every owner page links to
+  it, and so does the account menu, which is the way there on a phone. The Payments tab
+  shows the shop's plan and links to Billing, but changes nothing. Choosing a plan opens
+  `/owner/subscribe/checkout`, with only that plan's price, the renewal terms and the card
+  form; a missing or unknown plan, a shop that isn't the owner's or one that already has a
+  plan goes back to Billing. Stripe returns the owner to Billing, which looks for the plan
+  for a minute and hides the plan picker meanwhile. After that it says not to pay again and
+  links to Contact. Once a plan has ended, Billing shows the plans to choose from again.
+  Before each checkout the server asks Stripe about that shop: it closes any checkout left
+  open, and if a plan has already started it refuses and sends the owner to Billing to wait
+  for it. Two checkouts started at the same moment are the same
+  one in Stripe. If Stripe can't be checked, no checkout starts and the page says so. The
   trial is 30 days from the day the shop is created (`TRIAL_DAYS` in
   `src/lib/trial.ts`), however late the owner checks out. Checkout adds one free
   day to what is left of the trial or the free window, so Stripe, which rounds

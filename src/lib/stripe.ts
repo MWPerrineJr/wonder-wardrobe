@@ -110,7 +110,18 @@ export function tierForProviderCount(count: number): PlanTierId {
   return "solo";
 }
 
-export function tierForPriceId(priceId: string | null): PlanTierId | null {
+/** The plan behind a price, with the price as the owner reads it. */
+export function planForPriceId(
+  priceId: string | null,
+): { tier: PlanTier; priceId: AnalyticsPriceId; priceLabel: string } | null {
   const tier = PLAN_TIERS.find((t) => t.monthlyPriceId === priceId || t.yearlyPriceId === priceId);
-  return tier?.id ?? null;
+  if (!tier) return null;
+  const yearly = priceId === tier.yearlyPriceId;
+  return yearly
+    ? { tier, priceId: tier.yearlyPriceId, priceLabel: tier.yearlyLabel }
+    : { tier, priceId: tier.monthlyPriceId, priceLabel: tier.monthlyLabel };
+}
+
+export function tierForPriceId(priceId: string | null): PlanTierId | null {
+  return planForPriceId(priceId)?.tier.id ?? null;
 }

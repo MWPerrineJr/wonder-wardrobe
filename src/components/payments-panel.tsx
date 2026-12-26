@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { ProcessingFeeNotice } from "@/components/processing-fee-notice";
+import { YourPlan } from "@/components/your-plan";
 import { useFeeAcceptance } from "@/hooks/use-fee-acceptance";
 import { updateShop } from "@/lib/owner.functions";
 import {
@@ -164,6 +165,7 @@ export function PaymentsPanel({
 
   return (
     <div className="flex flex-col gap-6">
+      <YourPlan shopId={shopId} />
       <ProcessingFeeNotice shopId={shopId} />
 
       <section className="bg-surface border border-border-subtle rounded-xl p-6 flex flex-col gap-4 shadow-sm">

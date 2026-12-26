@@ -7,8 +7,8 @@ export class ReturnUrlError extends Error {
 
 export const RETURN_PATHS = {
   booking: "/account",
-  billingCheckout: "/owner/feedback?billing=complete",
-  billingPortal: "/owner/feedback",
+  billingCheckout: "/owner/subscribe?billing=complete",
+  billingPortal: "/owner/subscribe",
   payouts: "/owner?payouts=return",
 } as const;
 

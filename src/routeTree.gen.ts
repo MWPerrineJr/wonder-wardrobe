@@ -47,6 +47,7 @@ import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicReadyRouteImport } from './routes/api/public/ready'
 import { Route as OauthGoogleCalendarReturnRouteImport } from './routes/oauth.google-calendar.return'
 import { Route as ShopSlugWalkInRouteImport } from './routes/shop.$slug_.walk-in'
+import { Route as AuthenticatedOwnerSubscribeCheckoutRouteImport } from './routes/_authenticated/owner_.subscribe_.checkout'
 import { Route as ApiPublicEmailsSurveyInviteRouteImport } from './routes/api/public/emails/survey-invite'
 import { Route as ApiPublicJobsBookingMaintenanceRouteImport } from './routes/api/public/jobs/booking-maintenance'
 import { Route as ApiPublicJobsBuildReportsRouteImport } from './routes/api/public/jobs/build-reports'
@@ -261,6 +262,12 @@ const ShopSlugWalkInRoute = ShopSlugWalkInRouteImport.update({
   path: '/$slug/walk-in',
   getParentRoute: () => ShopRoute,
 } as any)
+const AuthenticatedOwnerSubscribeCheckoutRoute =
+  AuthenticatedOwnerSubscribeCheckoutRouteImport.update({
+    id: '/owner_/subscribe_/checkout',
+    path: '/owner/subscribe/checkout',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicEmailsSurveyInviteRoute =
   ApiPublicEmailsSurveyInviteRouteImport.update({
     id: '/api/public/emails/survey-invite',
@@ -370,6 +377,7 @@ export interface FileRoutesByFullPath {
   '/api/public/ready': typeof ApiPublicReadyRoute
   '/oauth/google-calendar/return': typeof OauthGoogleCalendarReturnRoute
   '/shop/$slug/walk-in': typeof ShopSlugWalkInRoute
+  '/owner/subscribe/checkout': typeof AuthenticatedOwnerSubscribeCheckoutRoute
   '/api/public/emails/survey-invite': typeof ApiPublicEmailsSurveyInviteRoute
   '/api/public/jobs/booking-maintenance': typeof ApiPublicJobsBookingMaintenanceRoute
   '/api/public/jobs/build-reports': typeof ApiPublicJobsBuildReportsRoute
@@ -420,6 +428,7 @@ export interface FileRoutesByTo {
   '/api/public/ready': typeof ApiPublicReadyRoute
   '/oauth/google-calendar/return': typeof OauthGoogleCalendarReturnRoute
   '/shop/$slug/walk-in': typeof ShopSlugWalkInRoute
+  '/owner/subscribe/checkout': typeof AuthenticatedOwnerSubscribeCheckoutRoute
   '/api/public/emails/survey-invite': typeof ApiPublicEmailsSurveyInviteRoute
   '/api/public/jobs/booking-maintenance': typeof ApiPublicJobsBookingMaintenanceRoute
   '/api/public/jobs/build-reports': typeof ApiPublicJobsBuildReportsRoute
@@ -473,6 +482,7 @@ export interface FileRoutesById {
   '/api/public/ready': typeof ApiPublicReadyRoute
   '/oauth/google-calendar/return': typeof OauthGoogleCalendarReturnRoute
   '/shop/$slug_/walk-in': typeof ShopSlugWalkInRoute
+  '/_authenticated/owner_/subscribe_/checkout': typeof AuthenticatedOwnerSubscribeCheckoutRoute
   '/api/public/emails/survey-invite': typeof ApiPublicEmailsSurveyInviteRoute
   '/api/public/jobs/booking-maintenance': typeof ApiPublicJobsBookingMaintenanceRoute
   '/api/public/jobs/build-reports': typeof ApiPublicJobsBuildReportsRoute
@@ -526,6 +536,7 @@ export interface FileRouteTypes {
     | '/api/public/ready'
     | '/oauth/google-calendar/return'
     | '/shop/$slug/walk-in'
+    | '/owner/subscribe/checkout'
     | '/api/public/emails/survey-invite'
     | '/api/public/jobs/booking-maintenance'
     | '/api/public/jobs/build-reports'
@@ -576,6 +587,7 @@ export interface FileRouteTypes {
     | '/api/public/ready'
     | '/oauth/google-calendar/return'
     | '/shop/$slug/walk-in'
+    | '/owner/subscribe/checkout'
     | '/api/public/emails/survey-invite'
     | '/api/public/jobs/booking-maintenance'
     | '/api/public/jobs/build-reports'
@@ -628,6 +640,7 @@ export interface FileRouteTypes {
     | '/api/public/ready'
     | '/oauth/google-calendar/return'
     | '/shop/$slug_/walk-in'
+    | '/_authenticated/owner_/subscribe_/checkout'
     | '/api/public/emails/survey-invite'
     | '/api/public/jobs/booking-maintenance'
     | '/api/public/jobs/build-reports'
@@ -950,6 +963,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopSlugWalkInRouteImport
       parentRoute: typeof ShopRoute
     }
+    '/_authenticated/owner_/subscribe_/checkout': {
+      id: '/_authenticated/owner_/subscribe_/checkout'
+      path: '/owner/subscribe/checkout'
+      fullPath: '/owner/subscribe/checkout'
+      preLoaderRoute: typeof AuthenticatedOwnerSubscribeCheckoutRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/emails/survey-invite': {
       id: '/api/public/emails/survey-invite'
       path: '/api/public/emails/survey-invite'
@@ -1048,6 +1068,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOwnerFeedbackRoute: typeof AuthenticatedOwnerFeedbackRoute
   AuthenticatedOwnerSubscribeRoute: typeof AuthenticatedOwnerSubscribeRoute
   AuthenticatedOwnerSupportRoute: typeof AuthenticatedOwnerSupportRoute
+  AuthenticatedOwnerSubscribeCheckoutRoute: typeof AuthenticatedOwnerSubscribeCheckoutRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -1061,6 +1082,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOwnerFeedbackRoute: AuthenticatedOwnerFeedbackRoute,
   AuthenticatedOwnerSubscribeRoute: AuthenticatedOwnerSubscribeRoute,
   AuthenticatedOwnerSupportRoute: AuthenticatedOwnerSupportRoute,
+  AuthenticatedOwnerSubscribeCheckoutRoute:
+    AuthenticatedOwnerSubscribeCheckoutRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

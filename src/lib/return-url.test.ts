@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { ReturnUrlError, resolveAppReturnUrl, withSearchParams } from "./return-url.ts";
+import {
+  RETURN_PATHS,
+  ReturnUrlError,
+  resolveAppReturnUrl,
+  withSearchParams,
+} from "./return-url.ts";
 
 const prod = { APP_URL: "https://thestandingchair.com" };
 
@@ -105,4 +110,9 @@ describe("withSearchParams", () => {
       "https://thestandingchair.com/account?paid=1&booking=book-1",
     );
   });
+});
+
+it("checkout and Stripe's portal return to Billing when no address is given", () => {
+  assert.equal(RETURN_PATHS.billingCheckout, "/owner/subscribe?billing=complete");
+  assert.equal(RETURN_PATHS.billingPortal, "/owner/subscribe");
 });

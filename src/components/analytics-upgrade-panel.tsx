@@ -1,28 +1,19 @@
-import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { useCallback, useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { SubscriptionStatusCard } from "@/components/subscription-status-card";
 import {
-  createCheckoutSession,
   createPortalSession,
   getBillingStatus,
   redeemCompCode,
   type BillingStatus,
 } from "@/lib/billing.functions";
-import { renewalDisclosure, type BillingCycle } from "@/lib/legal";
-import {
-  PLAN_TIERS,
-  getStripe,
-  getStripeEnvironment,
-  tierForPriceId,
-  tierForProviderCount,
-  type AnalyticsPriceId,
-  type PlanTierId,
-} from "@/lib/stripe";
+import type { BillingCycle } from "@/lib/legal";
+import { hasCurrentPlan } from "@/lib/plan-summary";
+import { PLAN_TIERS, getStripeEnvironment, tierForProviderCount } from "@/lib/stripe";
 import { TRIAL_DAYS } from "@/lib/trial";
 
 const Icon = ({ name, className = "" }: { name: string; className?: string }) => (
@@ -41,8 +32,7 @@ const PLAN_FEATURES = [
 
 export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
-  const [tierId, setTierId] = useState<PlanTierId | null>(null);
-  const [checkoutPriceId, setCheckoutPriceId] = useState<AnalyticsPriceId | null>(null);
+  const navigate = useNavigate();
 
   const { data: status } = useQuery({
     queryKey: ["owner", "billing", shopId],
@@ -52,15 +42,13 @@ export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
   const providerCount = status?.providerCount ?? 0;
   const trialDaysLeft = status?.signupTrialDaysLeft ?? 0;
   const recommended = tierForProviderCount(providerCount);
-  const selectedTier = PLAN_TIERS.find((t) => t.id === (tierId ?? recommended)) ?? PLAN_TIERS[0];
 
   if (status?.lifetime) {
     return <LifetimeAccessPanel status={status} shopId={shopId} />;
   }
 
-  const hasSubscription =
-    status && ["trialing", "active", "past_due"].includes(status.status ?? "");
-  if (status && (hasSubscription || (status.status && status.cancelAtPeriodEnd))) {
+  // A plan that ended keeps its "auto-renew off" mark, so only the status says it's over.
+  if (status && hasCurrentPlan(status.status)) {
     return (
       <section className="flex flex-col gap-6">
         <SubscriptionStatusCard shopId={shopId} status={status} />
@@ -105,13 +93,12 @@ export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
       <div className="grid md:grid-cols-3 gap-gutter">
         {PLAN_TIERS.map((tier) => {
           const isRecommended = tier.id === recommended;
-          const isSelected = tier.id === selectedTier.id;
           const priceId = cycle === "monthly" ? tier.monthlyPriceId : tier.yearlyPriceId;
           return (
             <div
               key={tier.id}
               className={`bg-surface rounded-xl p-6 flex flex-col gap-4 shadow-sm border-2 transition-colors ${
-                isSelected ? "border-primary" : "border-border-subtle"
+                isRecommended ? "border-primary" : "border-border-subtle"
               }`}
             >
               <div>
@@ -139,10 +126,12 @@ export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
               <Button
                 className="font-bold mt-auto"
                 variant={isRecommended ? "default" : "outline"}
-                onClick={() => {
-                  setTierId(tier.id);
-                  setCheckoutPriceId(priceId);
-                }}
+                onClick={() =>
+                  navigate({
+                    to: "/owner/subscribe/checkout",
+                    search: { shop: shopId, price: priceId },
+                  })
+                }
               >
                 {trialDaysLeft > 0
                   ? `Start free trial (${trialDaysLeft} days left)`
@@ -158,48 +147,7 @@ export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
       </div>
 
       <CompCodeForm shopId={shopId} />
-
-      {checkoutPriceId && (
-        <div className="bg-surface border border-border-subtle rounded-xl p-4 shadow-sm">
-          <CheckoutTerms priceId={checkoutPriceId} trialDaysLeft={trialDaysLeft} />
-          <CheckoutForm shopId={shopId} priceId={checkoutPriceId} />
-        </div>
-      )}
     </section>
-  );
-}
-
-/** Auto-renewal terms shown before payment, as state auto-renewal laws require. */
-function CheckoutTerms({
-  priceId,
-  trialDaysLeft,
-}: {
-  priceId: AnalyticsPriceId;
-  trialDaysLeft: number;
-}) {
-  const tier = PLAN_TIERS.find((t) => t.id === tierForPriceId(priceId));
-  if (!tier) return null;
-  // Derived from the chosen price, not the toggle, which can change after a plan is picked.
-  const cycle: BillingCycle = priceId === tier.yearlyPriceId ? "yearly" : "monthly";
-  const priceLabel = cycle === "yearly" ? tier.yearlyLabel : tier.monthlyLabel;
-  return (
-    <div className="mb-4 rounded-lg border border-border-subtle bg-surface-container p-4 text-body-md text-on-surface">
-      <p className="font-bold mb-1">Auto-renew is on for this plan</p>
-      <p className="text-on-surface-variant">
-        {renewalDisclosure({ cycle, priceLabel, trialDaysLeft })}
-      </p>
-      <p className="text-label-sm text-on-surface-variant mt-2">
-        By subscribing, you agree to the{" "}
-        <Link to="/terms" className="text-primary underline">
-          Terms of Service
-        </Link>{" "}
-        and{" "}
-        <Link to="/cancellation" className="text-primary underline">
-          Cancellation Policy
-        </Link>
-        .
-      </p>
-    </div>
   );
 }
 
@@ -221,7 +169,7 @@ function LifetimeAccessPanel({ status, shopId }: { status: BillingStatus; shopId
           <FeatureList items={PLAN_FEATURES} />
         </div>
       </div>
-      {status.status && (
+      {hasCurrentPlan(status.status) && (
         <div className="flex flex-col gap-2">
           <p className="text-label-md text-on-surface-variant text-center">
             You still have a paid subscription on file. Cancel it so you're not charged — your
@@ -314,32 +262,6 @@ function FeatureList({ items }: { items: readonly string[] }) {
   );
 }
 
-function CheckoutForm({ shopId, priceId }: { shopId: string; priceId: AnalyticsPriceId }) {
-  const fetchClientSecret = useCallback(async () => {
-    const result = await createCheckoutSession({
-      data: {
-        shopId,
-        environment: getStripeEnvironment(),
-        priceId,
-        returnUrl: "/owner/feedback?billing=complete",
-      },
-    });
-    if ("error" in result) throw new Error(result.error);
-    if (!result.clientSecret) throw new Error("Checkout could not be started.");
-    return result.clientSecret;
-  }, [shopId, priceId]);
-
-  const options = useMemo(() => ({ fetchClientSecret }), [fetchClientSecret]);
-
-  return (
-    <div id="checkout" key={priceId}>
-      <EmbeddedCheckoutProvider stripe={getStripe()} options={options}>
-        <EmbeddedCheckout />
-      </EmbeddedCheckoutProvider>
-    </div>
-  );
-}
-
 export function ManageBillingButton({
   shopId,
   label = "Manage billing",
@@ -353,7 +275,7 @@ export function ManageBillingButton({
         data: {
           shopId,
           environment: getStripeEnvironment(),
-          returnUrl: "/owner/feedback",
+          returnUrl: `/owner/subscribe?shop=${shopId}`,
         },
       });
       if ("error" in result) throw new Error(result.error);
