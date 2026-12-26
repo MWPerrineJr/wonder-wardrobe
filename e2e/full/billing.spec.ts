@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 
 import { admin, callServerFn, createShopOnTrial, expect, fillSignIn, injectFault } from "./helpers";
-import { sendSubscriptionEvent, stripeCalls, test, type TestShop } from "./helpers";
+import { autoRenewSwitch, sendSubscriptionEvent, stripeCalls, termsBox } from "./helpers";
+import { test, type TestShop } from "./helpers";
+import { POLICIES_LAST_UPDATED } from "../../src/lib/legal";
 
 const PHONE = { width: 375, height: 812 };
 const OWNER_PAGES = [
@@ -51,7 +53,7 @@ test("the Payments tab shows the shop's own plan and links to Billing", async ({
   await expect(plan.getByText(/Trial ends .*, then renews at/)).toBeVisible();
   await plan.getByRole("link", { name: "Manage billing" }).click();
   await expect(page).toHaveURL(`/owner/subscribe?shop=${shop.id}`);
-  await expect(page.getByRole("button", { name: "Turn off auto-renew" })).toBeVisible();
+  await expect(autoRenewSwitch(page)).toBeChecked();
 });
 
 const TEAM_MONTHLY = "analytics_team_monthly";
@@ -90,6 +92,7 @@ test("choosing a plan opens checkout for that plan and the shop that was picked"
   await expect(page.getByText("$200 / month", { exact: true })).toBeVisible();
   await expect(page.getByText("Auto-renew is on for this plan")).toBeVisible();
   await expect(page.getByText(/\$120|\$250/)).toHaveCount(0);
+  await termsBox(page).check();
   await expect.poll(() => checkoutsFor(second.id).length).toBeGreaterThan(0);
   expect(checkoutsFor(first.id)).toEqual([]);
 
@@ -147,6 +150,7 @@ test("the server refuses checkout for another owner's shop", async ({ page }) =>
       priceId: TEAM_MONTHLY,
       environment: "sandbox",
       returnUrl: "/owner/subscribe",
+      agreedTermsVersion: POLICIES_LAST_UPDATED,
     });
 
   expect(await start(target.id)).toMatch(/^threw /);
@@ -165,6 +169,7 @@ test("Stripe returns the owner to Billing for the shop that was paid for", async
   const first = await signInAsOwner(page);
   const second = await addShopWithoutPlan(first.owner.id);
   await page.goto(`/owner/subscribe/checkout?shop=${second.id}&price=${TEAM_MONTHLY}`);
+  await termsBox(page).check();
   await expect.poll(() => checkoutsFor(second.id).length).toBeGreaterThan(0);
   const returnUrl = new URL(checkoutsFor(second.id)[0]!.params["return_url"]!);
   expect(returnUrl.pathname + returnUrl.search).toBe(afterPayment(second.id));
@@ -177,7 +182,7 @@ test("after payment, the plan shows straight away when Stripe has confirmed it",
   const second = await addShopWithoutPlan(first.owner.id);
   await startTrial(second.id);
   await page.goto(afterPayment(second.id));
-  await expect(page.getByRole("button", { name: "Turn off auto-renew" })).toBeVisible();
+  await expect(autoRenewSwitch(page)).toBeChecked();
   await expect(page.getByText("Setting up your plan…")).toHaveCount(0);
 });
 
@@ -189,7 +194,7 @@ test("after payment, the plan appears without a refresh when Stripe is late", as
   await expect(page.getByRole("button", { name: /Start free trial|Subscribe now/ })).toHaveCount(0);
 
   await startTrial(second.id);
-  await expect(page.getByRole("button", { name: "Turn off auto-renew" })).toBeVisible();
+  await expect(autoRenewSwitch(page)).toBeChecked();
 });
 
 test("after a minute without Stripe, the owner is told not to pay again", async ({ page }) => {
@@ -206,7 +211,7 @@ test("after a minute without Stripe, the owner is told not to pay again", async 
 
   await startTrial(second.id);
   await page.getByRole("button", { name: "Check again" }).click();
-  await expect(page.getByRole("button", { name: "Turn off auto-renew" })).toBeVisible();
+  await expect(autoRenewSwitch(page)).toBeChecked();
 });
 
 test("an owner whose plan ended after turning off auto-renew can choose a new one", async ({
@@ -220,7 +225,7 @@ test("an owner whose plan ended after turning off auto-renew can choose a new on
   if (error) throw error;
   await page.goto("/owner/subscribe");
   await expect(page.getByRole("button", { name: /Start free trial/ })).toHaveCount(3);
-  await expect(page.getByRole("button", { name: "Turn auto-renew back on" })).toHaveCount(0);
+  await expect(autoRenewSwitch(page)).toHaveCount(0);
 });
 
 test("starting again closes the checkout the owner left open", async ({ page }) => {
@@ -228,10 +233,12 @@ test("starting again closes the checkout the owner left open", async ({ page }) 
   const second = await addShopWithoutPlan(first.owner.id);
   const checkout = `/owner/subscribe/checkout?shop=${second.id}&price=${TEAM_MONTHLY}`;
   await page.goto(checkout);
+  await termsBox(page).check();
   await expect.poll(() => checkoutsFor(second.id).length).toBe(1);
 
   await page.getByRole("link", { name: "Back to plans" }).click();
   await page.goto(checkout);
+  await termsBox(page).check();
   await expect.poll(() => checkoutsFor(second.id).length).toBe(2);
 
   // The second key names the checkout it replaced, and that one was closed.
@@ -250,13 +257,14 @@ test("an owner who paid and left can't pay again while Stripe is late", async ({
     .getByRole("button", { name: /Start free trial/ })
     .first()
     .click();
+  await termsBox(page).check();
 
   await expect(page.getByText("You've already started a plan")).toBeVisible();
   await expect(page.getByRole("button", { name: /Start free trial|Subscribe now/ })).toHaveCount(0);
   expect(checkoutsFor(second.id)).toEqual([]);
 
   await startTrial(second.id);
-  await expect(page.getByRole("button", { name: "Turn off auto-renew" })).toBeVisible();
+  await expect(autoRenewSwitch(page)).toBeChecked();
 });
 
 test("if Stripe can't be checked, the owner is told and can't pay", async ({ page }) => {
@@ -264,6 +272,82 @@ test("if Stripe can't be checked, the owner is told and can't pay", async ({ pag
   const second = await addShopWithoutPlan(first.owner.id);
   injectFault("plan-lookup-fails", second.id);
   await page.goto(`/owner/subscribe/checkout?shop=${second.id}&price=${TEAM_MONTHLY}`);
+  await termsBox(page).check();
   await expect(page.getByRole("alert")).toContainText("Payment couldn't be started");
   expect(checkoutsFor(second.id)).toEqual([]);
+});
+
+test("the card form waits until the owner agrees to the terms", async ({ page }) => {
+  const first = await signInAsOwner(page);
+  const second = await addShopWithoutPlan(first.owner.id);
+  await page.goto(`/owner/subscribe/checkout?shop=${second.id}&price=${TEAM_MONTHLY}`);
+  await expect(termsBox(page)).not.toBeChecked();
+  await expect(page.getByText("Tick the box to continue to payment.")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(checkoutsFor(second.id)).toEqual([]);
+
+  await termsBox(page).check();
+  await expect.poll(() => checkoutsFor(second.id).length).toBeGreaterThan(0);
+  const { params } = checkoutsFor(second.id)[0]!;
+  expect(params["metadata[terms_version]"]).toBe(POLICIES_LAST_UPDATED);
+  expect(params["subscription_data[metadata][terms_version]"]).toBe(POLICIES_LAST_UPDATED);
+});
+
+test("the server refuses checkout without agreement to the current terms", async ({ page }) => {
+  const first = await signInAsOwner(page);
+  const second = await addShopWithoutPlan(first.owner.id);
+  const start = (agreement: { agreedTermsVersion?: string }) =>
+    callServerFn(page, "/src/lib/billing.functions.ts", "createCheckoutSession", {
+      shopId: second.id,
+      priceId: TEAM_MONTHLY,
+      environment: "sandbox",
+      ...agreement,
+    });
+
+  for (const agreement of [{}, { agreedTermsVersion: "January 1, 2020" }]) {
+    expect(await start(agreement)).toMatch(/^returned .*agree to the current Terms of Service/);
+  }
+  expect(checkoutsFor(second.id)).toEqual([]);
+  expect(await start({ agreedTermsVersion: POLICIES_LAST_UPDATED })).toMatch(/clientSecret/);
+});
+
+test("auto-renew can be switched off on the Payments tab", async ({ page }) => {
+  const shop = await signInAsOwner(page);
+  await page.getByRole("tab", { name: "Payments", exact: true }).click();
+  const plan = page.getByRole("region", { name: "Your plan" });
+  await plan.getByRole("switch", { name: "Auto-renew" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Turn off auto-renew" }).click();
+
+  await expect(plan.getByText(/Ends on .*, no further charges/)).toBeVisible();
+  await page.goto(`/owner/subscribe?shop=${shop.id}`);
+  await expect(autoRenewSwitch(page)).not.toBeChecked();
+});
+
+test("there is no auto-renew switch with lifetime access", async ({ page }) => {
+  const shop = await signInAsOwner(page);
+  const removed = await admin.from("subscriptions").delete().eq("shop_id", shop.id);
+  if (removed.error) throw removed.error;
+  const granted = await admin.from("comp_grants").insert({ shop_id: shop.id });
+  if (granted.error) throw granted.error;
+  await page.goto("/owner");
+  await page.getByRole("tab", { name: "Payments", exact: true }).click();
+  await expect(page.getByText("Lifetime access")).toBeVisible();
+  await expect(autoRenewSwitch(page)).toHaveCount(0);
+});
+
+test("the server refuses to change auto-renew for another owner's shop", async ({ page }) => {
+  await signInAsOwner(page);
+  const stranger = await createShopOnTrial();
+  const outcome = await callServerFn(page, "/src/lib/billing.functions.ts", "cancelSubscription", {
+    shopId: stranger.id,
+    environment: "sandbox",
+  });
+  expect(outcome).toMatch(/^threw /);
+  expect(stripeCalls((c) => c.path === `subscriptions/${stranger.subscriptionId}`)).toEqual([]);
+  const { data } = await admin
+    .from("subscriptions")
+    .select("cancel_at_period_end")
+    .eq("shop_id", stranger.id)
+    .single();
+  expect(data?.cancel_at_period_end).toBe(false);
 });

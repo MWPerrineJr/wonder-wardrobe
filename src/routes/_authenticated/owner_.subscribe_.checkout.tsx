@@ -100,6 +100,12 @@ function CheckoutForShop({ shopId, priceId }: { shopId: string; priceId: Analyti
     return <Navigate to="/owner/subscribe" search={{ shop: shopId }} replace />;
   }
   return (
-    <PlanCheckout shopId={shopId} priceId={priceId} trialDaysLeft={status.signupTrialDaysLeft} />
+    <PlanCheckout
+      // Agreeing to one plan's terms doesn't carry over to another plan or shop.
+      key={`${shopId}-${priceId}`}
+      shopId={shopId}
+      priceId={priceId}
+      trialDaysLeft={status.signupTrialDaysLeft}
+    />
   );
 }

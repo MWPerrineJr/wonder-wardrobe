@@ -1,14 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
+import { AutoRenewSwitch } from "@/components/auto-renew-switch";
 import { getBillingStatus } from "@/lib/billing.functions";
-import { inFreeWindow, planSummary } from "@/lib/plan-summary";
+import { hasCurrentPlan, inFreeWindow, planSummary } from "@/lib/plan-summary";
 import { getStripeEnvironment, planForPriceId } from "@/lib/stripe";
 
 const formatDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: "long" }) : null;
 
-/** The shop's own plan, shown beside client payments. Changes are made on Billing only. */
+/** The shop's own plan, shown beside client payments. Choosing a plan happens on Billing. */
 export function YourPlan({ shopId }: { shopId: string }) {
   // Same key as the plan gate and Billing, so all three read one cached status.
   const { data: status, isError } = useQuery({
@@ -45,6 +46,15 @@ export function YourPlan({ shopId }: { shopId: string }) {
           <p className="text-body-md text-on-surface-variant">
             {isError ? "Your plan couldn't be loaded. Open Billing to see it." : "Loading…"}
           </p>
+        )}
+        {status && !status.lifetime && hasCurrentPlan(status.status) && (
+          <div className="mt-2">
+            <AutoRenewSwitch
+              shopId={shopId}
+              autoRenewOn={!status.cancelAtPeriodEnd}
+              endsOn={formatDate(status.currentPeriodEnd)}
+            />
+          </div>
         )}
       </div>
       <Link

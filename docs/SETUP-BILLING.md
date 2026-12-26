@@ -210,11 +210,11 @@ preview address can still serve an older build.
 0. Open a preview address and sign up as a new owner, so the shop is a test
    shop. A shop made on thestandingchair.com can't pay in the preview.
 1. Owner opens Feedback Intelligence → plan comparison renders (no data leaves the server).
-2. Choose Monthly or Annual → Start free trial → pay with test card
+2. Choose Monthly or Annual → Start free trial → tick the terms box → pay with test card
    `4242 4242 4242 4242`.
 3. The webhook writes a `trialing` row and the dashboard unlocks.
 4. Manage billing opens the customer portal (update card, switch plan, cancel).
-5. Turn off auto-renew → everything stays on until the period end. Then the
+5. Switch Auto-renew off on Billing or the Payments tab → everything stays on until the period end. Then the
    shop page, listings and booking tool go offline, surveys stop, and the owner
    dashboard shows only the plan picker.
 
@@ -268,7 +268,10 @@ The Terms (`/terms`), Privacy Policy (`/privacy`) and Cancellation Policy
 (`/cancellation`) share their facts through `src/lib/legal.ts`: company name,
 governing state, contact email, mailing address, and the 30-day deletion wait.
 Change a value there and update `POLICIES_LAST_UPDATED`. Checkout shows
-`renewalDisclosure()` above the payment form, as auto-renewal laws require.
+`renewalDisclosure()` above the payment form, as auto-renewal laws require, and the
+owner ticks a box to agree before the form appears. For a payment dispute, the
+version they agreed to is `terms_version` in the metadata of the checkout and the
+subscription in Stripe; the checkout's creation time is when.
 
 The Cancellation Policy promises an email before a trial ends and when a renewal
 payment fails. Turn both on in the Stripe Dashboard under Billing → Subscriptions

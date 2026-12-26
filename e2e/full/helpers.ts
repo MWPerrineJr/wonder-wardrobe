@@ -165,6 +165,12 @@ export async function acceptProcessingFee(shop: TestShop, basisPoints = 290) {
   );
 }
 
+/** The box an owner ticks before the card form appears. */
+export const termsBox = (page: Page) =>
+  page.getByRole("checkbox", { name: /I agree to the Terms of Service and Cancellation Policy/ });
+
+export const autoRenewSwitch = (page: Page) => page.getByRole("switch", { name: "Auto-renew" });
+
 /** Calls one server function from the signed-in page and says how it ended. */
 export async function callServerFn(page: Page, path: string, name: string, data: unknown) {
   return page.evaluate(
