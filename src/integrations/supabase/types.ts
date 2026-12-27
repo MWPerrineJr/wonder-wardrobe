@@ -619,6 +619,61 @@ export type Database = {
           },
         ]
       }
+      expenses: {
+        Row: {
+          amount_cents: number
+          category: string
+          created_at: string
+          expense_date: string
+          id: string
+          note: string | null
+          repeating_expense_id: string | null
+          repeating_month: string | null
+          shop_id: string
+          supplier: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          category: string
+          created_at?: string
+          expense_date: string
+          id?: string
+          note?: string | null
+          repeating_expense_id?: string | null
+          repeating_month?: string | null
+          shop_id: string
+          supplier?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          category?: string
+          created_at?: string
+          expense_date?: string
+          id?: string
+          note?: string | null
+          repeating_expense_id?: string | null
+          repeating_month?: string | null
+          shop_id?: string
+          supplier?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expenses_repeating_expense_id_fkey"
+            columns: ["repeating_expense_id"]
+            isOneToOne: false
+            referencedRelation: "repeating_expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feedback_reports: {
         Row: {
           complaint_themes: NonNullable<Json>
@@ -959,6 +1014,54 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "providers_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      repeating_expenses: {
+        Row: {
+          added_through: string | null
+          amount_cents: number
+          category: string
+          created_at: string
+          day_of_month: number
+          end_month: string | null
+          id: string
+          shop_id: string
+          start_month: string
+          supplier: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          added_through?: string | null
+          amount_cents: number
+          category: string
+          created_at?: string
+          day_of_month: number
+          end_month?: string | null
+          id?: string
+          shop_id: string
+          start_month: string
+          supplier?: string | null
+        }
+        Update: {
+          added_through?: string | null
+          amount_cents?: number
+          category?: string
+          created_at?: string
+          day_of_month?: number
+          end_month?: string | null
+          id?: string
+          shop_id?: string
+          start_month?: string
+          supplier?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "repeating_expenses_shop_id_fkey"
             columns: ["shop_id"]
             isOneToOne: false
             referencedRelation: "shops"
@@ -1753,6 +1856,7 @@ export type Database = {
       }
     }
     Functions: {
+      add_repeating_expenses: { Args: { p_shop_id: string }; Returns: number }
       anonymize_customer_records: { Args: { p_user_id: string }; Returns: Json }
       booking_has_open_sale: {
         Args: { p_booking_id: string }
