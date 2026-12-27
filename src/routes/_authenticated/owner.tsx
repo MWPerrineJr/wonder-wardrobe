@@ -16,6 +16,7 @@ import { PaymentsPanel } from "@/components/payments-panel";
 import { CalendarPanel } from "@/components/calendar-panel";
 import { CheckoutSettings } from "@/components/checkout-settings";
 import { DailyTotals } from "@/components/daily-totals";
+import { Expenses } from "@/components/expenses";
 import { SalesDownload } from "@/components/sales-download";
 import { ClientsPanel } from "@/components/clients-panel";
 import { TeamPanel } from "@/components/team-panel";
@@ -381,17 +382,28 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
             </TabsContent>
 
             <TabsContent value="sales" className="mt-6 flex flex-col gap-6">
-              <DailyTotals key={selected.id} shopId={selected.id} />
-              <CheckoutSettings
-                key={`settings-${selected.id}`}
-                shopId={selected.id}
-                saved={{
-                  taxRateThousandths: selected.tax_rate_thousandths,
-                  taxServices: selected.tax_services,
-                  taxProducts: selected.tax_products,
-                  cashDiscountBasisPoints: selected.cash_discount_basis_points,
-                }}
-              />
+              <Tabs defaultValue="day">
+                <TabsList>
+                  <TabsTrigger value="day">By day</TabsTrigger>
+                  <TabsTrigger value="expenses">Expenses</TabsTrigger>
+                </TabsList>
+                <TabsContent value="day" className="mt-6 flex flex-col gap-6">
+                  <DailyTotals key={selected.id} shopId={selected.id} />
+                  <CheckoutSettings
+                    key={`settings-${selected.id}`}
+                    shopId={selected.id}
+                    saved={{
+                      taxRateThousandths: selected.tax_rate_thousandths,
+                      taxServices: selected.tax_services,
+                      taxProducts: selected.tax_products,
+                      cashDiscountBasisPoints: selected.cash_discount_basis_points,
+                    }}
+                  />
+                </TabsContent>
+                <TabsContent value="expenses" className="mt-6 flex flex-col gap-6">
+                  <Expenses key={selected.id} shopId={selected.id} />
+                </TabsContent>
+              </Tabs>
             </TabsContent>
 
             <TabsContent value="details" className="mt-6">

@@ -63,6 +63,27 @@ test("every dashboard tab fits a phone", async ({ page }) => {
   }
 });
 
+test("adding and listing expenses fits a phone", async ({ page }) => {
+  const shop = await openDashboard(page);
+  const long = { shop_id: shop.id, category: "licenses_training", amount_cents: 99_999_999 };
+  const supplier = "Averyveryverylongsuppliernamewithoutanyspacesinit";
+  const today = new Date(Date.now() - DAY_MS).toISOString().slice(0, 10);
+  const expense = await admin
+    .from("expenses")
+    .insert({ ...long, supplier, note: supplier.repeat(3), expense_date: today });
+  const repeating = await admin
+    .from("repeating_expenses")
+    .insert({ ...long, supplier, day_of_month: 31, start_month: "2099-01-01" });
+  if (expense.error || repeating.error) throw expense.error ?? repeating.error;
+  await page.getByRole("tab", { name: "Sales", exact: true }).click();
+  await page.getByRole("tab", { name: "Expenses" }).click();
+  await expect(page.getByRole("region", { name: "Repeating expenses" })).toBeVisible();
+  await expectFitsPhone(page, "Expenses");
+  await page.getByRole("button", { name: "Change" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expectFitsPhone(page, "Change repeating expense");
+});
+
 for (const { path, content } of PAGES) {
   test(`${path} fits a phone`, async ({ page }) => {
     await openDashboard(page);
