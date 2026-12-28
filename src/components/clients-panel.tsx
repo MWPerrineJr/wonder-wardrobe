@@ -11,7 +11,8 @@ import {
   type ClientSummary,
 } from "@/lib/clients.functions";
 import { formatShopTime } from "@/lib/booking-time";
-import { LAPSED_DAYS, recallMessage } from "@/lib/clients";
+import { RecallButtons } from "@/components/recall-buttons";
+import { LAPSED_DAYS } from "@/lib/clients";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const money = (c: number) => `$${(c / 100).toFixed(c % 100 === 0 ? 0 : 2)}`;
@@ -164,38 +165,6 @@ export function ClientsPanel({
           )}
         </DialogContent>
       </Dialog>
-    </div>
-  );
-}
-
-function RecallButtons({
-  client,
-  shopName,
-  bookUrl,
-}: {
-  client: ClientSummary;
-  shopName: string;
-  bookUrl: string;
-}) {
-  const msg = recallMessage(client.name, shopName, bookUrl);
-  return (
-    <div className="flex gap-2 justify-end">
-      {client.email && (
-        <a
-          className="text-label-sm border border-border-subtle rounded px-2 py-1 hover:border-primary hover:text-primary"
-          href={`mailto:${client.email}?subject=${encodeURIComponent(`We miss you at ${shopName}`)}&body=${encodeURIComponent(msg)}`}
-        >
-          Email
-        </a>
-      )}
-      {client.phone && (
-        <a
-          className="text-label-sm border border-border-subtle rounded px-2 py-1 hover:border-primary hover:text-primary"
-          href={`sms:${client.phone}?&body=${encodeURIComponent(msg)}`}
-        >
-          Text
-        </a>
-      )}
     </div>
   );
 }

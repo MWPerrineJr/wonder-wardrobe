@@ -66,15 +66,15 @@ Your numbers                    [7 days | 30 days | 90 days | 12 months]
 
 ## Order of work
 
-### Phase 1: open hours and overdue clients on the server — to do
+### Phase 1: open hours and overdue clients on the server — done
 
 The calculation, the server function and its access check, with tests.
 
-### Phase 2: the page — to do
+### Phase 2: the page — done
 
 The month's line, "Fill the week", the date buttons, and links to the right dashboard tab.
 
-### Phase 3: finish — to do
+### Phase 3: finish — done; the preview check is Michael's
 
 Phone layout, screenshots in light and dark, all checks, reviews.
 
@@ -86,6 +86,7 @@ Phone layout, screenshots in light and dark, all checks, reviews.
   still shows.
 - **More loading:** the clients list reads every visit. It loads apart from the charts, so neither
   waits for the other. Measured with 5,000 appointments before release.
+  Measured 2026-12-28 on the local test stack: 0.1 seconds.
 
 ## Alternatives considered and rejected
 
@@ -109,7 +110,18 @@ Phone layout, screenshots in light and dark, all checks, reviews.
 
 ## Deviations log
 
-| Date | What changed from the plan | Why |
-| ---- | -------------------------- | --- |
+| Date       | What changed from the plan                                                                                                                                    | Why                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 2026-12-28 | More files: `setup-tour.tsx`. The tour doesn't start by itself for someone who follows a link to a tab                                                        | On a new phone it would have moved them to another tab |
+| 2026-12-28 | More files: `clients.server.ts` (the shared loading), `this-week.tsx` (holds the two new parts), `month-totals.tsx` (its note on missing checkouts is shared) | Smaller pieces than one file for everything            |
+| 2026-12-28 | Changing the date range reloads only the charts, and an error there no longer replaces the whole page                                                         | Criterion 7                                            |
 
 ## Review decisions
+
+2026-12-28, against `origin/main` (Claude against `REVIEW.md`, and Codex):
+
+| Finding                                                                      | From                | Decision                                                                                                             |
+| ---------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `fill-week.tsx` reads `window`, which fails when the server renders the page | Codex               | Disagreed. Every signed-in page has `ssr: false`, and this part only renders once its data has loaded in the browser |
+| The month's line is hidden without an Analytics plan                         | Codex               | Kept: intent.md makes all of this part of the plan. The spec's sentence was unclear and is rewritten                 |
+| "0h open of 0h" just before closing, and dates written "29 Tue"              | Claude, screenshots | Fixed, with tests in `open-hours.test.ts`                                                                            |

@@ -175,3 +175,16 @@ test("the note under the capacity chart can be read in full on a phone", async (
   const box = await note.boundingBox();
   expect(box!.x + box!.width).toBeLessThanOrEqual(PHONE.width);
 });
+
+test("open hours and overdue clients with long names fit a phone", async ({ page }) => {
+  const shop = await openDashboard(page);
+  const customer = await createUser("customer");
+  await addBooking(shop, customer.id, new Date(Date.now() - 60 * DAY_MS), {
+    customer_name: "Averyveryverylongclientnamewithoutanyspaces Montgomery-Featherstonehaugh",
+    customer_phone: "210-555-1001",
+    status: "completed",
+  });
+  await page.goto("/owner/analytics");
+  await expect(page.getByRole("region", { name: "Overdue clients" })).toContainText("Montgomery");
+  await expectFitsPhone(page, "Analytics with an overdue client");
+});

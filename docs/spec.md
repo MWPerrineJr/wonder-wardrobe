@@ -92,7 +92,18 @@ or explicitly accepted before Build. -->
   someone with several), not on the device's date.
   A signed-in provider sees their schedule for a date range
   and sets a booking's status.
-- **R9 Analytics.** Analytics cover 7 to 365 days (default 30) on the shop's
+- **R9 Analytics.** The page opens with what an owner can act on. First this month's money received
+  and profit, from the same function as Sales → By month (R33). Then "Fill the week": for today and
+  the 6 days after, on the shop's clock, the opening hours for each active provider, less pending and
+  confirmed appointments, by booking's own rules. Today counts from now, and a chair is only counted
+  while the shop is open. Time blocked in Google Calendar isn't taken off, and the page says so. With
+  nobody taking bookings, nothing is open. Beside it, the clients the Clients tab lists under "Needs a
+  recall": the first five by spending who have an email or phone number, with recall links (R11).
+  Each part loads on its own, so one can fail without the others. Without the Analytics plan
+  the page shows none of these parts, the month included. The server checks the plan for open hours
+  and overdue clients; the month's figures are also in the Sales tab, which doesn't need it. Links open
+  the dashboard on the right shop and tab, and the setup tour doesn't start by itself then.
+  Below that, analytics cover 7 to 365 days (default 30) on the shop's
   clock. An AI briefing explains the numbers once the range has enough
   appointments. Below that, the page says how many appointments it needs. The AI service is
   sent totals and the names of services and providers, never a client's name. A saved

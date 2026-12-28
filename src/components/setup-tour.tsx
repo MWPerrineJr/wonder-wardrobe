@@ -24,7 +24,8 @@ function readState(key: string) {
   }
 }
 
-export function useSetupTour(shopId: string) {
+/** Starts by itself the first time on a device, unless a link brought the owner to one tab. */
+export function useSetupTour(shopId: string, startsByItself: boolean) {
   const key = `tsc.setup-tour.${shopId}`;
   const [active, setActive] = useState(false);
   const [step, setStep] = useState(0);
@@ -33,9 +34,9 @@ export function useSetupTour(shopId: string) {
   useEffect(() => {
     const saved = readState(key);
     setStep(saved?.step ?? 0);
-    setActive(!saved?.completed && !saved?.dismissed);
+    setActive(startsByItself && !saved?.completed && !saved?.dismissed);
     setReady(true);
-  }, [key]);
+  }, [key, startsByItself]);
 
   const persist = useCallback(
     (patch: { step?: number; completed?: boolean; dismissed?: boolean }) => {

@@ -9,15 +9,27 @@ export type SavedHours = {
   is_closed: boolean;
 };
 
-type OpenDay = { weekday: number; openMinute: number; closeMinute: number; closed: boolean };
+type OpenDay = {
+  weekday: number;
+  open: string;
+  close: string;
+  openMinute: number;
+  closeMinute: number;
+  closed: boolean;
+};
 
-function week(hours: readonly SavedHours[]): OpenDay[] {
+/** Sunday first. A weekday the owner never set has booking's own hours. */
+export function openDays(hours: readonly SavedHours[]): OpenDay[] {
   return Array.from({ length: 7 }, (_, weekday) => {
     const saved = hours.find((day) => day.weekday === weekday);
+    const open = (saved?.open_time ?? DEFAULT_OPEN).slice(0, 5);
+    const close = (saved?.close_time ?? DEFAULT_CLOSE).slice(0, 5);
     return {
       weekday,
-      openMinute: toMinutes((saved?.open_time ?? DEFAULT_OPEN).slice(0, 5)),
-      closeMinute: toMinutes((saved?.close_time ?? DEFAULT_CLOSE).slice(0, 5)),
+      open,
+      close,
+      openMinute: toMinutes(open),
+      closeMinute: toMinutes(close),
       closed: saved?.is_closed ?? false,
     };
   });
@@ -25,7 +37,7 @@ function week(hours: readonly SavedHours[]): OpenDay[] {
 
 /** Whole hours for the chart: one the shop is open for part of is shown as open. */
 export function weekHours(hours: readonly SavedHours[]): Utilization["openHours"] {
-  return week(hours).map(({ weekday, openMinute, closeMinute, closed }) => ({
+  return openDays(hours).map(({ weekday, openMinute, closeMinute, closed }) => ({
     weekday,
     openHour: Math.floor(openMinute / 60),
     closeHour: Math.ceil(closeMinute / 60),
@@ -40,7 +52,7 @@ export function capacity(input: {
   days: number;
   providers: number;
 }): { openMinutes: number; capacityUsedPct: number } {
-  const weekMinutes = week(input.hours)
+  const weekMinutes = openDays(input.hours)
     .filter((day) => !day.closed)
     .reduce((total, day) => total + day.closeMinute - day.openMinute, 0);
   const chairs = Math.max(input.providers, 1);

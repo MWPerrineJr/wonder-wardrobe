@@ -1,6 +1,6 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { CatchBoundary, createFileRoute, Link } from "@tanstack/react-router";
+import { Suspense, useState } from "react";
 
 import { AccountNav } from "@/components/account-nav";
 import { AnalyticsUpgradePanel, ManageBillingButton } from "@/components/analytics-upgrade-panel";
@@ -16,6 +16,7 @@ import {
 } from "@/components/analytics/charts";
 import { AnalyticsInsights } from "@/components/analytics/insights";
 import { KpiCard, money, pct } from "@/components/analytics/shared";
+import { ThisWeek } from "@/components/analytics/this-week";
 import { PaymentTestModeBanner } from "@/components/payment-test-banner";
 import { getShopAnalytics } from "@/lib/analytics.functions";
 import { ANALYTICS_RANGES } from "@/lib/analytics-types";
@@ -129,7 +130,7 @@ function AnalyticsPage() {
               Business Analytics
             </h1>
             <p className="text-on-surface-variant text-body-md mt-1">
-              Sales, bookings and customer insights for {selected.name}.
+              This month, the week ahead and your numbers for {selected.name}.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -146,27 +147,50 @@ function AnalyticsPage() {
                 ))}
               </select>
             )}
-            <div className="flex rounded-lg border border-border-subtle bg-surface overflow-hidden">
-              {ANALYTICS_RANGES.map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  onClick={() => setDays(r)}
-                  className={`px-3 py-2 text-label-sm transition-colors ${
-                    days === r
-                      ? "bg-primary text-on-primary font-semibold"
-                      : "text-on-surface-variant hover:text-on-surface"
-                  }`}
-                >
-                  {RANGE_LABELS[r]}
-                </button>
-              ))}
-            </div>
           </div>
         </div>
 
-        <AnalyticsContent shopId={selected.id} days={days} />
+        <ThisWeek key={selected.id} shop={selected} />
+
+        <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
+          <h2 className="font-headline-md text-headline-md text-on-surface">Your numbers</h2>
+          <RangeButtons days={days} onChoose={setDays} />
+        </div>
+        <CatchBoundary
+          getResetKey={() => `${selected.id}-${days}`}
+          errorComponent={({ error }) => (
+            <p className="text-on-surface-variant">
+              Your numbers couldn't load: {(error as Error).message}
+            </p>
+          )}
+        >
+          <Suspense fallback={<p className="text-on-surface-variant">Loading your numbers…</p>}>
+            <AnalyticsContent shopId={selected.id} days={days} />
+          </Suspense>
+        </CatchBoundary>
       </main>
+    </div>
+  );
+}
+
+function RangeButtons({ days, onChoose }: { days: number; onChoose: (days: number) => void }) {
+  return (
+    <div className="flex rounded-lg border border-border-subtle bg-surface overflow-hidden">
+      {ANALYTICS_RANGES.map((r) => (
+        <button
+          key={r}
+          type="button"
+          aria-pressed={days === r}
+          onClick={() => onChoose(r)}
+          className={`px-3 py-2 text-label-sm transition-colors ${
+            days === r
+              ? "bg-primary text-on-primary font-semibold"
+              : "text-on-surface-variant hover:text-on-surface"
+          }`}
+        >
+          {RANGE_LABELS[r]}
+        </button>
+      ))}
     </div>
   );
 }
