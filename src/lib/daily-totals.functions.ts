@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
-import { addDays, toInstant, toShopDate } from "@/lib/booking-time";
+import { toShopDate } from "@/lib/booking-time";
 import {
   CloseDayInput,
   DaySalesInput,
@@ -12,21 +12,13 @@ import {
   VoidSaleInput,
 } from "@/lib/checkout.schemas";
 import { requireCheckoutShop } from "@/lib/checkout.server";
-import { dayTotals, type DayTotals, type OnlineBooking } from "@/lib/day-totals";
+import { dayTotals, type DayTotals } from "@/lib/day-totals";
 import { dbError } from "@/lib/db-error";
 import { requireOwnedShop } from "@/lib/owned-shop.server";
 import { salesCsv } from "@/lib/sales-csv";
+import { loadOnlineBookings, loadSales, shopTimeZone } from "@/lib/sales-records.server";
 
 type Client = SupabaseClient<Database>;
-
-/** The API returns at most 1,000 rows at a time. */
-const PAGE_SIZE = 1000;
-
-const SALE_COLUMNS = `id, booking_id, kind, corrects_sale_id, shop_date, created_at, subtotal_cents,
-  discount_cents, cash_discount_cents, tax_cents, tip_cents, tip_provider_id, tip_provider_name,
-  total_cents, deposit_cents, due_cents,
-  items:sale_items(id, corrects_item_id, position, kind, name, quantity, provider_id, provider_name, tax_cents, total_cents),
-  payments:sale_payments(method, amount_cents)` as const;
 
 export type DayClosing = {
   id: string;
@@ -47,8 +39,8 @@ export const getDaySales = createServerFn({ method: "GET" })
     const date = data.date ?? today;
 
     const [entries, online, corrections, closings] = await Promise.all([
-      loadSales(supabase, data.shopId, { date }),
-      loadOnlineBookings(supabase, data.shopId, date, timeZone),
+      loadSales(supabase, data.shopId, { first: date, last: date }),
+      loadOnlineBookings(supabase, data.shopId, { first: date, last: date }, timeZone),
       loadCorrections(supabase, data.shopId, date),
       supabase
         .from("day_closings")
@@ -121,39 +113,11 @@ export const downloadSales = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<{ csv: string; count: number }> => {
     await requireOwnedShop(context.supabase, context.userId, data.shopId);
     const [sales, timeZone] = await Promise.all([
-      loadSales(context.supabase, data.shopId, {}),
+      loadSales(context.supabase, data.shopId),
       shopTimeZone(context.supabase, data.shopId),
     ]);
     return { csv: salesCsv(sales, timeZone), count: sales.length };
   });
-
-async function shopTimeZone(supabase: Client, shopId: string): Promise<string> {
-  const { data, error } = await supabase.from("shops").select("timezone").eq("id", shopId).single();
-  if (error) throw dbError(error, "daily-totals");
-  return data.timezone;
-}
-
-function salesPage(supabase: Client, shopId: string, date: string | undefined, from: number) {
-  const query = supabase.from("sales").select(SALE_COLUMNS).eq("shop_id", shopId);
-  return (date ? query.eq("shop_date", date) : query)
-    .order("created_at")
-    .order("id")
-    .order("position", { referencedTable: "sale_items" })
-    .range(from, from + PAGE_SIZE - 1);
-}
-
-type SaleRow = NonNullable<Awaited<ReturnType<typeof salesPage>>["data"]>[number];
-
-/** Oldest first, a page at a time, so a long history is never cut short. */
-async function loadSales(supabase: Client, shopId: string, options: { date?: string }) {
-  const sales: SaleRow[] = [];
-  for (;;) {
-    const { data, error } = await salesPage(supabase, shopId, options.date, sales.length);
-    if (error) throw dbError(error, "daily-totals");
-    sales.push(...data);
-    if (data.length < PAGE_SIZE) return sales;
-  }
-}
 
 /** Voids and refunds of the day's sales, whenever made, so the screen offers what's left. */
 async function loadCorrections(supabase: Client, shopId: string, date: string) {
@@ -166,33 +130,4 @@ async function loadCorrections(supabase: Client, shopId: string, date: string) {
     .eq("corrected.shop_date", date);
   if (error) throw dbError(error, "daily-totals");
   return data;
-}
-
-/** Online money is dated by the booking: when it was paid, refunded or cancelled. */
-async function loadOnlineBookings(
-  supabase: Client,
-  shopId: string,
-  date: string,
-  timeZone: string,
-): Promise<OnlineBooking[]> {
-  const start = toInstant(date, "00:00", timeZone).toISOString();
-  const end = toInstant(addDays(date, 1), "00:00", timeZone).toISOString();
-  const onDay = (column: string) => `and(${column}.gte.${start},${column}.lt.${end})`;
-  const { data, error } = await supabase
-    .from("bookings")
-    .select(
-      "amount_paid_cents, refunded_cents, processing_fee_cents, payment_status, paid_at, refunded_at, cancelled_at",
-    )
-    .eq("shop_id", shopId)
-    .gt("amount_paid_cents", 0)
-    .or([onDay("paid_at"), onDay("refunded_at"), onDay("cancelled_at")].join(","));
-  if (error) throw dbError(error, "daily-totals");
-  const isToday = (instant: string | null) =>
-    instant !== null && toShopDate(instant, timeZone) === date;
-  return data.map((booking) => ({
-    ...booking,
-    paidToday: isToday(booking.paid_at),
-    refundedToday: isToday(booking.refunded_at),
-    cancelledToday: isToday(booking.cancelled_at),
-  }));
 }

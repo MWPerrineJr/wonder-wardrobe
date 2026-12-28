@@ -69,7 +69,7 @@ Migration and its tests, the month's sums, repeating dates.
 Add, edit, delete and repeat, from the server function to the page. Before a repeating expense is
 changed, the server adds the months already due, so they keep the old amount.
 
-### Phase 3: the month — to do
+### Phase 3: the month — done
 
 Profit, the count of appointments not checked out, earlier months.
 
@@ -91,30 +91,34 @@ CSV file, offline shops, deletion, privacy policy, screenshots.
 
 ## Proof
 
-| Success criterion | Proved by                                                                |
-| ----------------- | ------------------------------------------------------------------------ |
-| 1                 | `scripts/check.sh`                                                       |
-| 2                 | `month-totals.test.ts`                                                   |
-| 3                 | `expenses.spec.ts`: a month with sales, a refund and an online deposit   |
-| 4                 | `99_expenses.sql`, `expenses.spec.ts`                                    |
-| 5                 | `99_expenses.sql`, `expenses.spec.ts` through every server function (R1) |
-| 6, 7              | `expenses.spec.ts`, `shop-deletion.spec.ts`                              |
-| 8                 | `phone-layout.spec.ts`, screenshots                                      |
-| 9                 | By hand in the preview                                                   |
+| Success criterion | Proved by                                                                   |
+| ----------------- | --------------------------------------------------------------------------- |
+| 1                 | `scripts/check.sh`                                                          |
+| 2                 | `month-totals.test.ts`                                                      |
+| 3                 | `month-totals.spec.ts`: a month with a sale, a refund and an online deposit |
+| 4                 | `99_expenses.sql`, `expenses.spec.ts`                                       |
+| 5                 | `99_expenses.sql`, `expenses.spec.ts` through every server function (R1)    |
+| 6, 7              | `expenses.spec.ts`, `shop-deletion.spec.ts`                                 |
+| 8                 | `phone-layout.spec.ts`, screenshots                                         |
+| 9                 | By hand in the preview                                                      |
 
 ## Deviations
 
-| Date       | What changed from the plan                                                                                                                                          | Why                                                                                           |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| 2026-12-25 | The database works out the repeating dates (`add_repeating_expenses`), so there is no `repeating-expenses.ts`                                                       | One locked step: two pages at once take turns, and the dates aren't worked out in two places  |
-| 2026-12-25 | A repeating expense remembers the last month it added                                                                                                               | Otherwise one the owner deleted would come back the next time the page opened                 |
-| 2026-12-26 | The migration is `0025_expenses`, not 0023                                                                                                                          | 0023 and 0024 were used on `main` while this branch waited                                    |
-| 2026-12-26 | The Sales tab's parts are called "By day" and "Expenses" (and later "By month")                                                                                     | A tab called "Day" has the same name as the date box inside it, which confuses screen readers |
-| 2026-12-26 | Stopping a repeat deletes it instead of giving it an end month                                                                                                      | The current month may not be due yet, and "stop" should mean now. What it added stays         |
-| 2026-12-26 | A repeating expense can start in the past or the future, and has no note                                                                                            | A past start adds the months since. The table has no note column, so the form hides the field |
-| 2026-12-26 | More files: `expense-form.tsx`, `expense-fields.tsx`, `repeating-expenses.tsx`, `confirm-dialog.tsx`, `use-expense-fields.ts`, `months.ts`, `expense-categories.ts` | One file would have been over 500 lines                                                       |
+| Date       | What changed from the plan                                                                                                                                          | Why                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-25 | The database works out the repeating dates (`add_repeating_expenses`), so there is no `repeating-expenses.ts`                                                       | One locked step: two pages at once take turns, and the dates aren't worked out in two places                                     |
+| 2026-12-25 | A repeating expense remembers the last month it added                                                                                                               | Otherwise one the owner deleted would come back the next time the page opened                                                    |
+| 2026-12-26 | The migration is `0025_expenses`, not 0023                                                                                                                          | 0023 and 0024 were used on `main` while this branch waited                                                                       |
+| 2026-12-26 | The Sales tab's parts are called "By day" and "Expenses" (and later "By month")                                                                                     | A tab called "Day" has the same name as the date box inside it, which confuses screen readers                                    |
+| 2026-12-26 | Stopping a repeat deletes it instead of giving it an end month                                                                                                      | The current month may not be due yet, and "stop" should mean now. What it added stays                                            |
+| 2026-12-26 | A repeating expense can start in the past or the future, and has no note                                                                                            | A past start adds the months since. The table has no note column, so the form hides the field                                    |
+| 2026-12-26 | More files: `expense-form.tsx`, `expense-fields.tsx`, `repeating-expenses.tsx`, `confirm-dialog.tsx`, `use-expense-fields.ts`, `months.ts`, `expense-categories.ts` | One file would have been over 500 lines                                                                                          |
+| 2026-12-28 | The missing-sales count leaves out appointments paid in full online, and free ones                                                                                  | Their money is already in the month, or there is none                                                                            |
+| 2026-12-28 | More files: `sales-records.server.ts`, `expenses.server.ts`, `checked-out.ts`, `month-totals.functions.ts`, `month-picker.tsx`                                      | The day and the month share one loader, the schedule and the count share one "checked out" rule, and both pages share the arrows |
+| 2026-12-28 | The month's browser tests are in `month-totals.spec.ts`, not `expenses.spec.ts`                                                                                     | One file would have been over 400 lines                                                                                          |
 
 ## Review decisions
 
 - 2026-12-26, phase 1 records, Codex (`--base origin/main`): no findings.
 - 2026-12-26, phase 2, Claude and Codex (`--uncommitted`): no findings.
+- 2026-12-28, phase 3, Claude and Codex (`--uncommitted`): no findings.

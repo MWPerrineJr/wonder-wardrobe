@@ -3,13 +3,14 @@ import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ExpenseForm } from "@/components/expense-form";
+import { MonthPicker } from "@/components/month-picker";
 import { RepeatingExpenses } from "@/components/repeating-expenses";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { formatShopTime } from "@/lib/booking-time";
 import { formatMoney } from "@/lib/cancellation";
 import { CATEGORY_NAMES, type ExpenseCategory } from "@/lib/expense-categories";
 import { deleteExpense, getExpenses, type MonthExpenses } from "@/lib/expenses.functions";
-import { addMonths, monthName, monthOf } from "@/lib/months";
+import { monthOf } from "@/lib/months";
 
 type Expense = MonthExpenses["expenses"][number];
 
@@ -34,10 +35,10 @@ export function Expenses({ shopId }: { shopId: string }) {
   if (query.isError) return <p className="text-error">{query.error.message}</p>;
   const { today, month, expenses, repeating } = query.data;
   const thisMonth = monthOf(today);
-  const go = (next: string) => setChosenMonth(next >= thisMonth ? undefined : next);
   const reload = () => qc.invalidateQueries({ queryKey: ["expenses", shopId] });
   const showSaved = (date: string) => {
-    go(monthOf(date));
+    const saved = monthOf(date);
+    setChosenMonth(saved >= thisMonth ? undefined : saved);
     void reload();
   };
 
@@ -48,28 +49,7 @@ export function Expenses({ shopId }: { shopId: string }) {
         <ExpenseForm shopId={shopId} today={today} onSaved={showSaved} />
       </section>
       <section className={cardClass}>
-        <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            aria-label="Previous month"
-            onClick={() => go(addMonths(month, -1))}
-            className={buttonClass}
-          >
-            ‹
-          </button>
-          <h2 className="font-headline-md text-headline-md text-on-surface text-center">
-            {monthName(month)}
-          </h2>
-          <button
-            type="button"
-            aria-label="Next month"
-            disabled={month >= thisMonth}
-            onClick={() => go(addMonths(month, 1))}
-            className={buttonClass}
-          >
-            ›
-          </button>
-        </div>
+        <MonthPicker month={month} thisMonth={thisMonth} onChoose={setChosenMonth} />
         <MonthList shopId={shopId} today={today} expenses={expenses} onChanged={reload} />
       </section>
       <RepeatingExpenses shopId={shopId} today={today} repeating={repeating} onChanged={reload} />

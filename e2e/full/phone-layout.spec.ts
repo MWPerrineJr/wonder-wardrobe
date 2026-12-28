@@ -84,6 +84,22 @@ test("adding and listing expenses fits a phone", async ({ page }) => {
   await expectFitsPhone(page, "Change repeating expense");
 });
 
+test("a month's profit fits a phone", async ({ page }) => {
+  const shop = await openDashboard(page);
+  const today = new Date(Date.now() - DAY_MS).toISOString().slice(0, 10);
+  const { error } = await admin.from("expenses").insert({
+    shop_id: shop.id,
+    category: "equipment",
+    amount_cents: 99_999_999,
+    expense_date: today,
+  });
+  if (error) throw error;
+  await page.getByRole("tab", { name: "Sales", exact: true }).click();
+  await page.getByRole("tab", { name: "By month" }).click();
+  await expect(page.getByTestId("month-totals")).toBeVisible();
+  await expectFitsPhone(page, "By month");
+});
+
 for (const { path, content } of PAGES) {
   test(`${path} fits a phone`, async ({ page }) => {
     await openDashboard(page);

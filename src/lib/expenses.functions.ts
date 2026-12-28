@@ -15,12 +15,11 @@ import {
   ExpensesInput,
   StopRepeatingExpenseInput,
 } from "@/lib/expenses.schemas";
-import { lastDayOf, monthOf } from "@/lib/months";
+import { addDueExpenses, loadExpenses } from "@/lib/expenses.server";
+import { monthOf } from "@/lib/months";
+import { shopTimeZone } from "@/lib/sales-records.server";
 
 type Client = SupabaseClient<Database>;
-
-/** The API returns at most 1,000 rows at a time. */
-const PAGE_SIZE = 1000;
 
 const GONE = "That expense is no longer there. Refresh the page.";
 
@@ -196,43 +195,10 @@ export const stopRepeatingExpense = createServerFn({ method: "POST" })
     return stopped;
   });
 
-/** Call only after checking the owner: the database adds one for each month due, once. */
-async function addDueExpenses(shopId: string): Promise<void> {
-  const { error } = await (
-    await serverClient()
-  ).rpc("add_repeating_expenses", { p_shop_id: shopId });
-  if (error) throw dbError(error, "expenses");
-}
-
 async function shopToday(supabase: Client, shopId: string): Promise<string> {
-  const { data, error } = await supabase.from("shops").select("timezone").eq("id", shopId).single();
-  if (error) throw dbError(error, "expenses");
-  return toShopDate(new Date(), data.timezone);
+  return toShopDate(new Date(), await shopTimeZone(supabase, shopId));
 }
 
 async function requirePastDate(supabase: Client, shopId: string, date: string): Promise<void> {
   if (date > (await shopToday(supabase, shopId))) throw new Error("That day hasn't happened yet.");
-}
-
-/** Newest first, a page at a time, so a total is never cut short. */
-async function loadExpenses(supabase: Client, shopId: string, month: string) {
-  const page = (from: number) =>
-    supabase
-      .from("expenses")
-      .select("id, expense_date, category, supplier, note, amount_cents")
-      .eq("shop_id", shopId)
-      .gte("expense_date", `${month}-01`)
-      .lte("expense_date", lastDayOf(month))
-      .order("expense_date", { ascending: false })
-      .order("created_at", { ascending: false })
-      .order("id")
-      .range(from, from + PAGE_SIZE - 1);
-  type Row = NonNullable<Awaited<ReturnType<typeof page>>["data"]>[number];
-  const expenses: Row[] = [];
-  for (;;) {
-    const { data, error } = await page(expenses.length);
-    if (error) throw dbError(error, "expenses");
-    expenses.push(...data);
-    if (data.length < PAGE_SIZE) return expenses;
-  }
 }

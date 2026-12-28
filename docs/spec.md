@@ -251,7 +251,10 @@ or explicitly accepted before Build. -->
   each month since. Changing one leaves what it already added as it was. One the owner deleted doesn't come
   back, and stopping a repeat keeps what it added. A month's profit is the money
   received (R32) less sales tax collected, tips, processing fees and expenses; profit
-  plus tips is shown beside it. It's a record, not tax advice.
+  plus tips is shown beside it. A month equals the sum of its days (R32), and the owner can
+  go back to earlier months. The month says how many completed appointments in it were
+  never checked out, because what was paid at the shop isn't counted; one paid in full
+  online, or free, isn't one of them. It's a record, not tax advice.
 
 ### Input validation
 

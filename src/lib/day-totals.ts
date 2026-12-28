@@ -18,7 +18,7 @@ export type DayEntry = {
   payments: readonly { method: string; amount_cents: number }[];
 };
 
-/** A booking whose online money moved, or that was cancelled, on the day. */
+/** A booking whose online money moved, or that was cancelled, on the day (or in the month, R33). */
 export type OnlineBooking = {
   paidToday: boolean;
   refundedToday: boolean;

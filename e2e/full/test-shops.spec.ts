@@ -75,6 +75,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
       const checkout = await load("/src/lib/checkout.functions.ts");
       const totals = await load("/src/lib/daily-totals.functions.ts");
       const expenses = await load("/src/lib/expenses.functions.ts");
+      const month = await load("/src/lib/month-totals.functions.ts");
       const requestId = crypto.randomUUID();
       const expense = { shopId, amountCents: 100, category: "rent", supplier: "" };
       const expenseId = crypto.randomUUID();
@@ -116,6 +117,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
             data: { ...correction, itemIds: [], tipCents: 1, method: "cash" },
           }),
         closeDay: () => totals.closeDay({ data: { shopId, date, countedCashCents: 0, note: "" } }),
+        getMonthTotals: () => month.getMonthTotals({ data: { shopId } }),
         getExpenses: () => expenses.getExpenses({ data: { shopId } }),
         addExpense: () => expenses.addExpense({ data: { ...expense, date, note: "" } }),
         changeExpense: () =>
@@ -159,6 +161,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
     voidSale: `threw ${REFUSED}`,
     refundSale: `threw ${REFUSED}`,
     closeDay: `threw ${REFUSED}`,
+    getMonthTotals: `threw ${REFUSED}`,
     getExpenses: `threw ${REFUSED}`,
     addExpense: `threw ${REFUSED}`,
     changeExpense: `threw ${REFUSED}`,

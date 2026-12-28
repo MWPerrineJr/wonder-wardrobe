@@ -17,6 +17,7 @@ import { CalendarPanel } from "@/components/calendar-panel";
 import { CheckoutSettings } from "@/components/checkout-settings";
 import { DailyTotals } from "@/components/daily-totals";
 import { Expenses } from "@/components/expenses";
+import { MonthTotals } from "@/components/month-totals";
 import { SalesDownload } from "@/components/sales-download";
 import { ClientsPanel } from "@/components/clients-panel";
 import { TeamPanel } from "@/components/team-panel";
@@ -385,6 +386,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
               <Tabs defaultValue="day">
                 <TabsList>
                   <TabsTrigger value="day">By day</TabsTrigger>
+                  <TabsTrigger value="month">By month</TabsTrigger>
                   <TabsTrigger value="expenses">Expenses</TabsTrigger>
                 </TabsList>
                 <TabsContent value="day" className="mt-6 flex flex-col gap-6">
@@ -399,6 +401,9 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
                       cashDiscountBasisPoints: selected.cash_discount_basis_points,
                     }}
                   />
+                </TabsContent>
+                <TabsContent value="month" className="mt-6 flex flex-col gap-6">
+                  <MonthTotals key={selected.id} shopId={selected.id} />
                 </TabsContent>
                 <TabsContent value="expenses" className="mt-6 flex flex-col gap-6">
                   <Expenses key={selected.id} shopId={selected.id} />
