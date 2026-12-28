@@ -225,7 +225,7 @@ function ClientDetail({
         data: {
           shopId,
           customerId: client.customer_id,
-          walkInPhone: client.walk_in ? client.phone : null,
+          walkInPhones: client.walk_in_phones.slice(0, 50),
         },
       }),
   });

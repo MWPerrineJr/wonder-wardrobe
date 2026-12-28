@@ -310,6 +310,15 @@ export function stripeCalls(matches: (call: StripeCall) => boolean): StripeCall[
     .filter(matches);
 }
 
+/** Every request for an analytics briefing that mentions the text, oldest first. */
+export function briefingRequests(mentioning: string): string[] {
+  return readFileSync(requiredEnv("E2E_AI_LOG"), "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as string)
+    .filter((sent) => sent.includes(mentioning));
+}
+
 /** Makes the app's own request go wrong for one shop or owner (see fake-stripe.mjs). */
 export function injectFault(
   name:

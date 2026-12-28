@@ -3,6 +3,10 @@ import { toInstant } from "./booking-time.ts";
 
 export const SLOT_STEP_MINUTES = 15;
 
+/** What booking uses for a weekday the owner never set. */
+export const DEFAULT_OPEN = "09:00";
+export const DEFAULT_CLOSE = "18:00";
+
 export function toMinutes(t: string): number {
   const [hh, mm] = t.split(":").map(Number);
   return (hh ?? 0) * 60 + (mm ?? 0);

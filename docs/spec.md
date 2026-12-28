@@ -94,7 +94,20 @@ or explicitly accepted before Build. -->
   and sets a booking's status.
 - **R9 Analytics.** Analytics cover 7 to 365 days (default 30) on the shop's
   clock. An AI briefing explains the numbers once the range has enough
-  appointments. Below that, the page says how many appointments it needs.
+  appointments. Below that, the page says how many appointments it needs. The AI service is
+  sent totals and the names of services and providers, never a client's name. A saved
+  briefing is shown until its totals or its sales by service or provider change.
+  Clients are counted as on the Clients tab (R11): by account, and walk-ins by the digits of
+  their phone number. Cancellations and no-shows aren't visits. Averages per service, provider and
+  overall count completed and confirmed appointments only. Capacity compares booked time with the
+  opening hours, to the minute, times the providers active today (at least one), so older periods are approximate.
+  A day whose hours were never set counts as 9:00 to 18:00, as booking treats it.
+  Sales by service and by provider count a checked-out appointment (R31) as its ticket: what was
+  charged after discounts, before tax and tips, on the day of the sale, as in the daily totals
+  (R32). One that isn't checked out counts at its list price. None counts twice, also when its sale
+  is outside the range. A voided sale doesn't count. A refund takes its money off on the day it's
+  given, but not the visit. Services are grouped by the name on the ticket, and products are one line.
+  Booked revenue and the overall average ticket stay at list prices.
 - **R10 Feedback.** After an appointment, the customer gets a survey link and
   gives a 1 to 5 rating and a message. Every feedback source is scored in two
   server-side steps: the `score_feedback_fraud` insert trigger (fixed rules),

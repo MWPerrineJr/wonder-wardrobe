@@ -10,6 +10,7 @@ import { stackSettings } from "./scripts/e2e-stack.mjs";
  */
 const APP_URL = "http://127.0.0.1:4174";
 const STRIPE_LOG = join(import.meta.dirname, ".e2e", "stripe-calls.jsonl");
+const AI_LOG = join(import.meta.dirname, ".e2e", "ai-calls.jsonl");
 const FAULTS = join(import.meta.dirname, ".e2e", "faults.txt");
 const stack = stackSettings();
 
@@ -31,6 +32,7 @@ const testEnv: Record<string, string> = {
   SUPABASE_SERVICE_ROLE_KEY: stack.serviceRoleKey,
   SUPABASE_PROJECT_ID: "wonder-wardrobe-e2e",
   E2E_STRIPE_LOG: STRIPE_LOG,
+  E2E_AI_LOG: AI_LOG,
   E2E_FAULTS: FAULTS,
 };
 
@@ -39,6 +41,7 @@ Object.assign(process.env, testEnv);
 if (!process.env["TEST_WORKER_INDEX"]) {
   mkdirSync(join(import.meta.dirname, ".e2e"), { recursive: true });
   writeFileSync(STRIPE_LOG, "");
+  writeFileSync(AI_LOG, "");
   writeFileSync(FAULTS, "");
 }
 

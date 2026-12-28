@@ -229,9 +229,12 @@ export function LostBookingsTrend({ series }: { series: SeriesPoint[] }) {
 export function ServicePerformance({ services }: { services: ServiceRow[] }) {
   const top = services.slice(0, 8);
   return (
-    <Panel title="Sales by service" subtitle="Revenue and volume for every service booked.">
+    <Panel
+      title="Sales by service"
+      subtitle="What was charged at checkout, after discounts and refunds, before tax and tips. Appointments not checked out count at their listed price."
+    >
       {top.length === 0 ? (
-        <EmptyState message="No services booked in this period." />
+        <EmptyState message="No sales in this period." />
       ) : (
         <>
           <div style={{ height: Math.max(160, top.length * 40) }}>
@@ -271,7 +274,7 @@ export function ServicePerformance({ services }: { services: ServiceRow[] }) {
               <thead>
                 <tr className="text-on-surface-variant text-left">
                   <th className="py-2 font-medium">Service</th>
-                  <th className="py-2 font-medium text-right">Bookings</th>
+                  <th className="py-2 font-medium text-right">Sold</th>
                   <th className="py-2 font-medium text-right">Avg price</th>
                   <th className="py-2 font-medium text-right">Revenue</th>
                   <th className="py-2 font-medium text-right">Share</th>
@@ -303,8 +306,14 @@ export function ServicePerformance({ services }: { services: ServiceRow[] }) {
 }
 
 export function ProviderPerformance({ providers }: { providers: ProviderRow[] }) {
+  // Refunds of older sales can put someone below zero, which a pie can't draw. They sort last,
+  // so the others keep the color they have in the table.
+  const slices = providers.filter((row) => row.revenueCents > 0);
   return (
-    <Panel title="Sales by provider" subtitle="Revenue split and average survey rating per person.">
+    <Panel
+      title="Sales by provider"
+      subtitle="Services and products each person sold, counted the same way, with their average survey rating."
+    >
       {providers.length === 0 ? (
         <EmptyState message="No provider activity in this period." />
       ) : (
@@ -313,7 +322,7 @@ export function ProviderPerformance({ providers }: { providers: ProviderRow[] })
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={providers}
+                  data={slices}
                   dataKey="revenueCents"
                   nameKey="name"
                   innerRadius="55%"
@@ -321,7 +330,7 @@ export function ProviderPerformance({ providers }: { providers: ProviderRow[] })
                   paddingAngle={2}
                   stroke="var(--color-surface)"
                 >
-                  {providers.map((row, i) => (
+                  {slices.map((row, i) => (
                     <Cell key={row.id} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                   ))}
                 </Pie>
@@ -334,7 +343,7 @@ export function ProviderPerformance({ providers }: { providers: ProviderRow[] })
               <thead>
                 <tr className="text-on-surface-variant text-left">
                   <th className="py-2 font-medium">Provider</th>
-                  <th className="py-2 font-medium text-right">Appts</th>
+                  <th className="py-2 font-medium text-right">Visits</th>
                   <th className="py-2 font-medium text-right">Avg ticket</th>
                   <th className="py-2 font-medium text-right">Rating</th>
                   <th className="py-2 font-medium text-right">Revenue</th>
@@ -468,53 +477,56 @@ export function UtilizationHeatmap({ utilization }: { utilization: Utilization }
       {utilization.cells.length === 0 ? (
         <EmptyState message="Set your opening hours to see utilization." />
       ) : (
-        <div className="overflow-x-auto">
-          <div className="min-w-[420px]">
-            <div
-              className="grid gap-1"
-              style={{ gridTemplateColumns: `44px repeat(${hours.length}, minmax(0, 1fr))` }}
-            >
-              <span />
-              {hours.map((h) => (
-                <span key={h} className="text-label-sm text-on-surface-variant text-center">
-                  {hourLabel(h)}
-                </span>
-              ))}
-              {WEEKDAYS.map((day, weekday) => (
-                <div key={day} className="contents">
-                  <span className="text-label-sm text-on-surface-variant self-center">{day}</span>
-                  {hours.map((hour) => {
-                    const cell = utilization.cells.find(
-                      (c) => c.weekday === weekday && c.hour === hour,
-                    );
-                    const count = cell?.count ?? 0;
-                    const open = cell?.open ?? false;
-                    return (
-                      <div
-                        key={`${weekday}-${hour}`}
-                        title={`${day} ${hourLabel(hour)} — ${count} appointment${count === 1 ? "" : "s"}${open ? "" : " (closed)"}`}
-                        className="h-7 rounded"
-                        style={{
-                          backgroundColor:
-                            count === 0
-                              ? open
-                                ? "var(--color-surface-container)"
-                                : "var(--color-surface-dim)"
-                              : CHART_COLORS[0],
-                          opacity: count === 0 ? (open ? 1 : 0.45) : 0.25 + (count / max) * 0.75,
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-              ))}
+        <>
+          <div className="overflow-x-auto">
+            <div className="min-w-[420px]">
+              <div
+                className="grid gap-1"
+                style={{ gridTemplateColumns: `44px repeat(${hours.length}, minmax(0, 1fr))` }}
+              >
+                <span />
+                {hours.map((h) => (
+                  <span key={h} className="text-label-sm text-on-surface-variant text-center">
+                    {hourLabel(h)}
+                  </span>
+                ))}
+                {WEEKDAYS.map((day, weekday) => (
+                  <div key={day} className="contents">
+                    <span className="text-label-sm text-on-surface-variant self-center">{day}</span>
+                    {hours.map((hour) => {
+                      const cell = utilization.cells.find(
+                        (c) => c.weekday === weekday && c.hour === hour,
+                      );
+                      const count = cell?.count ?? 0;
+                      const open = cell?.open ?? false;
+                      return (
+                        <div
+                          key={`${weekday}-${hour}`}
+                          title={`${day} ${hourLabel(hour)} — ${count} appointment${count === 1 ? "" : "s"}${open ? "" : " (closed)"}`}
+                          className="h-7 rounded"
+                          style={{
+                            backgroundColor:
+                              count === 0
+                                ? open
+                                  ? "var(--color-surface-container)"
+                                  : "var(--color-surface-dim)"
+                                : CHART_COLORS[0],
+                            opacity: count === 0 ? (open ? 1 : 0.45) : 0.25 + (count / max) * 0.75,
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
             </div>
-            <p className="text-label-sm text-on-surface-variant mt-3">
-              {Math.round(utilization.bookedMinutes / 60)}h booked of ~
-              {Math.round(utilization.openMinutes / 60)}h open
-            </p>
           </div>
-        </div>
+          <p className="text-label-sm text-on-surface-variant mt-3">
+            {Math.round(utilization.bookedMinutes / 60)}h booked of ~
+            {Math.round(utilization.openMinutes / 60)}h open: your opening hours for each provider
+            who is active today. Time off and past team changes aren't counted.
+          </p>
+        </>
       )}
     </Panel>
   );
@@ -563,8 +575,8 @@ export function RetentionPanel({ retention }: { retention: Retention }) {
               <p className="text-label-sm text-on-surface-variant">No repeat visits yet.</p>
             ) : (
               <ul className="flex flex-col gap-2">
-                {retention.topRepeat.map((c) => (
-                  <li key={c.name} className="flex items-center gap-2 text-label-sm">
+                {retention.topRepeat.map((c, i) => (
+                  <li key={`${c.name}-${i}`} className="flex items-center gap-2 text-label-sm">
                     <span className="text-on-surface">{c.name}</span>
                     <span className="text-on-surface-variant">· {c.visits} visits</span>
                     <span className="ml-auto text-on-surface font-semibold">

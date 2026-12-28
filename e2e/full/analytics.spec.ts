@@ -1,7 +1,13 @@
+import { randomUUID } from "node:crypto";
+
 import { addDays, toInstant, toShopDate } from "../../src/lib/booking-time";
+import type { ClientSummary } from "../../src/lib/clients";
+import type { ShopAnalytics } from "../../src/lib/analytics-types";
 import {
   addBooking,
   admin,
+  briefingRequests,
+  callServerFn,
   createShopOnTrial,
   createUser,
   expect,
@@ -13,6 +19,9 @@ import {
 const SHOP_ZONE = "America/Los_Angeles";
 /** More shops than the daily job writes reports for in one run. */
 const QUIET_SHOPS = 6;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** One more than the database hands over at a time. */
+const MANY = 1001;
 const REVIEWS = [
   "Lovely cut and an easy booking.",
   "Friendly team, and I was seen on time.",
@@ -64,4 +73,293 @@ test("chart labels use the page's text color, not the color of their bar", async
     const name = page.locator(".recharts-legend-item-text").getByText(label, { exact: true });
     await expect(name).toHaveCSS("color", textColor);
   }
+});
+
+test("a busy shop's numbers include every appointment, invite, rating and client", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const regular = await createUser("customer");
+  const early = await createUser("customer");
+  const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS);
+  // The oldest visit of all, and the newest: each is what one of the two lists used to lose.
+  await addBooking(shop, early.id, daysAgo(900), { status: "completed" });
+  const newest = await addBooking(shop, regular.id, daysAgo(1), { status: "completed" });
+  const visits = Array.from({ length: MANY }, (_, i) => {
+    const startsAt = daysAgo(300 - i * 0.2);
+    return {
+      shop_id: shop.id,
+      service_id: newest.service_id,
+      customer_id: regular.id,
+      customer_name: "Casey Customer",
+      starts_at: startsAt.toISOString(),
+      ends_at: new Date(startsAt.getTime() + 30 * 60 * 1000).toISOString(),
+      price_cents: 4000,
+      status: "completed" as const,
+    };
+  });
+  const responded_at = daysAgo(1).toISOString();
+  const invite = { shop_id: shop.id, customer_email: regular.email, responded_at };
+  const saved = await Promise.all([
+    admin.from("bookings").insert(visits),
+    admin.from("survey_invites").insert(visits.map(() => invite)),
+    admin.from("customer_feedback").insert(visits.map(() => ({ shop_id: shop.id, rating: 5 }))),
+  ]);
+  for (const { error } of saved) expect(error).toBeNull();
+
+  await page.goto("/auth?next=/account");
+  await fillSignIn(page, shop.owner.email);
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  const call = async (path: string, name: string, data: object) => {
+    const outcome = await callServerFn(page, path, name, { shopId: shop.id, ...data });
+    expect(outcome).toMatch(/^returned/);
+    return JSON.parse(outcome.slice("returned ".length));
+  };
+  const analytics: ShopAnalytics = await call(
+    "/src/lib/analytics.functions.ts",
+    "getShopAnalytics",
+    { days: 365 },
+  );
+  expect(analytics.kpis.appointments.current).toBe(MANY + 1);
+  expect(analytics.series.reduce((total, month) => total + month.total, 0)).toBe(MANY + 1);
+  expect(analytics.surveys.responses).toBe(MANY);
+  expect(analytics.surveys.ratingCounts).toContainEqual({ rating: 5, count: MANY });
+
+  const clients: ClientSummary[] = await call("/src/lib/clients.functions.ts", "listClients", {});
+  expect(clients.map((client) => [client.customer_id, client.visits])).toEqual([
+    [regular.id, MANY + 1],
+    [early.id, 1],
+  ]);
+});
+
+test("walk-ins, a second provider and cancellations are counted right on the page", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const walkIn = (name: string, phone: string, daysAgo: number) =>
+    addBooking(shop, shop.owner.id, new Date(Date.now() - daysAgo * DAY_MS), {
+      customer_name: name,
+      customer_phone: phone,
+      source: "walk_in",
+      status: "completed",
+    });
+  await walkIn("Ava Walker", "(210) 555-1001", 5);
+  await walkIn("Ava Walker", "+1 210 555 1001", 4);
+  await walkIn("Liam Walker", "210-555-1002", 3);
+  const customer = await createUser("customer");
+  await addBooking(shop, customer.id, new Date(Date.now() - 2 * DAY_MS), { status: "cancelled" });
+  const second = await admin
+    .from("providers")
+    .insert({ shop_id: shop.id, display_name: "Pat Provider" });
+  expect(second.error).toBeNull();
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  // Ava came back and Liam is new. The cancellation is nobody's visit.
+  await expect(page.getByText("50% of customers in this period had visited before.")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Ava Walker" })).toContainText(
+    "2 visits",
+  );
+  // Three completed appointments of $40: the cancelled one doesn't lower the average.
+  const service = page.getByRole("row").filter({ hasText: "$120" }).first();
+  await expect(service.getByRole("cell").nth(1)).toHaveText("3");
+  await expect(service.getByRole("cell").nth(2)).toHaveText("$40");
+  // Thirty days of 9:00 to 18:00 for two providers.
+  await expect(page.getByText("2h booked of ~540h open", { exact: false })).toBeVisible();
+});
+
+test("the Clients tab shows every visit of a walk-in, however the number was typed", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  for (const [phone, daysAgo] of [
+    ["(210) 555-1001", 5],
+    ["+1 210 555 1001", 4],
+  ] as const) {
+    await addBooking(shop, shop.owner.id, new Date(Date.now() - daysAgo * DAY_MS), {
+      customer_name: "Ava Walker",
+      customer_phone: phone,
+      source: "walk_in",
+      status: "completed",
+    });
+  }
+  await page.goto("/auth?next=/owner");
+  await fillSignIn(page, shop.owner.email);
+  await page.getByRole("button", { name: "Skip tour" }).click();
+  await page.getByRole("tab", { name: "Clients" }).click();
+  const row = page.getByRole("row").filter({ hasText: "Ava Walker" });
+  await expect(row).toHaveCount(1);
+  await row.getByText("Ava Walker").click();
+  await expect(page.getByRole("dialog").getByText("$40", { exact: false })).toHaveCount(2);
+});
+
+test("sales by service and provider are what the tickets charged, each counted once", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const customer = await createUser("customer");
+  const visit = (daysAgo: number, status: "completed" | "confirmed" = "confirmed") =>
+    addBooking(shop, customer.id, new Date(Date.now() - daysAgo * DAY_MS), { status });
+  await visit(5, "completed");
+  const discounted = await visit(4);
+  const voided = await visit(3);
+  // The appointment is outside the 30 days, but its sale is made today.
+  const old = await visit(45);
+  const provider = await admin.from("providers").select("id").eq("shop_id", shop.id).single();
+  if (provider.error) throw provider.error;
+  const providerId = provider.data.id;
+
+  await page.goto("/auth?next=/account");
+  await fillSignIn(page, shop.owner.email);
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  const call = async (file: string, name: string, data: object) => {
+    const outcome = await callServerFn(page, `/src/lib/${file}.functions.ts`, name, {
+      shopId: shop.id,
+      requestId: randomUUID(),
+      ...data,
+    });
+    expect(outcome).toMatch(/^returned/);
+    return JSON.parse(outcome.slice("returned ".length));
+  };
+  const checkOut = async (bookingId: string, extra: object[], discountCents: number, due: number) =>
+    call("checkout", "completeSale", {
+      bookingId,
+      lines: [{ type: "booked", providerId }, ...extra],
+      discountCents,
+      tipCents: 500,
+      tipProviderId: providerId,
+      payments: [{ method: "cash", amountCents: due + 500 }],
+      expectedDueCents: due + 500,
+    });
+  const oil = { type: "product", name: "Oil", unitPriceCents: 2000, quantity: 2, providerId };
+  // $40 and two at $20, less $16 spread over both lines: $32 each.
+  await checkOut(discounted.id, [oil], 1600, 6400);
+  const { saleId } = await checkOut(old.id, [oil], 0, 8000);
+  const items = await admin.from("sale_items").select("id").eq("sale_id", saleId).eq("name", "Oil");
+  if (items.error) throw items.error;
+  await call("daily-totals", "refundSale", {
+    saleId,
+    itemIds: items.data.map((item) => item.id),
+    tipCents: 0,
+    method: "cash",
+  });
+  const mistake = await checkOut(voided.id, [], 1000, 3000);
+  await call("daily-totals", "voidSale", { saleId: mistake.saleId });
+
+  await page.goto("/owner/analytics");
+  const cells = (name: string) =>
+    page.getByRole("row").filter({ hasText: name }).getByRole("cell").allTextContents();
+  await expect(page.getByRole("cell", { name: "Products" })).toBeVisible();
+  // List price twice (never checked out, and voided), $32 discounted, $40 from the old visit.
+  expect(await cells("Test Cut")).toEqual(["Test Cut", "4", "$38", "$152", "82.6%"]);
+  expect(await cells("Products")).toEqual(["Products", "4", "$8", "$32", "17.4%"]);
+  expect(await cells("Test Provider")).toEqual(["Test Provider", "4", "$46", "—", "$184"]);
+});
+
+test("the AI briefing is sent no client's name, and replaces one written before that", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  // Providers are named in the briefing, so a name nobody else has finds this shop's requests.
+  const providerName = `Provider ${randomUUID()}`;
+  const renamed = await admin
+    .from("providers")
+    .update({ display_name: providerName })
+    .eq("shop_id", shop.id);
+  expect(renamed.error).toBeNull();
+  const customer = await createUser("customer");
+  for (const daysAgo of [6, 5, 4]) {
+    await addBooking(shop, customer.id, new Date(Date.now() - daysAgo * DAY_MS), {
+      customer_name: "Zelda Quimby",
+      status: "completed",
+    });
+  }
+  await addBooking(shop, shop.owner.id, new Date(Date.now() - 3 * DAY_MS), {
+    customer_name: "Otis Farrow",
+    customer_phone: "210-555-1001",
+    source: "walk_in",
+    status: "completed",
+  });
+  const briefing = page.getByText("Haircuts lead your sales.");
+  const fingerprint = async () => {
+    const { data, error } = await admin
+      .from("analytics_insights")
+      .select("input_fingerprint")
+      .eq("shop_id", shop.id)
+      .single();
+    if (error) throw error;
+    return data.input_fingerprint;
+  };
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  await expect(briefing).toBeVisible();
+  // The owner still sees who comes back.
+  await expect(page.getByRole("listitem").filter({ hasText: "Zelda Quimby" })).toBeVisible();
+  const current = await fingerprint();
+
+  // The same numbers, in a briefing from before the names were left out.
+  const old = {
+    input_fingerprint: current.replace(/^v\d+/, "v1"),
+    payload: { headline: "Zelda Quimby came most.", drivers: [], actions: [], risks: [] },
+  };
+  const aged = await admin.from("analytics_insights").update(old).eq("shop_id", shop.id);
+  expect(aged.error).toBeNull();
+  await page.reload();
+  await expect(briefing).toBeVisible();
+  await expect(page.getByText("Zelda Quimby came most.")).toHaveCount(0);
+  expect(await fingerprint()).toBe(current);
+
+  const requests = briefingRequests(providerName);
+  expect(requests).toHaveLength(2);
+  for (const request of requests) {
+    expect(request).not.toMatch(/Zelda|Quimby|Otis|Farrow/);
+    expect(request).toContain("1 client came more than once, at most 3 times");
+  }
+});
+
+test("the AI briefing is written again when sales move between providers", async ({ page }) => {
+  const shop = await createShopOnTrial();
+  const customer = await createUser("customer");
+  const visits = [];
+  for (const daysAgo of [6, 5, 4]) {
+    const startsAt = new Date(Date.now() - daysAgo * DAY_MS);
+    visits.push(await addBooking(shop, customer.id, startsAt, { status: "completed" }));
+  }
+  const name = `Provider ${randomUUID()}`;
+  const second = await admin
+    .from("providers")
+    .insert({ shop_id: shop.id, display_name: name })
+    .select("id")
+    .single();
+  if (second.error) throw second.error;
+  const giveToSecond = async (bookingId: string) => {
+    const moved = await admin
+      .from("bookings")
+      .update({ provider_id: second.data.id })
+      .eq("id", bookingId);
+    expect(moved.error).toBeNull();
+  };
+  const openBriefing = async () => {
+    const outcome = await callServerFn(
+      page,
+      "/src/lib/analytics-insights.functions.ts",
+      "getAnalyticsInsights",
+      { shopId: shop.id, days: 30 },
+    );
+    expect(outcome).toContain("Haircuts lead your sales.");
+  };
+  await page.goto("/auth?next=/account");
+  await fillSignIn(page, shop.owner.email);
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+
+  await giveToSecond(visits[0]!.id);
+  await openBriefing();
+  await openBriefing();
+  // Nothing changed in between, so the saved one was shown.
+  expect(briefingRequests(name)).toHaveLength(1);
+  // Every total stays the same; only who made the sales changes.
+  await giveToSecond(visits[1]!.id);
+  await openBriefing();
+  expect(briefingRequests(name)).toHaveLength(2);
 });

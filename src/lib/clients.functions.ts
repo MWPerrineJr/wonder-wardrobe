@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { dbError } from "@/lib/db-error";
+import { allPages } from "@/lib/all-pages";
 import { summarizeClients, type ClientSummary } from "@/lib/clients";
 
 export type { ClientSummary } from "@/lib/clients";
@@ -26,15 +27,19 @@ export const listClients = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ shopId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertShopOwner(context.supabase, data.shopId, context.userId);
-    const { data: rows, error } = await context.supabase
-      .from("bookings")
-      .select("customer_id, customer_name, customer_phone, starts_at, status, price_cents, source")
-      .eq("shop_id", data.shopId)
-      .order("starts_at", { ascending: false })
-      .limit(5000);
-    if (error) throw dbError(error, "clients");
+    const rows = await allPages("clients", (from, to) =>
+      context.supabase
+        .from("bookings")
+        .select(
+          "customer_id, customer_name, customer_phone, starts_at, status, price_cents, source",
+        )
+        .eq("shop_id", data.shopId)
+        .order("starts_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    );
 
-    const clients = summarizeClients(rows ?? [], new Date());
+    const clients = summarizeClients(rows, new Date());
     // Emails live on the sign-in account; fetched only after ownership is verified.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await Promise.all(
@@ -56,7 +61,7 @@ export const getClientDetail = createServerFn({ method: "GET" })
       .object({
         shopId: z.string().uuid(),
         customerId: z.string().uuid(),
-        walkInPhone: z.string().max(30).nullable().optional(),
+        walkInPhones: z.array(z.string().max(30)).max(50).optional(),
       })
       .parse(d),
   )
@@ -70,12 +75,13 @@ export const getClientDetail = createServerFn({ method: "GET" })
       .eq("shop_id", data.shopId)
       .eq("customer_id", data.customerId);
     // Walk-ins are stored under the shop account; isolate them by phone.
-    bq = data.walkInPhone
-      ? bq.eq("source", "walk_in").eq("customer_phone", data.walkInPhone)
+    const isWalkIn = !!data.walkInPhones?.length;
+    bq = isWalkIn
+      ? bq.eq("source", "walk_in").in("customer_phone", data.walkInPhones ?? [])
       : bq.eq("source", "online");
     const [bookings, notes] = await Promise.all([
       bq.order("starts_at", { ascending: false }).limit(200),
-      data.walkInPhone
+      isWalkIn
         ? Promise.resolve({
             data: [] as { id: string; body: string; created_at: string }[],
             error: null,

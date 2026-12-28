@@ -71,6 +71,8 @@ export type Retention = {
   newCustomers: number;
   returningCustomers: number;
   returningSharePct: number;
+  /** Clients with more than one visit in the range. The list below holds only the top few. */
+  repeatCustomers: number;
   topRepeat: { name: string; visits: number; revenueCents: number }[];
 };
 
@@ -133,6 +135,12 @@ export function emptyAnalytics(days: number): ShopAnalytics {
       capacityUsedPct: 0,
       busiest: null,
     },
-    retention: { newCustomers: 0, returningCustomers: 0, returningSharePct: 0, topRepeat: [] },
+    retention: {
+      newCustomers: 0,
+      returningCustomers: 0,
+      returningSharePct: 0,
+      repeatCustomers: 0,
+      topRepeat: [],
+    },
   };
 }

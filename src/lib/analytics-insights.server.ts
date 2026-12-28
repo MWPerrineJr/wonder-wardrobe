@@ -3,7 +3,7 @@
 import { streamText, Output, NoObjectGeneratedError } from "ai";
 import { briefingSchema } from "./ai-output-schemas";
 import { createGateway, FEEDBACK_MODEL } from "./ai.server";
-import type { ShopAnalytics } from "./analytics-types";
+import type { Retention, ShopAnalytics } from "./analytics-types";
 import type { AnalyticsBriefing } from "./analytics-insights-types";
 
 const SYSTEM = [
@@ -34,7 +34,7 @@ function delta(current: number, previous: number): string {
 
 /**
  * Deterministic facts derived from the analytics DTO. This is the whole factual
- * basis of the briefing — the model receives nothing else.
+ * basis of the briefing — the model receives nothing else. No client is named (spec R9).
  */
 export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
   const { kpis, series, services, providers, surveys, utilization, retention } = a;
@@ -91,25 +91,25 @@ export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
       `- ${totals.cancelled} cancellations and ${totals.noShow} no-shows out of ${totals.total} appointments (${pct(totals.total === 0 ? 0 : (lostCount / totals.total) * 100)} lost)`,
       `- Estimated value of lost slots at the current average ticket: ${cents(lostValueCents)}`,
       "",
-      "Services (by booked revenue):",
+      "Services and products (charged at checkout after discounts and refunds, before tax and tips; list price if not checked out):",
       ...(services.length === 0
         ? ["- none"]
         : services
             .slice(0, 8)
             .map(
               (s) =>
-                `- ${s.name}: ${s.bookings} bookings, ${cents(s.revenueCents)}, avg ${cents(s.avgPriceCents)}, ${pct(s.sharePct)} of revenue`,
+                `- ${s.name}: ${s.bookings} sold, ${cents(s.revenueCents)}, avg ${cents(s.avgPriceCents)}, ${pct(s.sharePct)} of sales`,
             )),
-      `- Top service holds ${pct(topServiceShare)} of revenue.`,
+      `- Top line holds ${pct(topServiceShare)} of sales.`,
       "",
-      "Providers:",
+      "Providers (services and products sold, counted the same way):",
       ...(providers.length === 0
         ? ["- none"]
         : providers.map(
             (p) =>
-              `- ${p.name}: ${p.appointments} appointments, ${cents(p.revenueCents)}, avg ticket ${cents(p.avgTicketCents)}, rating ${p.avgRating === null ? "none yet" : p.avgRating.toFixed(2)}, ${pct(p.sharePct)} of revenue`,
+              `- ${p.name}: ${p.appointments} visits, ${cents(p.revenueCents)}, avg ticket ${cents(p.avgTicketCents)}, rating ${p.avgRating === null ? "none yet" : p.avgRating.toFixed(2)}, ${pct(p.sharePct)} of sales`,
           )),
-      `- Top provider holds ${pct(topProviderShare)} of revenue.`,
+      `- Top provider holds ${pct(topProviderShare)} of sales.`,
       "",
       "Surveys and sentiment:",
       `- ${surveys.invitesSent} invites sent, ${surveys.responses} responses (${pct(surveys.completionRatePct)} response rate), average rating ${surveys.avgRating === null ? "none" : surveys.avgRating.toFixed(2)}`,
@@ -124,7 +124,7 @@ export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
       "",
       "Customer mix:",
       `- ${retention.newCustomers} new customers, ${retention.returningCustomers} returning (${pct(retention.returningSharePct)} returning share)`,
-      `- Top repeat customers: ${retention.topRepeat.map((c) => `${c.name} (${c.visits} visits, ${cents(c.revenueCents)})`).join("; ") || "none"}`,
+      `- ${repeatVisits(retention)}`,
     ].join("\n"),
     fingerprint: fingerprintOf([
       a.range.days,
@@ -136,8 +136,9 @@ export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
       Math.round(kpis.avgRating.current * 100),
       totals.cancelled,
       totals.noShow,
-      services.length,
-      providers.length,
+      // Sales can move between services or providers while every total stays the same.
+      ...services.flatMap((s) => [s.id, s.bookings, s.revenueCents]),
+      ...providers.flatMap((p) => [p.id, p.appointments, p.revenueCents]),
       surveys.responses,
       Math.round(utilization.capacityUsedPct),
       retention.newCustomers,
@@ -146,13 +147,20 @@ export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
   };
 }
 
-function fingerprintOf(values: number[]): string {
+function repeatVisits({ repeatCustomers, topRepeat }: Retention): string {
+  if (repeatCustomers === 0) return "No client came more than once";
+  const clients = repeatCustomers === 1 ? "client" : "clients";
+  return `${repeatCustomers} ${clients} came more than once, at most ${topRepeat[0]?.visits} times`;
+}
+
+/** Raise the version when the facts change meaning, so saved briefings are written again. */
+function fingerprintOf(values: (number | string)[]): string {
   const source = values.join("|");
   let hash = 5381;
   for (let i = 0; i < source.length; i += 1) {
     hash = ((hash << 5) + hash + source.charCodeAt(i)) | 0;
   }
-  return `v1-${(hash >>> 0).toString(36)}`;
+  return `v2-${(hash >>> 0).toString(36)}`;
 }
 
 export async function generateBriefing(apiKey: string, facts: string): Promise<AnalyticsBriefing> {
