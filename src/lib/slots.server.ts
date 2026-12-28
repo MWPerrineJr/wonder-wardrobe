@@ -1,10 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { addDays, toInstant } from "@/lib/booking-time";
 import { dbError } from "@/lib/db-error";
-import { freeSlotTimes, toMinutes } from "@/lib/slot-grid";
-
-const DEFAULT_OPEN = "09:00";
-const DEFAULT_CLOSE = "18:00";
+import { DEFAULT_CLOSE, DEFAULT_OPEN, freeSlotTimes, toMinutes } from "@/lib/slot-grid";
 
 /** Shared calendar availability for online booking and the walk-in page. */
 export async function computeSlots(input: {

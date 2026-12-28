@@ -62,7 +62,7 @@ tests, and the function keeps the loading. One shared helper loads long lists a 
 The shared helper, then analytics (appointments, earlier clients, invites, feedback) and the Clients
 tab. First, because every other figure depends on it.
 
-### Phase 2: clients, capacity and averages — to do
+### Phase 2: clients, capacity and averages — done
 
 Who is one client, what's a visit, capacity per provider with half hours, average ticket.
 
@@ -106,7 +106,9 @@ No client names, old briefings replaced, labels, spec, all checks, reviews.
 
 ## Deviations log
 
-| Date | What changed from the plan | Why |
-| ---- | -------------------------- | --- |
+| Date       | What changed from the plan                                                                                        | Why                                                                                   |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 2026-12-28 | Walk-ins are matched by the digits of their phone number, on the Clients tab too. More files: `clients-panel.tsx` | Numbers are typed by hand, so a returning walk-in could look new, and be listed twice |
+| 2026-12-28 | A weekday with no saved hours counts as 9:00 to 18:00. More files: `slot-grid.ts`, `slots.server.ts`              | Booking already offers those hours; analytics treated the day as closed               |
 
 ## Review decisions

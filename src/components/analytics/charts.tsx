@@ -511,7 +511,8 @@ export function UtilizationHeatmap({ utilization }: { utilization: Utilization }
             </div>
             <p className="text-label-sm text-on-surface-variant mt-3">
               {Math.round(utilization.bookedMinutes / 60)}h booked of ~
-              {Math.round(utilization.openMinutes / 60)}h open
+              {Math.round(utilization.openMinutes / 60)}h open: your opening hours for each provider
+              who is active today. Time off and past team changes aren't counted.
             </p>
           </div>
         </div>
@@ -563,8 +564,8 @@ export function RetentionPanel({ retention }: { retention: Retention }) {
               <p className="text-label-sm text-on-surface-variant">No repeat visits yet.</p>
             ) : (
               <ul className="flex flex-col gap-2">
-                {retention.topRepeat.map((c) => (
-                  <li key={c.name} className="flex items-center gap-2 text-label-sm">
+                {retention.topRepeat.map((c, i) => (
+                  <li key={`${c.name}-${i}`} className="flex items-center gap-2 text-label-sm">
                     <span className="text-on-surface">{c.name}</span>
                     <span className="text-on-surface-variant">· {c.visits} visits</span>
                     <span className="ml-auto text-on-surface font-semibold">

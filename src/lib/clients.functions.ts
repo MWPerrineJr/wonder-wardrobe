@@ -61,7 +61,7 @@ export const getClientDetail = createServerFn({ method: "GET" })
       .object({
         shopId: z.string().uuid(),
         customerId: z.string().uuid(),
-        walkInPhone: z.string().max(30).nullable().optional(),
+        walkInPhones: z.array(z.string().max(30)).max(50).optional(),
       })
       .parse(d),
   )
@@ -75,12 +75,13 @@ export const getClientDetail = createServerFn({ method: "GET" })
       .eq("shop_id", data.shopId)
       .eq("customer_id", data.customerId);
     // Walk-ins are stored under the shop account; isolate them by phone.
-    bq = data.walkInPhone
-      ? bq.eq("source", "walk_in").eq("customer_phone", data.walkInPhone)
+    const isWalkIn = !!data.walkInPhones?.length;
+    bq = isWalkIn
+      ? bq.eq("source", "walk_in").in("customer_phone", data.walkInPhones ?? [])
       : bq.eq("source", "online");
     const [bookings, notes] = await Promise.all([
       bq.order("starts_at", { ascending: false }).limit(200),
-      data.walkInPhone
+      isWalkIn
         ? Promise.resolve({
             data: [] as { id: string; body: string; created_at: string }[],
             error: null,

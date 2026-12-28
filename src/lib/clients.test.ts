@@ -92,3 +92,18 @@ describe("walk-in clients stay separate from the shop account", () => {
     assert.equal(list.filter((c) => c.walk_in).length, 2);
   });
 });
+
+describe("a walk-in who types the phone number differently", () => {
+  it("is one client, with every way it was typed", () => {
+    const visit = (phone: string, day: string) =>
+      row({ customer_phone: phone, source: "walk_in", starts_at: `2026-10-${day}T15:00:00Z` });
+    const list = summarizeClients(
+      [visit("(210) 555-1001", "09"), visit("+12105551001", "01")],
+      now,
+    );
+    assert.equal(list.length, 1);
+    assert.equal(list[0]?.visits, 2);
+    assert.equal(list[0]?.phone, "(210) 555-1001");
+    assert.deepEqual(list[0]?.walk_in_phones, ["(210) 555-1001", "+12105551001"]);
+  });
+});

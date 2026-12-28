@@ -4,6 +4,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 import { allPages } from "@/lib/all-pages";
+import { capacity, weekHours, type SavedHours } from "@/lib/analytics-capacity";
+import { clientMix, returningVisits, type EarlierVisit, type Visit } from "@/lib/analytics-clients";
+import { bookedSales, isBooked } from "@/lib/analytics-sales";
+import { isVisit } from "@/lib/clients";
 import { bucketKey, bucketKeys, bucketLabel, shopWeekdayAndHour } from "@/lib/analytics-buckets";
 import { dbError } from "@/lib/db-error";
 import { loadReceipts, type Receipt } from "@/lib/received-money.server";
@@ -20,25 +24,12 @@ import {
 
 type Client = SupabaseClient<Database>;
 
-const BOOKED_STATUSES = new Set(["completed", "confirmed"]);
-
-type BookingRow = {
-  id: string;
+type BookingRow = Visit & {
   starts_at: string;
   ends_at: string;
-  status: string;
-  price_cents: number;
   service_id: string;
   provider_id: string | null;
-  /** NULL once the customer deleted their account. */
-  customer_id: string | null;
-  customer_name: string | null;
 };
-
-/** A deleted customer's bookings each count as a separate one-time visitor. */
-function customerKey(b: BookingRow): string {
-  return b.customer_id ?? `deleted:${b.id}`;
-}
 
 function trend(current: number, previous: number): TrendValue {
   return { current, previous };
@@ -49,7 +40,7 @@ function sum(values: number[]): number {
 }
 
 function bookedRevenue(rows: BookingRow[]): number {
-  return sum(rows.filter((b) => BOOKED_STATUSES.has(b.status)).map((b) => b.price_cents));
+  return sum(rows.filter(isBooked).map((b) => b.price_cents));
 }
 
 function received(receipts: readonly Receipt[]): number {
@@ -79,7 +70,7 @@ export async function buildShopAnalytics(
           .from("bookings")
           .select(
             sel(
-              "id, starts_at, ends_at, status, price_cents, service_id, provider_id, customer_id, customer_name",
+              "id, starts_at, ends_at, status, price_cents, service_id, provider_id, customer_id, customer_name, customer_phone, source",
             ),
           )
           .eq("shop_id", shopId)
@@ -97,9 +88,9 @@ export async function buildShopAnalytics(
         .returns<{ id: string; name: string }[]>(),
       supabase
         .from("providers")
-        .select(sel("id, display_name"))
+        .select(sel("id, display_name, is_active"))
         .eq("shop_id", shopId)
-        .returns<{ id: string; display_name: string }[]>(),
+        .returns<{ id: string; display_name: string; is_active: boolean }[]>(),
       supabase
         .from("shop_hours")
         .select(sel("weekday, open_time, close_time, is_closed"))
@@ -129,12 +120,12 @@ export async function buildShopAnalytics(
       allPages("analytics", (from, to) =>
         supabase
           .from("bookings")
-          .select(sel("customer_id"))
+          .select(sel("id, status, customer_id, customer_name, customer_phone, source"))
           .eq("shop_id", shopId)
           .lt("starts_at", start.toISOString())
           .order("id")
           .range(from, to)
-          .returns<{ customer_id: string | null }[]>(),
+          .returns<EarlierVisit[]>(),
       ),
       loadReceipts(supabase, shopId, prevStart, end),
     ]);
@@ -179,20 +170,13 @@ export async function buildShopAnalytics(
     else byBucket.set(key, [b]);
   }
 
-  const priorCustomers = new Set(
-    priorVisits.flatMap((r) => (r.customer_id ? [r.customer_id] : [])),
-  );
-  const seenCustomers = new Set(priorCustomers);
+  const returning = returningVisits(current, priorVisits);
 
   const series: SeriesPoint[] = keys.map((key) => {
     const rows = byBucket.get(key) ?? [];
     const cancelled = rows.filter((b) => b.status === "cancelled").length;
     const noShow = rows.filter((b) => b.status === "no_show").length;
-    let returning = 0;
-    for (const b of rows) {
-      if (seenCustomers.has(customerKey(b))) returning += 1;
-      seenCustomers.add(customerKey(b));
-    }
+    const visits = rows.filter(isVisit);
     return {
       bucket: key,
       label: bucketLabel(key, granularity),
@@ -207,29 +191,22 @@ export async function buildShopAnalytics(
       cancelled,
       noShow,
       lostRatePct: rows.length === 0 ? 0 : ((cancelled + noShow) / rows.length) * 100,
-      returningSharePct: rows.length === 0 ? null : (returning / rows.length) * 100,
+      returningSharePct:
+        visits.length === 0
+          ? null
+          : (visits.filter((b) => returning.has(b.id)).length / visits.length) * 100,
     };
   });
 
   // ---------- per-service ----------
-  const serviceTotals = new Map<string, { bookings: number; revenue: number }>();
-  for (const b of current) {
-    const entry = serviceTotals.get(b.service_id) ?? { bookings: 0, revenue: 0 };
-    entry.bookings += 1;
-    if (BOOKED_STATUSES.has(b.status)) entry.revenue += b.price_cents;
-    serviceTotals.set(b.service_id, entry);
-  }
-  const serviceRevenueTotal = sum([...serviceTotals.values()].map((s) => s.revenue));
-  const services: ServiceRow[] = [...serviceTotals.entries()]
-    .map(([id, s]) => ({
-      id,
-      name: serviceNames.get(id) ?? "Removed service",
-      bookings: s.bookings,
-      revenueCents: s.revenue,
-      avgPriceCents: s.bookings === 0 ? 0 : Math.round(s.revenue / s.bookings),
-      sharePct: serviceRevenueTotal === 0 ? 0 : (s.revenue / serviceRevenueTotal) * 100,
-    }))
-    .sort((a, b) => b.revenueCents - a.revenueCents);
+  const services: ServiceRow[] = bookedSales(current, (b) => b.service_id).map((row) => ({
+    id: row.id,
+    name: serviceNames.get(row.id) ?? "Removed service",
+    bookings: row.count,
+    revenueCents: row.salesCents,
+    avgPriceCents: row.averageCents,
+    sharePct: row.sharePct,
+  }));
 
   // ---------- per-provider ----------
   const providerRatings = new Map<string, number[]>();
@@ -243,29 +220,21 @@ export async function buildShopAnalytics(
     providerRatings.set(invite.provider_id, list);
   }
 
-  const providerTotals = new Map<string, { appointments: number; revenue: number }>();
-  for (const b of current) {
-    const key = b.provider_id ?? "unassigned";
-    const entry = providerTotals.get(key) ?? { appointments: 0, revenue: 0 };
-    entry.appointments += 1;
-    if (BOOKED_STATUSES.has(b.status)) entry.revenue += b.price_cents;
-    providerTotals.set(key, entry);
-  }
-  const providerRevenueTotal = sum([...providerTotals.values()].map((p) => p.revenue));
-  const providers: ProviderRow[] = [...providerTotals.entries()]
-    .map(([id, p]) => {
-      const ratings = providerRatings.get(id) ?? [];
+  const providers: ProviderRow[] = bookedSales(current, (b) => b.provider_id ?? "unassigned").map(
+    (row) => {
+      const ratings = providerRatings.get(row.id) ?? [];
       return {
-        id,
-        name: id === "unassigned" ? "Unassigned" : (providerNames.get(id) ?? "Former provider"),
-        appointments: p.appointments,
-        revenueCents: p.revenue,
-        avgTicketCents: p.appointments === 0 ? 0 : Math.round(p.revenue / p.appointments),
+        id: row.id,
+        name:
+          row.id === "unassigned" ? "Unassigned" : (providerNames.get(row.id) ?? "Former provider"),
+        appointments: row.count,
+        revenueCents: row.salesCents,
+        avgTicketCents: row.averageCents,
         avgRating: ratings.length === 0 ? null : ratingAverage(ratings),
-        sharePct: providerRevenueTotal === 0 ? 0 : (p.revenue / providerRevenueTotal) * 100,
+        sharePct: row.sharePct,
       };
-    })
-    .sort((a, b) => b.revenueCents - a.revenueCents);
+    },
+  );
 
   // ---------- surveys ----------
   const rated = feedback.filter((f) => typeof f.rating === "number") as { rating: number }[];
@@ -292,25 +261,13 @@ export async function buildShopAnalytics(
   };
 
   // ---------- utilization ----------
-  const openHours = Array.from({ length: 7 }, (_, weekday) => {
-    const row = (hoursRes.data ?? []).find((h) => h.weekday === weekday);
-    if (!row || row.is_closed) return { weekday, openHour: 9, closeHour: 17, closed: true };
-    return {
-      weekday,
-      openHour: Number(row.open_time.slice(0, 2)),
-      closeHour: Math.max(
-        Number(row.close_time.slice(0, 2)),
-        Number(row.open_time.slice(0, 2)) + 1,
-      ),
-      closed: false,
-    };
-  });
-
+  const hours = hoursRes.data ?? [];
+  const openHours = weekHours(hours);
   const minHour = Math.min(...openHours.filter((h) => !h.closed).map((h) => h.openHour), 8);
   const maxHour = Math.max(...openHours.filter((h) => !h.closed).map((h) => h.closeHour), 18);
   const counts = new Map<string, number>();
   for (const b of current) {
-    if (b.status === "cancelled" || b.status === "no_show") continue;
+    if (!isVisit(b)) continue;
     const { weekday, hour } = shopWeekdayAndHour(b.starts_at, timeZone);
     counts.set(`${weekday}-${hour}`, (counts.get(`${weekday}-${hour}`) ?? 0) + 1);
   }
@@ -332,36 +289,15 @@ export async function buildShopAnalytics(
   );
   const bookedMinutes = sum(
     current
-      .filter((b) => BOOKED_STATUSES.has(b.status))
+      .filter(isBooked)
       .map((b) => (new Date(b.ends_at).getTime() - new Date(b.starts_at).getTime()) / 60000),
   );
-  const weeks = days / 7;
-  const openMinutes = Math.round(
-    sum(openHours.filter((h) => !h.closed).map((h) => (h.closeHour - h.openHour) * 60)) * weeks,
-  );
-
-  // ---------- retention ----------
-  const customersInRange = new Map<string, { name: string; visits: number; revenue: number }>();
-  for (const b of current) {
-    const entry = customersInRange.get(customerKey(b)) ?? {
-      name: b.customer_name?.trim() || "Guest",
-      visits: 0,
-      revenue: 0,
-    };
-    entry.visits += 1;
-    if (BOOKED_STATUSES.has(b.status)) entry.revenue += b.price_cents;
-    if (b.customer_name?.trim()) entry.name = b.customer_name.trim();
-    customersInRange.set(customerKey(b), entry);
-  }
-  const returningCustomers = [...customersInRange.entries()].filter(
-    ([id, c]) => priorCustomers.has(id) || c.visits > 1,
-  ).length;
-  const newCustomers = customersInRange.size - returningCustomers;
-  const topRepeat = [...customersInRange.values()]
-    .filter((c) => c.visits > 1)
-    .sort((a, b) => b.visits - a.visits || b.revenue - a.revenue)
-    .slice(0, 5)
-    .map((c) => ({ name: c.name, visits: c.visits, revenueCents: c.revenue }));
+  const { openMinutes, capacityUsedPct } = capacity({
+    hours,
+    bookedMinutes,
+    days,
+    providers: (providersRes.data ?? []).filter((p) => p.is_active).length,
+  });
 
   // ---------- KPIs ----------
   const completedShare = (rows: BookingRow[]) => {
@@ -371,7 +307,7 @@ export async function buildShopAnalytics(
       : (finished.filter((b) => b.status === "completed").length / finished.length) * 100;
   };
   const avgTicket = (rows: BookingRow[]) => {
-    const booked = rows.filter((b) => BOOKED_STATUSES.has(b.status));
+    const booked = rows.filter(isBooked);
     return booked.length === 0 ? 0 : Math.round(bookedRevenue(rows) / booked.length);
   };
 
@@ -410,17 +346,11 @@ export async function buildShopAnalytics(
       openHours,
       bookedMinutes: Math.round(bookedMinutes),
       openMinutes,
-      capacityUsedPct: openMinutes === 0 ? 0 : Math.min((bookedMinutes / openMinutes) * 100, 100),
+      capacityUsedPct,
       busiest: busiestCell
         ? { weekday: busiestCell.weekday, hour: busiestCell.hour, count: busiestCell.count }
         : null,
     },
-    retention: {
-      newCustomers,
-      returningCustomers,
-      returningSharePct:
-        customersInRange.size === 0 ? 0 : (returningCustomers / customersInRange.size) * 100,
-      topRepeat,
-    },
+    retention: clientMix(current, priorVisits),
   };
 }

@@ -128,3 +128,64 @@ test("a busy shop's numbers include every appointment, invite, rating and client
     [early.id, 1],
   ]);
 });
+
+test("walk-ins, a second provider and cancellations are counted right on the page", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const walkIn = (name: string, phone: string, daysAgo: number) =>
+    addBooking(shop, shop.owner.id, new Date(Date.now() - daysAgo * DAY_MS), {
+      customer_name: name,
+      customer_phone: phone,
+      source: "walk_in",
+      status: "completed",
+    });
+  await walkIn("Ava Walker", "(210) 555-1001", 5);
+  await walkIn("Ava Walker", "+1 210 555 1001", 4);
+  await walkIn("Liam Walker", "210-555-1002", 3);
+  const customer = await createUser("customer");
+  await addBooking(shop, customer.id, new Date(Date.now() - 2 * DAY_MS), { status: "cancelled" });
+  const second = await admin
+    .from("providers")
+    .insert({ shop_id: shop.id, display_name: "Pat Provider" });
+  expect(second.error).toBeNull();
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  // Ava came back and Liam is new. The cancellation is nobody's visit.
+  await expect(page.getByText("50% of customers in this period had visited before.")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Ava Walker" })).toContainText(
+    "2 visits",
+  );
+  // Three completed appointments of $40: the cancelled one doesn't lower the average.
+  const service = page.getByRole("row").filter({ hasText: "$120" }).first();
+  await expect(service.getByRole("cell").nth(1)).toHaveText("3");
+  await expect(service.getByRole("cell").nth(2)).toHaveText("$40");
+  // Thirty days of 9:00 to 18:00 for two providers.
+  await expect(page.getByText("2h booked of ~540h open", { exact: false })).toBeVisible();
+});
+
+test("the Clients tab shows every visit of a walk-in, however the number was typed", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  for (const [phone, daysAgo] of [
+    ["(210) 555-1001", 5],
+    ["+1 210 555 1001", 4],
+  ] as const) {
+    await addBooking(shop, shop.owner.id, new Date(Date.now() - daysAgo * DAY_MS), {
+      customer_name: "Ava Walker",
+      customer_phone: phone,
+      source: "walk_in",
+      status: "completed",
+    });
+  }
+  await page.goto("/auth?next=/owner");
+  await fillSignIn(page, shop.owner.email);
+  await page.getByRole("button", { name: "Skip tour" }).click();
+  await page.getByRole("tab", { name: "Clients" }).click();
+  const row = page.getByRole("row").filter({ hasText: "Ava Walker" });
+  await expect(row).toHaveCount(1);
+  await row.getByText("Ava Walker").click();
+  await expect(page.getByRole("dialog").getByText("$40", { exact: false })).toHaveCount(2);
+});
