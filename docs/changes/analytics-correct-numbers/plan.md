@@ -1,0 +1,112 @@
+# Plan: correct numbers on the analytics page (analytics 1 of 3)
+
+Branch: `analytics-correct-numbers` · From: intent.md (2026-12-28) · Approved by: Michael on 2026-12-28
+
+## Approach
+
+`analytics.server.ts` loads and calculates everything in one 350-line function, which can only be
+tested through a database. Each calculation that changes moves into its own small module with unit
+tests, and the function keeps the loading. One shared helper loads long lists a page at a time.
+
+## Choices to check
+
+1. **Who counts as one client:** the same rule as the Clients tab. Someone with an account is their
+   account, and a walk-in is their phone number. A walk-in who later makes an account is two clients.
+2. **What counts as a visit:** also the Clients tab's rule: anything but a cancellation or no-show.
+3. **Average ticket** counts completed and confirmed appointments only, everywhere on the page. The
+   "Bookings" and "Appts" columns count the same ones, so sales divided by count gives the average.
+4. **Sales by service and provider:** a checked-out appointment counts what the ticket charged, after
+   discounts and before tax and tips, on the day of the sale. One that isn't checked out counts its
+   list price, as now. The labels say so.
+5. **Products** sold at checkout get one "Products" line under Sales by service, and count for the
+   provider who sold them. A list of each product waits for change 3.
+6. **Capacity** is open hours times the number of active providers today. The app doesn't keep when
+   someone was active, so after hiring or leaving, older periods are approximate. The page says so.
+7. **"Booked revenue" stays the list price** of what's on the calendar, and "Received" stays the
+   money that came in. Neither had an error apart from the missing rows.
+8. **AI briefing:** the names become numbers, such as "3 clients came more than once". Saved briefings
+   were written from wrong figures and can hold names, so each is replaced the next time it's opened.
+   That's one AI call per shop and range. Provider names are still sent: the briefing is about them.
+9. **The Clients tab** is fixed too. It has the same 1,000-row limit, and loses its oldest visits,
+   which are the overdue clients. It's one small edit with the shared helper.
+
+## Files that change
+
+- `src/lib/all-pages.ts` (new, with a test): loads a list a page at a time. Taken from
+  `received-money.server.ts`, which then uses it
+- `src/lib/analytics-clients.ts`, `analytics-sales.ts`, `analytics-capacity.ts` (new, each with a test)
+- `src/lib/clients.ts`: shares its "who is one client" rule; `clients.functions.ts`: loads every visit
+- `src/lib/analytics.server.ts`: loads everything, uses the new modules
+- `src/lib/analytics-insights.server.ts`: no client names, and a new version mark so old briefings
+  are rewritten
+- `src/components/analytics/charts.tsx`: labels only
+- `e2e/full/analytics.spec.ts`
+- `docs/spec.md` R9: what each figure counts
+
+## Places that read or change these records (R2)
+
+| Place                                           | What it needs                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------- |
+| `analytics.functions.ts` `getShopAnalytics`     | Nothing: it passes on what `buildShopAnalytics` returns       |
+| `analytics-insights.functions.ts`               | Nothing: it compares the version mark already                 |
+| `clients.functions.ts` `listClients`            | Load every visit                                              |
+| `walk-in.functions.ts`                          | Nothing: the phone number is already required and saved       |
+| `month-totals.functions.ts`, `checked-out.ts`   | Nothing: analytics reuses their "checked out" rule            |
+| `day-totals.ts` `providerTotals`                | Nothing: analytics must agree with it, which a test checks    |
+| `sales-records.server.ts`, `expenses.server.ts` | Nothing: they already load a page at a time. Left as they are |
+
+## Order of work
+
+### Phase 1: every row counts — done
+
+The shared helper, then analytics (appointments, earlier clients, invites, feedback) and the Clients
+tab. First, because every other figure depends on it.
+
+### Phase 2: clients, capacity and averages — to do
+
+Who is one client, what's a visit, capacity per provider with half hours, average ticket.
+
+### Phase 3: sales as charged — to do
+
+Service and provider sales from the tickets, with voids, refunds and products.
+
+### Phase 4: the briefing and the rest — to do
+
+No client names, old briefings replaced, labels, spec, all checks, reviews.
+
+## Risks
+
+- **Counting twice:** an appointment and its ticket. An appointment with a sale that isn't voided
+  never counts its list price, also when the sale falls outside the range. Tested both ways.
+- **Slower for a busy shop:** the 12-month view loads 24 months, a page at a time. Measured with
+  5,000 appointments before release; if it takes over 3 seconds, the adding up moves to the database.
+  Measured 2026-12-28 on the local test stack: 0.3 seconds.
+- **Figures will change** for shops that already look at the page. All are Michael's own for now.
+
+## Alternatives considered and rejected
+
+- **Add up in the database** (SQL functions): fastest for very large shops, but it needs a migration
+  and a second copy of the rules for clients and checkouts. Kept as the way out if the speed test fails.
+- **Raise the 1,000-row limit:** only moves the problem, and is a hosting setting outside this code.
+- **Fix it inside the new page (change 2):** the figures would stay wrong longer, and a mistake
+  would be hard to tell apart from a design change.
+- New dependencies: none.
+
+## Proof
+
+| Success criterion | Proved by                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| 1                 | `scripts/check.sh`                                                                           |
+| 2                 | `all-pages.test.ts`; `analytics.spec.ts` with more than 1,000 rows, for the page and Clients |
+| 3, 5              | `analytics-clients.test.ts`, `analytics-sales.test.ts`; walk-ins in `analytics.spec.ts`      |
+| 4                 | `analytics-capacity.test.ts`                                                                 |
+| 6                 | `analytics-sales.test.ts`, including that provider sales equal the daily totals (R32)        |
+| 7                 | `analytics.spec.ts`: the request to the fake AI service holds no client's name               |
+| 8                 | `phone-layout.spec.ts`; by hand in the preview                                               |
+
+## Deviations log
+
+| Date | What changed from the plan | Why |
+| ---- | -------------------------- | --- |
+
+## Review decisions

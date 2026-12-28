@@ -1,7 +1,10 @@
 import { addDays, toInstant, toShopDate } from "../../src/lib/booking-time";
+import type { ClientSummary } from "../../src/lib/clients";
+import type { ShopAnalytics } from "../../src/lib/analytics-types";
 import {
   addBooking,
   admin,
+  callServerFn,
   createShopOnTrial,
   createUser,
   expect,
@@ -13,6 +16,9 @@ import {
 const SHOP_ZONE = "America/Los_Angeles";
 /** More shops than the daily job writes reports for in one run. */
 const QUIET_SHOPS = 6;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** One more than the database hands over at a time. */
+const MANY = 1001;
 const REVIEWS = [
   "Lovely cut and an easy booking.",
   "Friendly team, and I was seen on time.",
@@ -64,4 +70,61 @@ test("chart labels use the page's text color, not the color of their bar", async
     const name = page.locator(".recharts-legend-item-text").getByText(label, { exact: true });
     await expect(name).toHaveCSS("color", textColor);
   }
+});
+
+test("a busy shop's numbers include every appointment, invite, rating and client", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const regular = await createUser("customer");
+  const early = await createUser("customer");
+  const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS);
+  // The oldest visit of all, and the newest: each is what one of the two lists used to lose.
+  await addBooking(shop, early.id, daysAgo(900), { status: "completed" });
+  const newest = await addBooking(shop, regular.id, daysAgo(1), { status: "completed" });
+  const visits = Array.from({ length: MANY }, (_, i) => {
+    const startsAt = daysAgo(300 - i * 0.2);
+    return {
+      shop_id: shop.id,
+      service_id: newest.service_id,
+      customer_id: regular.id,
+      customer_name: "Casey Customer",
+      starts_at: startsAt.toISOString(),
+      ends_at: new Date(startsAt.getTime() + 30 * 60 * 1000).toISOString(),
+      price_cents: 4000,
+      status: "completed" as const,
+    };
+  });
+  const responded_at = daysAgo(1).toISOString();
+  const invite = { shop_id: shop.id, customer_email: regular.email, responded_at };
+  const saved = await Promise.all([
+    admin.from("bookings").insert(visits),
+    admin.from("survey_invites").insert(visits.map(() => invite)),
+    admin.from("customer_feedback").insert(visits.map(() => ({ shop_id: shop.id, rating: 5 }))),
+  ]);
+  for (const { error } of saved) expect(error).toBeNull();
+
+  await page.goto("/auth?next=/account");
+  await fillSignIn(page, shop.owner.email);
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  const call = async (path: string, name: string, data: object) => {
+    const outcome = await callServerFn(page, path, name, { shopId: shop.id, ...data });
+    expect(outcome).toMatch(/^returned/);
+    return JSON.parse(outcome.slice("returned ".length));
+  };
+  const analytics: ShopAnalytics = await call(
+    "/src/lib/analytics.functions.ts",
+    "getShopAnalytics",
+    { days: 365 },
+  );
+  expect(analytics.kpis.appointments.current).toBe(MANY + 1);
+  expect(analytics.series.reduce((total, month) => total + month.total, 0)).toBe(MANY + 1);
+  expect(analytics.surveys.responses).toBe(MANY);
+  expect(analytics.surveys.ratingCounts).toContainEqual({ rating: 5, count: MANY });
+
+  const clients: ClientSummary[] = await call("/src/lib/clients.functions.ts", "listClients", {});
+  expect(clients.map((client) => [client.customer_id, client.visits])).toEqual([
+    [regular.id, MANY + 1],
+    [early.id, 1],
+  ]);
 });

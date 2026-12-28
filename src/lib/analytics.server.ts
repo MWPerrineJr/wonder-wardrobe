@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
+import { allPages } from "@/lib/all-pages";
 import { bucketKey, bucketKeys, bucketLabel, shopWeekdayAndHour } from "@/lib/analytics-buckets";
 import { dbError } from "@/lib/db-error";
 import { loadReceipts, type Receipt } from "@/lib/received-money.server";
@@ -71,21 +72,24 @@ export async function buildShopAnalytics(
 
   const sel = (s: string): string => s;
 
-  const [bookingsRes, servicesRes, providersRes, hoursRes, invitesRes, priorRes] =
+  const [all, servicesRes, providersRes, hoursRes, invites, priorVisits, receipts] =
     await Promise.all([
-      supabase
-        .from("bookings")
-        .select(
-          sel(
-            "id, starts_at, ends_at, status, price_cents, service_id, provider_id, customer_id, customer_name",
-          ),
-        )
-        .eq("shop_id", shopId)
-        .gte("starts_at", prevStart.toISOString())
-        .lte("starts_at", end.toISOString())
-        .order("starts_at", { ascending: true })
-        .limit(5000)
-        .returns<BookingRow[]>(),
+      allPages("analytics", (from, to) =>
+        supabase
+          .from("bookings")
+          .select(
+            sel(
+              "id, starts_at, ends_at, status, price_cents, service_id, provider_id, customer_id, customer_name",
+            ),
+          )
+          .eq("shop_id", shopId)
+          .gte("starts_at", prevStart.toISOString())
+          .lte("starts_at", end.toISOString())
+          .order("starts_at", { ascending: true })
+          .order("id")
+          .range(from, to)
+          .returns<BookingRow[]>(),
+      ),
       supabase
         .from("services")
         .select(sel("id, name"))
@@ -103,39 +107,45 @@ export async function buildShopAnalytics(
         .returns<
           { weekday: number; open_time: string; close_time: string; is_closed: boolean }[]
         >(),
-      supabase
-        .from("survey_invites")
-        .select(sel("id, provider_id, sent_at, responded_at, feedback_id, rating_hint"))
-        .eq("shop_id", shopId)
-        .gte("sent_at", start.toISOString())
-        .returns<
-          {
-            id: string;
-            provider_id: string | null;
-            sent_at: string;
-            responded_at: string | null;
-            feedback_id: string | null;
-            rating_hint: number | null;
-          }[]
-        >(),
-      supabase
-        .from("bookings")
-        .select(sel("customer_id"))
-        .eq("shop_id", shopId)
-        .lt("starts_at", start.toISOString())
-        .limit(5000)
-        .returns<{ customer_id: string | null }[]>(),
+      allPages("analytics", (from, to) =>
+        supabase
+          .from("survey_invites")
+          .select(sel("id, provider_id, sent_at, responded_at, feedback_id, rating_hint"))
+          .eq("shop_id", shopId)
+          .gte("sent_at", start.toISOString())
+          .order("id")
+          .range(from, to)
+          .returns<
+            {
+              id: string;
+              provider_id: string | null;
+              sent_at: string;
+              responded_at: string | null;
+              feedback_id: string | null;
+              rating_hint: number | null;
+            }[]
+          >(),
+      ),
+      allPages("analytics", (from, to) =>
+        supabase
+          .from("bookings")
+          .select(sel("customer_id"))
+          .eq("shop_id", shopId)
+          .lt("starts_at", start.toISOString())
+          .order("id")
+          .range(from, to)
+          .returns<{ customer_id: string | null }[]>(),
+      ),
+      loadReceipts(supabase, shopId, prevStart, end),
     ]);
 
-  for (const res of [bookingsRes, servicesRes, providersRes, hoursRes, invitesRes, priorRes]) {
+  for (const res of [servicesRes, providersRes, hoursRes]) {
     if (res.error) throw dbError(res.error, "analytics");
   }
 
-  const receipts = await loadReceipts(supabase, shopId, prevStart, end);
   const currentReceipts = receipts.filter((r) => new Date(r.at) >= start);
   const previousReceipts = receipts.filter((r) => new Date(r.at) < start);
 
-  const all = (bookingsRes.data ?? []) as BookingRow[];
   const current = all.filter((b) => new Date(b.starts_at) >= start);
   const previous = all.filter((b) => new Date(b.starts_at) < start);
 
@@ -145,16 +155,18 @@ export async function buildShopAnalytics(
   );
 
   // ---------- feedback (ratings + sentiment) ----------
-  const { data: feedbackRows, error: fbErr } = await supabase
-    .from("customer_feedback")
-    .select(sel("id, rating, sentiment_label, created_at"))
-    .eq("shop_id", shopId)
-    // Suspected fake reviews stay out of ratings until the owner releases them.
-    .eq("is_quarantined", false)
-    .gte("created_at", start.toISOString())
-    .returns<{ id: string; rating: number | null; sentiment_label: string | null }[]>();
-  if (fbErr) throw dbError(fbErr, "analytics");
-  const feedback = feedbackRows ?? [];
+  const feedback = await allPages("analytics", (from, to) =>
+    supabase
+      .from("customer_feedback")
+      .select(sel("id, rating, sentiment_label, created_at"))
+      .eq("shop_id", shopId)
+      // Suspected fake reviews stay out of ratings until the owner releases them.
+      .eq("is_quarantined", false)
+      .gte("created_at", start.toISOString())
+      .order("id")
+      .range(from, to)
+      .returns<{ id: string; rating: number | null; sentiment_label: string | null }[]>(),
+  );
   const feedbackRating = new Map(feedback.map((f) => [f.id, f.rating]));
 
   // ---------- time series ----------
@@ -168,7 +180,7 @@ export async function buildShopAnalytics(
   }
 
   const priorCustomers = new Set(
-    (priorRes.data ?? []).flatMap((r) => (r.customer_id ? [r.customer_id] : [])),
+    priorVisits.flatMap((r) => (r.customer_id ? [r.customer_id] : [])),
   );
   const seenCustomers = new Set(priorCustomers);
 
@@ -221,7 +233,7 @@ export async function buildShopAnalytics(
 
   // ---------- per-provider ----------
   const providerRatings = new Map<string, number[]>();
-  for (const invite of invitesRes.data ?? []) {
+  for (const invite of invites) {
     if (!invite.provider_id) continue;
     const rating =
       (invite.feedback_id ? feedbackRating.get(invite.feedback_id) : null) ?? invite.rating_hint;
@@ -256,7 +268,6 @@ export async function buildShopAnalytics(
     .sort((a, b) => b.revenueCents - a.revenueCents);
 
   // ---------- surveys ----------
-  const invites = invitesRes.data ?? [];
   const rated = feedback.filter((f) => typeof f.rating === "number") as { rating: number }[];
   const ratingCounts = [1, 2, 3, 4, 5].map((rating) => ({
     rating,
@@ -364,16 +375,19 @@ export async function buildShopAnalytics(
     return booked.length === 0 ? 0 : Math.round(bookedRevenue(rows) / booked.length);
   };
 
-  const { data: prevFeedback, error: prevFbErr } = await supabase
-    .from("customer_feedback")
-    .select(sel("rating"))
-    .eq("shop_id", shopId)
-    .eq("is_quarantined", false)
-    .gte("created_at", prevStart.toISOString())
-    .lt("created_at", start.toISOString())
-    .returns<{ rating: number | null }[]>();
-  if (prevFbErr) throw dbError(prevFbErr, "analytics");
-  const prevRatings = (prevFeedback ?? [])
+  const prevFeedback = await allPages("analytics", (from, to) =>
+    supabase
+      .from("customer_feedback")
+      .select(sel("rating"))
+      .eq("shop_id", shopId)
+      .eq("is_quarantined", false)
+      .gte("created_at", prevStart.toISOString())
+      .lt("created_at", start.toISOString())
+      .order("id")
+      .range(from, to)
+      .returns<{ rating: number | null }[]>(),
+  );
+  const prevRatings = prevFeedback
     .map((f) => f.rating)
     .filter((r): r is number => typeof r === "number");
 
