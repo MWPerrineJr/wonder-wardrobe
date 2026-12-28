@@ -73,9 +73,11 @@ changed, the server adds the months already due, so they keep the old amount.
 
 Profit, the count of appointments not checked out, earlier months.
 
-### Phase 4: download and the rest — to do
+### Phase 4: download and the rest — in progress
 
-CSV file, offline shops, deletion, privacy policy, screenshots.
+1. The accountant's file, also for offline shops: done.
+2. Deletion, privacy policy and other wording, the reminder email: done.
+3. Screenshots, reviews: to do.
 
 ## Release steps
 
@@ -98,7 +100,8 @@ CSV file, offline shops, deletion, privacy policy, screenshots.
 | 3                 | `month-totals.spec.ts`: a month with a sale, a refund and an online deposit |
 | 4                 | `99_expenses.sql`, `expenses.spec.ts`                                       |
 | 5                 | `99_expenses.sql`, `expenses.spec.ts` through every server function (R1)    |
-| 6, 7              | `expenses.spec.ts`, `shop-deletion.spec.ts`                                 |
+| 7                 | `shop-deletion.spec.ts`                                                     |
+| 6 (the file)      | `accountant-csv.test.ts`, `accountant-file.spec.ts`                         |
 | 8                 | `phone-layout.spec.ts`, screenshots                                         |
 | 9                 | By hand in the preview                                                      |
 
@@ -116,6 +119,8 @@ CSV file, offline shops, deletion, privacy policy, screenshots.
 | 2026-12-28 | The missing-sales count leaves out appointments paid in full online, and free ones                                                                                  | Their money is already in the month, or there is none                                                                            |
 | 2026-12-28 | More files: `sales-records.server.ts`, `expenses.server.ts`, `checked-out.ts`, `month-totals.functions.ts`, `month-picker.tsx`                                      | The day and the month share one loader, the schedule and the count share one "checked out" rule, and both pages share the arrows |
 | 2026-12-28 | The month's browser tests are in `month-totals.spec.ts`, not `expenses.spec.ts`                                                                                     | One file would have been over 400 lines                                                                                          |
+| 2026-12-28 | The accountant's file has all the money in and out, by date, not only expenses. It's `accountant-csv.ts`, not `expenses-csv.ts`                                     | Michael chose it: its rows add up to each month's profit, so the accountant needs nothing else                                   |
+| 2026-12-28 | More files: `accountant-file.functions.ts`, `accountant-download.tsx`, `csv.ts`, `download-button.tsx`, `accountant-file.spec.ts`                                   | The sales file and the accountant's file share the CSV rules and the button                                                      |
 
 ## Review decisions
 

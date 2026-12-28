@@ -132,6 +132,8 @@ or explicitly accepted before Build. -->
   `shop-lifecycle` job (08:15 UTC) takes a lapsed shop offline and emails the
   owner. It sends a reminder 7 days before deletion and deletes the shop 30
   days after it went offline, but only once `SHOP_DELETION_ENABLED=true`.
+  Both emails link to the dashboard, where the owner can still download sales and
+  expenses (R32, R33).
   Until then it only logs what it would delete.
 - **R13 Account deletion.** The person types DELETE to confirm. For owners,
   their Stripe subscriptions are cancelled at once with no refund, and their
@@ -254,7 +256,13 @@ or explicitly accepted before Build. -->
   plus tips is shown beside it. A month equals the sum of its days (R32), and the owner can
   go back to earlier months. The month says how many completed appointments in it were
   never checked out, because what was paid at the shop isn't counted; one paid in full
-  online, or free, isn't one of them. It's a record, not tax advice.
+  online, or free, isn't one of them. It's a record, not tax advice. The owner can download
+  all of it for their accountant, even while the shop is offline: one row, by date on the
+  shop's clock, for each sale, void, refund, online payment, processing fee and expense, with
+  sales tax and tips in their own columns. A month's rows add up to its profit. The file has no
+  client names, and downloading it first adds the repeating expenses that are due.
+  Deleting the shop, by any route, deletes its expenses, and the delete dialogs say to
+  download the records first.
 
 ### Input validation
 

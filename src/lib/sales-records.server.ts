@@ -61,34 +61,48 @@ export async function loadOnlineBookings(
   dates: ShopDates,
   timeZone: string,
 ): Promise<OnlineBooking[]> {
-  const { start, end } = shopDatesToInstants(dates, timeZone);
-  const inDates = (column: string) => `and(${column}.gte.${start},${column}.lt.${end})`;
   const isInDates = (instant: string | null) => {
     if (instant === null) return false;
     const date = toShopDate(instant, timeZone);
     return date >= dates.first && date <= dates.last;
   };
-  const bookings: OnlineBooking[] = [];
-  for (;;) {
-    const { data, error } = await supabase
+  const bookings = await loadPaidBookings(supabase, shopId, shopDatesToInstants(dates, timeZone));
+  return bookings.map((booking) => ({
+    ...booking,
+    paidToday: isInDates(booking.paid_at),
+    refundedToday: isInDates(booking.refunded_at),
+    cancelledToday: isInDates(booking.cancelled_at),
+  }));
+}
+
+type Period = { start: string; end: string };
+
+function movedIn({ start, end }: Period): string {
+  return ["paid_at", "refunded_at", "cancelled_at"]
+    .map((column) => `and(${column}.gte.${start},${column}.lt.${end})`)
+    .join(",");
+}
+
+/** Bookings with online money that were paid, refunded or cancelled in the period, or all of them. */
+export async function loadPaidBookings(supabase: Client, shopId: string, period?: Period) {
+  const page = (from: number) => {
+    const query = supabase
       .from("bookings")
       .select(
         "amount_paid_cents, refunded_cents, processing_fee_cents, payment_status, paid_at, refunded_at, cancelled_at",
       )
       .eq("shop_id", shopId)
-      .gt("amount_paid_cents", 0)
-      .or([inDates("paid_at"), inDates("refunded_at"), inDates("cancelled_at")].join(","))
+      .gt("amount_paid_cents", 0);
+    return (period ? query.or(movedIn(period)) : query)
       .order("id")
-      .range(bookings.length, bookings.length + PAGE_SIZE - 1);
+      .range(from, from + PAGE_SIZE - 1);
+  };
+  type BookingRow = NonNullable<Awaited<ReturnType<typeof page>>["data"]>[number];
+  const bookings: BookingRow[] = [];
+  for (;;) {
+    const { data, error } = await page(bookings.length);
     if (error) throw dbError(error, "sales-records");
-    bookings.push(
-      ...data.map((booking) => ({
-        ...booking,
-        paidToday: isInDates(booking.paid_at),
-        refundedToday: isInDates(booking.refunded_at),
-        cancelledToday: isInDates(booking.cancelled_at),
-      })),
-    );
+    bookings.push(...data);
     if (data.length < PAGE_SIZE) return bookings;
   }
 }

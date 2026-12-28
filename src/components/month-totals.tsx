@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { AccountantDownload } from "@/components/accountant-download";
 import { MonthPicker } from "@/components/month-picker";
 import type { MonthTotals as Totals } from "@/lib/month-totals";
 import { getMonthTotals } from "@/lib/month-totals.functions";
@@ -32,6 +33,9 @@ export function MonthTotals({ shopId }: { shopId: string }) {
         Money counts on the day it was paid, so a deposit can be in an earlier month than its
         appointment. This is a record for you, not tax advice.
       </p>
+      <div>
+        <AccountantDownload shopId={shopId} />
+      </div>
     </section>
   );
 }

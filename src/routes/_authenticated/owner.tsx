@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
+import { AccountantDownload } from "@/components/accountant-download";
 import { AccountNav } from "@/components/account-nav";
 import { PublicLinkCard } from "@/components/public-link-card";
 import { PaymentsPanel } from "@/components/payments-panel";
@@ -145,9 +146,9 @@ function DeleteShopButton({ shop }: { shop: { id: string; name: string } }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Delete “{shop.name}”?</AlertDialogTitle>
           <AlertDialogDescription>
-            This will permanently remove the shop, its services, providers, bookings, feedback, and
-            all related settings. Download your sales first if you need them. Its subscription ends
-            now, without a refund. This action cannot be undone.
+            This will permanently remove the shop, its services, providers, bookings, sales,
+            expenses, feedback, and all related settings. Download your records first if you need
+            them. Its subscription ends now, without a refund. This action cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -273,6 +274,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
           offlineActions={
             <div className="flex flex-wrap gap-3">
               <SalesDownload shopId={selected.id} />
+              <AccountantDownload shopId={selected.id} />
               <DeleteShopButton shop={selected} />
             </div>
           }
@@ -378,6 +380,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
                   + Create another shop
                 </Link>
                 <SalesDownload shopId={selected.id} />
+                <AccountantDownload shopId={selected.id} />
                 <DeleteShopButton shop={selected} />
               </div>
             </TabsContent>

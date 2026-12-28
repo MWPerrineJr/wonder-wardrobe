@@ -76,15 +76,15 @@ const ShopOfflineNoticeEmail = ({
             <Text style={text}>
               Need your records? You can still{" "}
               <Link href={salesUrl} style={link}>
-                download your sales
+                download your sales and expenses
               </Link>{" "}
               from your dashboard until then.
             </Text>
           ) : null}
           <Text style={text}>
-            On {date}, the shop and all of its data, including services, bookings, sales, customer
-            feedback and reports, are permanently deleted and can't be recovered. If customers have
-            upcoming appointments with you, please let them know.
+            On {date}, the shop and all of its data, including services, bookings, sales, expenses,
+            customer feedback and reports, are permanently deleted and can't be recovered. If
+            customers have upcoming appointments with you, please let them know.
             {cancellationUrl ? (
               <>
                 {" "}

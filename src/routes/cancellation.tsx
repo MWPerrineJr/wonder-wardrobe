@@ -97,13 +97,16 @@ function CancellationPage() {
         <ul>
           <li>your public shop page and booking link go offline;</li>
           <li>customers can no longer book with you, and booking, surveys and analytics stop;</li>
-          <li>you can no longer use your shop's dashboard, except to subscribe again.</li>
+          <li>
+            you can no longer use your shop's dashboard, except to subscribe again, download your
+            sales and expense records, or delete the shop.
+          </li>
         </ul>
         <p>
           <strong>{SHOP_DELETION_GRACE_DAYS} days later</strong>, the shop and everything in it are
-          permanently deleted: services, hours, providers, bookings, customer feedback and reports.
-          We'll email you before this happens. If you subscribe again before then, your shop comes
-          back as it was. After deletion it can't be recovered.
+          permanently deleted: services, hours, providers, bookings, sales, expenses, customer
+          feedback and reports. We'll email you before this happens. If you subscribe again before
+          then, your shop comes back as it was. After deletion it can't be recovered.
         </p>
         <p>
           You're responsible for telling customers with upcoming appointments and for any refunds
@@ -123,7 +126,8 @@ function CancellationPage() {
         <p>
           Deleting your owner account ends your subscription immediately, without a refund, and
           permanently deletes your shop and its data right away rather than after{" "}
-          {SHOP_DELETION_GRACE_DAYS} days.
+          {SHOP_DELETION_GRACE_DAYS} days. Download your sales and expense records first if you need
+          them.
         </p>
       </LegalSection>
 

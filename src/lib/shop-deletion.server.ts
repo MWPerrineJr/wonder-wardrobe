@@ -25,6 +25,8 @@ const CHARGEABLE_STATUSES = new Set([
 const SHOP_CHILD_TABLES = [
   "sales",
   "day_closings",
+  "expenses",
+  "repeating_expenses",
   "survey_invites",
   "bookings",
   "providers",

@@ -16,19 +16,21 @@ export async function addDueExpenses(shopId: string): Promise<void> {
   if (error) throw dbError(error, "expenses");
 }
 
-/** Newest first, a page at a time, so a total is never cut short. */
-export async function loadExpenses(supabase: Client, shopId: string, month: string) {
-  const page = (from: number) =>
-    supabase
+/** Newest first, a page at a time, so a total is never cut short. Every expense without a month. */
+export async function loadExpenses(supabase: Client, shopId: string, month?: string) {
+  const page = (from: number) => {
+    const query = supabase
       .from("expenses")
       .select("id, expense_date, category, supplier, note, amount_cents")
-      .eq("shop_id", shopId)
-      .gte("expense_date", `${month}-01`)
-      .lte("expense_date", lastDayOf(month))
+      .eq("shop_id", shopId);
+    return (
+      month ? query.gte("expense_date", `${month}-01`).lte("expense_date", lastDayOf(month)) : query
+    )
       .order("expense_date", { ascending: false })
       .order("created_at", { ascending: false })
       .order("id")
       .range(from, from + PAGE_SIZE - 1);
+  };
   type Row = NonNullable<Awaited<ReturnType<typeof page>>["data"]>[number];
   const expenses: Row[] = [];
   for (;;) {
