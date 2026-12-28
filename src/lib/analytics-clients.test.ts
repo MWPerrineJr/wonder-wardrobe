@@ -22,6 +22,7 @@ describe("clientMix", () => {
     const mix = clientMix([walkIn("Ava", "210-555-1001"), walkIn("Liam", "210-555-1002")], []);
     assert.deepEqual([mix.newCustomers, mix.returningCustomers], [2, 0]);
     assert.deepEqual(mix.topRepeat, []);
+    assert.equal(mix.repeatCustomers, 0);
   });
 
   it("knows a walk-in who comes back, however the number was typed", () => {
@@ -42,6 +43,14 @@ describe("clientMix", () => {
     assert.deepEqual([mix.newCustomers, mix.returningCustomers], [1, 2]);
     assert.equal(Math.round(mix.returningSharePct), 67);
     assert.deepEqual(mix.topRepeat, [{ name: "Ben", visits: 2, revenueCents: 8_000 }]);
+  });
+
+  it("counts everyone who came more than once, not only the top of the list", () => {
+    const names = ["a", "b", "c", "d", "e", "f"];
+    const twice = [...names, ...names].map((customer_id) => visit({ customer_id }));
+    const mix = clientMix([...twice, visit({})], [visit({})]);
+    assert.equal(mix.repeatCustomers, 6);
+    assert.equal(mix.topRepeat.length, 5);
   });
 
   it("doesn't count a cancellation or no-show as a visit, before or in the range", () => {

@@ -477,54 +477,56 @@ export function UtilizationHeatmap({ utilization }: { utilization: Utilization }
       {utilization.cells.length === 0 ? (
         <EmptyState message="Set your opening hours to see utilization." />
       ) : (
-        <div className="overflow-x-auto">
-          <div className="min-w-[420px]">
-            <div
-              className="grid gap-1"
-              style={{ gridTemplateColumns: `44px repeat(${hours.length}, minmax(0, 1fr))` }}
-            >
-              <span />
-              {hours.map((h) => (
-                <span key={h} className="text-label-sm text-on-surface-variant text-center">
-                  {hourLabel(h)}
-                </span>
-              ))}
-              {WEEKDAYS.map((day, weekday) => (
-                <div key={day} className="contents">
-                  <span className="text-label-sm text-on-surface-variant self-center">{day}</span>
-                  {hours.map((hour) => {
-                    const cell = utilization.cells.find(
-                      (c) => c.weekday === weekday && c.hour === hour,
-                    );
-                    const count = cell?.count ?? 0;
-                    const open = cell?.open ?? false;
-                    return (
-                      <div
-                        key={`${weekday}-${hour}`}
-                        title={`${day} ${hourLabel(hour)} — ${count} appointment${count === 1 ? "" : "s"}${open ? "" : " (closed)"}`}
-                        className="h-7 rounded"
-                        style={{
-                          backgroundColor:
-                            count === 0
-                              ? open
-                                ? "var(--color-surface-container)"
-                                : "var(--color-surface-dim)"
-                              : CHART_COLORS[0],
-                          opacity: count === 0 ? (open ? 1 : 0.45) : 0.25 + (count / max) * 0.75,
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-              ))}
+        <>
+          <div className="overflow-x-auto">
+            <div className="min-w-[420px]">
+              <div
+                className="grid gap-1"
+                style={{ gridTemplateColumns: `44px repeat(${hours.length}, minmax(0, 1fr))` }}
+              >
+                <span />
+                {hours.map((h) => (
+                  <span key={h} className="text-label-sm text-on-surface-variant text-center">
+                    {hourLabel(h)}
+                  </span>
+                ))}
+                {WEEKDAYS.map((day, weekday) => (
+                  <div key={day} className="contents">
+                    <span className="text-label-sm text-on-surface-variant self-center">{day}</span>
+                    {hours.map((hour) => {
+                      const cell = utilization.cells.find(
+                        (c) => c.weekday === weekday && c.hour === hour,
+                      );
+                      const count = cell?.count ?? 0;
+                      const open = cell?.open ?? false;
+                      return (
+                        <div
+                          key={`${weekday}-${hour}`}
+                          title={`${day} ${hourLabel(hour)} — ${count} appointment${count === 1 ? "" : "s"}${open ? "" : " (closed)"}`}
+                          className="h-7 rounded"
+                          style={{
+                            backgroundColor:
+                              count === 0
+                                ? open
+                                  ? "var(--color-surface-container)"
+                                  : "var(--color-surface-dim)"
+                                : CHART_COLORS[0],
+                            opacity: count === 0 ? (open ? 1 : 0.45) : 0.25 + (count / max) * 0.75,
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
             </div>
-            <p className="text-label-sm text-on-surface-variant mt-3">
-              {Math.round(utilization.bookedMinutes / 60)}h booked of ~
-              {Math.round(utilization.openMinutes / 60)}h open: your opening hours for each provider
-              who is active today. Time off and past team changes aren't counted.
-            </p>
           </div>
-        </div>
+          <p className="text-label-sm text-on-surface-variant mt-3">
+            {Math.round(utilization.bookedMinutes / 60)}h booked of ~
+            {Math.round(utilization.openMinutes / 60)}h open: your opening hours for each provider
+            who is active today. Time off and past team changes aren't counted.
+          </p>
+        </>
       )}
     </Panel>
   );

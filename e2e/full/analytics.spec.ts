@@ -6,6 +6,7 @@ import type { ShopAnalytics } from "../../src/lib/analytics-types";
 import {
   addBooking,
   admin,
+  briefingRequests,
   callServerFn,
   createShopOnTrial,
   createUser,
@@ -253,4 +254,112 @@ test("sales by service and provider are what the tickets charged, each counted o
   expect(await cells("Test Cut")).toEqual(["Test Cut", "4", "$38", "$152", "82.6%"]);
   expect(await cells("Products")).toEqual(["Products", "4", "$8", "$32", "17.4%"]);
   expect(await cells("Test Provider")).toEqual(["Test Provider", "4", "$46", "—", "$184"]);
+});
+
+test("the AI briefing is sent no client's name, and replaces one written before that", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  // Providers are named in the briefing, so a name nobody else has finds this shop's requests.
+  const providerName = `Provider ${randomUUID()}`;
+  const renamed = await admin
+    .from("providers")
+    .update({ display_name: providerName })
+    .eq("shop_id", shop.id);
+  expect(renamed.error).toBeNull();
+  const customer = await createUser("customer");
+  for (const daysAgo of [6, 5, 4]) {
+    await addBooking(shop, customer.id, new Date(Date.now() - daysAgo * DAY_MS), {
+      customer_name: "Zelda Quimby",
+      status: "completed",
+    });
+  }
+  await addBooking(shop, shop.owner.id, new Date(Date.now() - 3 * DAY_MS), {
+    customer_name: "Otis Farrow",
+    customer_phone: "210-555-1001",
+    source: "walk_in",
+    status: "completed",
+  });
+  const briefing = page.getByText("Haircuts lead your sales.");
+  const fingerprint = async () => {
+    const { data, error } = await admin
+      .from("analytics_insights")
+      .select("input_fingerprint")
+      .eq("shop_id", shop.id)
+      .single();
+    if (error) throw error;
+    return data.input_fingerprint;
+  };
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  await expect(briefing).toBeVisible();
+  // The owner still sees who comes back.
+  await expect(page.getByRole("listitem").filter({ hasText: "Zelda Quimby" })).toBeVisible();
+  const current = await fingerprint();
+
+  // The same numbers, in a briefing from before the names were left out.
+  const old = {
+    input_fingerprint: current.replace(/^v\d+/, "v1"),
+    payload: { headline: "Zelda Quimby came most.", drivers: [], actions: [], risks: [] },
+  };
+  const aged = await admin.from("analytics_insights").update(old).eq("shop_id", shop.id);
+  expect(aged.error).toBeNull();
+  await page.reload();
+  await expect(briefing).toBeVisible();
+  await expect(page.getByText("Zelda Quimby came most.")).toHaveCount(0);
+  expect(await fingerprint()).toBe(current);
+
+  const requests = briefingRequests(providerName);
+  expect(requests).toHaveLength(2);
+  for (const request of requests) {
+    expect(request).not.toMatch(/Zelda|Quimby|Otis|Farrow/);
+    expect(request).toContain("1 client came more than once, at most 3 times");
+  }
+});
+
+test("the AI briefing is written again when sales move between providers", async ({ page }) => {
+  const shop = await createShopOnTrial();
+  const customer = await createUser("customer");
+  const visits = [];
+  for (const daysAgo of [6, 5, 4]) {
+    const startsAt = new Date(Date.now() - daysAgo * DAY_MS);
+    visits.push(await addBooking(shop, customer.id, startsAt, { status: "completed" }));
+  }
+  const name = `Provider ${randomUUID()}`;
+  const second = await admin
+    .from("providers")
+    .insert({ shop_id: shop.id, display_name: name })
+    .select("id")
+    .single();
+  if (second.error) throw second.error;
+  const giveToSecond = async (bookingId: string) => {
+    const moved = await admin
+      .from("bookings")
+      .update({ provider_id: second.data.id })
+      .eq("id", bookingId);
+    expect(moved.error).toBeNull();
+  };
+  const openBriefing = async () => {
+    const outcome = await callServerFn(
+      page,
+      "/src/lib/analytics-insights.functions.ts",
+      "getAnalyticsInsights",
+      { shopId: shop.id, days: 30 },
+    );
+    expect(outcome).toContain("Haircuts lead your sales.");
+  };
+  await page.goto("/auth?next=/account");
+  await fillSignIn(page, shop.owner.email);
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+
+  await giveToSecond(visits[0]!.id);
+  await openBriefing();
+  await openBriefing();
+  // Nothing changed in between, so the saved one was shown.
+  expect(briefingRequests(name)).toHaveLength(1);
+  // Every total stays the same; only who made the sales changes.
+  await giveToSecond(visits[1]!.id);
+  await openBriefing();
+  expect(briefingRequests(name)).toHaveLength(2);
 });

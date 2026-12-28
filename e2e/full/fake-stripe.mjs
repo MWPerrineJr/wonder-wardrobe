@@ -2,7 +2,8 @@
  * Loaded into the test server before the app (see playwright.full.config.ts).
  * Answers the app's Stripe calls and refuses every other outside request, so a
  * test run can never charge a card, send an email or reach the hosted site.
- * It also writes the daily AI shop report; every other AI call is refused.
+ * It also writes the daily AI shop report and the analytics briefing; every other AI call is
+ * refused. What the briefing was sent is appended to E2E_AI_LOG.
  * Each Stripe call is appended to E2E_STRIPE_LOG for the tests to check.
  * A test can make one shop's or owner's local request go wrong through E2E_FAULTS.
  */
@@ -16,6 +17,12 @@ const AI_REPORT = {
   praise_themes: [],
   complaint_themes: [],
   suggestions: [],
+};
+const AI_BRIEFING = {
+  headline: "Haircuts lead your sales.",
+  drivers: [{ metric: "Sales", movement: "Up", cause: "Haircuts", tone: "positive" }],
+  actions: [{ title: "Keep going", detail: "It works.", impact: "low", evidence: "Sales" }],
+  risks: [],
 };
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost"]);
 const realFetch = globalThis.fetch;
@@ -109,12 +116,12 @@ function stripeResponse(method, path, params, idempotencyKey) {
   return null;
 }
 
-/** The report as the AI gateway streams it: one chunk of text, then the end. */
-function aiReportResponse() {
+/** An answer as the AI gateway streams it: one chunk of text, then the end. */
+function aiResponse(answer) {
   const chunk = (delta, finish_reason) =>
     `data: ${JSON.stringify({ id: "ai_test", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
   const body =
-    chunk({ role: "assistant", content: JSON.stringify(AI_REPORT) }, null) +
+    chunk({ role: "assistant", content: JSON.stringify(answer) }, null) +
     chunk({}, "stop") +
     "data: [DONE]\n\n";
   return new Response(body, { headers: { "content-type": "text/event-stream" } });
@@ -149,8 +156,13 @@ globalThis.fetch = async (input, init) => {
   const request = new Request(input, init);
   const url = new URL(request.url);
   if (LOCAL_HOSTS.has(url.hostname)) return localResponse(input, init, request.method, url);
-  if (request.url === AI_GATEWAY && (await request.clone().text()).includes("operations report")) {
-    return aiReportResponse();
+  if (request.url === AI_GATEWAY) {
+    const sent = await request.clone().text();
+    if (sent.includes("operations report")) return aiResponse(AI_REPORT);
+    if (sent.includes("operations analyst")) {
+      appendFileSync(process.env.E2E_AI_LOG, `${JSON.stringify(sent)}\n`);
+      return aiResponse(AI_BRIEFING);
+    }
   }
   if (!request.url.startsWith(STRIPE_GATEWAY)) {
     throw new Error(`Blocked an outside request during tests: ${url.origin}${url.pathname}`);

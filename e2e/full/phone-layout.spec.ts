@@ -166,3 +166,12 @@ test("starter services show whole minutes and prices on a phone", async ({ page 
     expect.soft(spare, `${placeholder} has no room for ${longest}`).toBeGreaterThanOrEqual(0);
   }
 });
+
+test("the note under the capacity chart can be read in full on a phone", async ({ page }) => {
+  await openDashboard(page);
+  await page.goto("/owner/analytics");
+  const note = page.getByText(/Time off and past team changes aren't counted/);
+  await expect(note).toBeVisible();
+  const box = await note.boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(PHONE.width);
+});

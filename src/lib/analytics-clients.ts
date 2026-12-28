@@ -38,13 +38,14 @@ export function clientMix(visits: readonly Visit[], earlier: readonly EarlierVis
   const returningCustomers = [...clients].filter(
     ([key, client]) => before.has(key) || client.visits > 1,
   ).length;
+  const repeat = [...clients.values()]
+    .filter((client) => client.visits > 1)
+    .sort((a, b) => b.visits - a.visits || b.revenueCents - a.revenueCents);
   return {
     newCustomers: clients.size - returningCustomers,
     returningCustomers,
     returningSharePct: clients.size === 0 ? 0 : (returningCustomers / clients.size) * 100,
-    topRepeat: [...clients.values()]
-      .filter((client) => client.visits > 1)
-      .sort((a, b) => b.visits - a.visits || b.revenueCents - a.revenueCents)
-      .slice(0, TOP_REPEAT),
+    repeatCustomers: repeat.length,
+    topRepeat: repeat.slice(0, TOP_REPEAT),
   };
 }

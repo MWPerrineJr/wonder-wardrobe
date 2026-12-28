@@ -70,7 +70,7 @@ Who is one client, what's a visit, capacity per provider with half hours, averag
 
 Service and provider sales from the tickets, with voids, refunds and products.
 
-### Phase 4: the briefing and the rest — to do
+### Phase 4: the briefing and the rest — done
 
 No client names, old briefings replaced, labels, spec, all checks, reviews.
 
@@ -106,13 +106,24 @@ No client names, old briefings replaced, labels, spec, all checks, reviews.
 
 ## Deviations log
 
-| Date       | What changed from the plan                                                                                        | Why                                                                                             |
-| ---------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 2026-12-28 | Walk-ins are matched by the digits of their phone number, on the Clients tab too. More files: `clients-panel.tsx` | Numbers are typed by hand, so a returning walk-in could look new, and be listed twice           |
-| 2026-12-28 | A weekday with no saved hours counts as 9:00 to 18:00. More files: `slot-grid.ts`, `slots.server.ts`              | Booking already offers those hours; analytics treated the day as closed                         |
-| 2026-12-28 | Sales by service are grouped by name, not by menu entry. A renamed service shows under both names                 | A ticket keeps the service's name but not which one on the menu it was; no database change here |
-| 2026-12-28 | The columns are now "Sold" and "Visits". A ticket without an appointment is a visit too                           | Choice 3 counted appointments, but sales now include tickets that have none                     |
-| 2026-12-28 | A refund lowers the money and the average, not the count                                                          | The visit happened, and a refund of an older sale would make the count negative                 |
-| 2026-12-28 | `analytics-insights.server.ts`: the briefing's wording for these sales changed in phase 3, not 4                  | It described them as booked revenue, which they no longer are                                   |
+| Date       | What changed from the plan                                                                                                                       | Why                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| 2026-12-28 | Walk-ins are matched by the digits of their phone number, on the Clients tab too. More files: `clients-panel.tsx`                                | Numbers are typed by hand, so a returning walk-in could look new, and be listed twice           |
+| 2026-12-28 | A weekday with no saved hours counts as 9:00 to 18:00. More files: `slot-grid.ts`, `slots.server.ts`                                             | Booking already offers those hours; analytics treated the day as closed                         |
+| 2026-12-28 | Sales by service are grouped by name, not by menu entry. A renamed service shows under both names                                                | A ticket keeps the service's name but not which one on the menu it was; no database change here |
+| 2026-12-28 | The columns are now "Sold" and "Visits". A ticket without an appointment is a visit too                                                          | Choice 3 counted appointments, but sales now include tickets that have none                     |
+| 2026-12-28 | A refund lowers the money and the average, not the count                                                                                         | The visit happened, and a refund of an older sale would make the count negative                 |
+| 2026-12-28 | `analytics-insights.server.ts`: the briefing's wording for these sales changed in phase 3, not 4                                                 | It described them as booked revenue, which they no longer are                                   |
+| 2026-12-28 | More files: `fake-stripe.mjs`, `helpers.ts`, `playwright.full.config.ts`. The fake AI service now writes a briefing and records what it was sent | The test for criterion 7 needs both                                                             |
+| 2026-12-28 | The note under the capacity chart moved out of the part that scrolls sideways                                                                    | On a phone it was cut off. Seen in the screenshots                                              |
 
 ## Review decisions
+
+2026-12-28, whole branch against `origin/main` (Claude against `REVIEW.md`, and Codex):
+
+| Finding                                                                                          | From              | Decision                                                                                                                                              |
+| ------------------------------------------------------------------------------------------------ | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A saved briefing stays when sales move between services or providers but the totals don't change | Codex             | Agreed and fixed, with a test in `analytics.spec.ts`                                                                                                  |
+| The same when the number of sales changes but not the money                                      | Codex, second run | Agreed and fixed: the counts are compared too. The whole text isn't, because parts of it change daily and each rewrite is a paid AI call              |
+| Capacity should be zero when no provider is active                                               | Codex             | Disagreed. Booked time from before the team was paused would show as 0% of 0 hours. At least one chair is deliberate and tested; the spec now says so |
+| The capacity note is cut off on a phone                                                          | Claude            | Fixed, with a test in `phone-layout.spec.ts`                                                                                                          |
