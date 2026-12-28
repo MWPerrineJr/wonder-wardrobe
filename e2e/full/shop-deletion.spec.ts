@@ -13,7 +13,7 @@ function dataOrThrow<T>(result: { data: T; error: { message: string } | null }):
   return result.data;
 }
 
-/** A booking, its survey, feedback and a photo, as a shop in use has. */
+/** A booking, its survey, feedback, a sale, expenses and a photo, as a shop in use has. */
 async function addShopHistory(shop: TestShop) {
   const customer = await createUser("customer");
   const service = dataOrThrow(
@@ -89,6 +89,33 @@ async function addShopHistory(shop: TestShop) {
       p_payments: [{ method: "cash", amount_cents: 4000 }],
     }),
   );
+  const repeating = dataOrThrow(
+    await admin
+      .from("repeating_expenses")
+      .insert({
+        shop_id: shop.id,
+        category: "rent",
+        amount_cents: 90000,
+        day_of_month: 1,
+        start_month: "2026-11-01",
+        added_through: "2026-11-01",
+      })
+      .select("id")
+      .single(),
+  );
+  dataOrThrow(
+    await admin
+      .from("expenses")
+      .insert({
+        shop_id: shop.id,
+        category: "rent",
+        amount_cents: 90000,
+        expense_date: "2026-11-01",
+        repeating_expense_id: repeating.id,
+        repeating_month: "2026-11-01",
+      })
+      .select("id"),
+  );
   dataOrThrow(
     await admin.storage
       .from("shop-images")
@@ -106,6 +133,8 @@ async function confirmDeletion(page: Page, shop: TestShop) {
   await page.getByRole("button", { name: "Delete shop" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByText(shop.name)).toBeVisible();
+  await expect(dialog).toContainText("sales, expenses");
+  await expect(dialog).toContainText("Download your records first");
   await dialog.getByRole("button", { name: "Delete shop" }).click();
   await expect(page.getByText("Shop deleted.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "You don't have a shop yet" })).toBeVisible();
@@ -114,6 +143,11 @@ async function confirmDeletion(page: Page, shop: TestShop) {
 async function expectShopGone(shop: TestShop) {
   const { data: rows } = await admin.from("shops").select("id").eq("id", shop.id);
   expect(rows).toEqual([]);
+  for (const table of ["expenses", "repeating_expenses"] as const) {
+    const left = await admin.from(table).select("id").eq("shop_id", shop.id);
+    expect(left.error).toBeNull();
+    expect(left.data, table).toEqual([]);
+  }
   const { data: photos } = await admin.storage.from("shop-images").list(shop.id);
   expect(photos).toEqual([]);
 }

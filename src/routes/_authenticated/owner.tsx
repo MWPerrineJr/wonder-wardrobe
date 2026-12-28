@@ -10,12 +10,15 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
+import { AccountantDownload } from "@/components/accountant-download";
 import { AccountNav } from "@/components/account-nav";
 import { PublicLinkCard } from "@/components/public-link-card";
 import { PaymentsPanel } from "@/components/payments-panel";
 import { CalendarPanel } from "@/components/calendar-panel";
 import { CheckoutSettings } from "@/components/checkout-settings";
 import { DailyTotals } from "@/components/daily-totals";
+import { Expenses } from "@/components/expenses";
+import { MonthTotals } from "@/components/month-totals";
 import { SalesDownload } from "@/components/sales-download";
 import { ClientsPanel } from "@/components/clients-panel";
 import { TeamPanel } from "@/components/team-panel";
@@ -143,9 +146,9 @@ function DeleteShopButton({ shop }: { shop: { id: string; name: string } }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Delete “{shop.name}”?</AlertDialogTitle>
           <AlertDialogDescription>
-            This will permanently remove the shop, its services, providers, bookings, feedback, and
-            all related settings. Download your sales first if you need them. Its subscription ends
-            now, without a refund. This action cannot be undone.
+            This will permanently remove the shop, its services, providers, bookings, sales,
+            expenses, feedback, and all related settings. Download your records first if you need
+            them. Its subscription ends now, without a refund. This action cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -271,6 +274,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
           offlineActions={
             <div className="flex flex-wrap gap-3">
               <SalesDownload shopId={selected.id} />
+              <AccountantDownload shopId={selected.id} />
               <DeleteShopButton shop={selected} />
             </div>
           }
@@ -376,22 +380,38 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
                   + Create another shop
                 </Link>
                 <SalesDownload shopId={selected.id} />
+                <AccountantDownload shopId={selected.id} />
                 <DeleteShopButton shop={selected} />
               </div>
             </TabsContent>
 
             <TabsContent value="sales" className="mt-6 flex flex-col gap-6">
-              <DailyTotals key={selected.id} shopId={selected.id} />
-              <CheckoutSettings
-                key={`settings-${selected.id}`}
-                shopId={selected.id}
-                saved={{
-                  taxRateThousandths: selected.tax_rate_thousandths,
-                  taxServices: selected.tax_services,
-                  taxProducts: selected.tax_products,
-                  cashDiscountBasisPoints: selected.cash_discount_basis_points,
-                }}
-              />
+              <Tabs defaultValue="day">
+                <TabsList>
+                  <TabsTrigger value="day">By day</TabsTrigger>
+                  <TabsTrigger value="month">By month</TabsTrigger>
+                  <TabsTrigger value="expenses">Expenses</TabsTrigger>
+                </TabsList>
+                <TabsContent value="day" className="mt-6 flex flex-col gap-6">
+                  <DailyTotals key={selected.id} shopId={selected.id} />
+                  <CheckoutSettings
+                    key={`settings-${selected.id}`}
+                    shopId={selected.id}
+                    saved={{
+                      taxRateThousandths: selected.tax_rate_thousandths,
+                      taxServices: selected.tax_services,
+                      taxProducts: selected.tax_products,
+                      cashDiscountBasisPoints: selected.cash_discount_basis_points,
+                    }}
+                  />
+                </TabsContent>
+                <TabsContent value="month" className="mt-6 flex flex-col gap-6">
+                  <MonthTotals key={selected.id} shopId={selected.id} />
+                </TabsContent>
+                <TabsContent value="expenses" className="mt-6 flex flex-col gap-6">
+                  <Expenses key={selected.id} shopId={selected.id} />
+                </TabsContent>
+              </Tabs>
             </TabsContent>
 
             <TabsContent value="details" className="mt-6">

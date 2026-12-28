@@ -74,6 +74,9 @@ function PrivacyPage() {
             Shop details from owners: business name, address, description, photos, services, prices,
             hours and the names and emails of providers they add.
           </li>
+          <li>
+            Expenses a shop owner records: the date, amount, category, who was paid and any note.
+          </li>
           <li>Messages you send to our support team.</li>
         </ul>
         <p>
@@ -161,6 +164,11 @@ function PrivacyPage() {
             are about.
           </li>
           <li>
+            <strong>Only the shop's owner</strong> sees the shop's expenses and profit in the
+            Service. The shop's providers and customers can't. An owner can download these records
+            and choose who to give them to, such as an accountant.
+          </li>
+          <li>
             <strong>Companies that help us run the Service</strong>, which receive only what they
             need to do that work for us:
             <ul>
@@ -217,9 +225,10 @@ function PrivacyPage() {
         <ul>
           <li>Account information: until you delete your account.</li>
           <li>
-            Shop data: while the shop's trial or subscription is active. When a term ends without
-            renewing, the shop goes offline and its data is permanently deleted{" "}
-            {SHOP_DELETION_GRACE_DAYS} days later.
+            Shop data, including sales and expense records: while the shop's trial or subscription
+            is active. When a term ends without renewing, the shop goes offline and its data is
+            permanently deleted {SHOP_DELETION_GRACE_DAYS} days later. Until then, the owner can
+            still download the shop's sales and expense records.
           </li>
           <li>
             Customer records in a shop's bookings and feedback: deleted with the shop. If you delete
@@ -256,12 +265,12 @@ function PrivacyPage() {
           Several states, including California, Texas, Virginia and Colorado, ask businesses to
           summarize their practices this way. In the last 12 months we have collected these
           categories: identifiers (name, email, phone, IP address); customer records (address,
-          billing details from Stripe); commercial information (bookings and subscriptions);
-          internet activity (usage and log data); and feedback content. They come from you, from
-          shops, from your device and from the companies listed in section 5, and we use and share
-          them only as described in sections 3 and 5. We don't sell or share personal information
-          for cross-context behavioral advertising, don't use sensitive personal information to
-          infer things about you, and haven't done so in the last 12 months.
+          billing details from Stripe); commercial information (bookings, sales, shop expenses and
+          subscriptions); internet activity (usage and log data); and feedback content. They come
+          from you, from shops, from your device and from the companies listed in section 5, and we
+          use and share them only as described in sections 3 and 5. We don't sell or share personal
+          information for cross-context behavioral advertising, don't use sensitive personal
+          information to infer things about you, and haven't done so in the last 12 months.
         </p>
       </LegalSection>
 

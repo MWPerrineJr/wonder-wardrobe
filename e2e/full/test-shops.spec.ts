@@ -74,7 +74,13 @@ test("on a live address, payment and booking actions refuse a test shop", async 
       const walkIn = await load("/src/lib/walk-in.functions.ts");
       const checkout = await load("/src/lib/checkout.functions.ts");
       const totals = await load("/src/lib/daily-totals.functions.ts");
+      const expenses = await load("/src/lib/expenses.functions.ts");
+      const month = await load("/src/lib/month-totals.functions.ts");
+      const accountant = await load("/src/lib/accountant-file.functions.ts");
       const requestId = crypto.randomUUID();
+      const expense = { shopId, amountCents: 100, category: "rent", supplier: "" };
+      const expenseId = crypto.randomUUID();
+      const repeatingId = expenseId;
       const correction = { shopId, saleId: crypto.randomUUID(), requestId };
       const sandbox = { shopId, environment: "sandbox" };
       const visit = { shopId, serviceId, date, time: "10:00", customerName: "Tess Test" };
@@ -112,6 +118,19 @@ test("on a live address, payment and booking actions refuse a test shop", async 
             data: { ...correction, itemIds: [], tipCents: 1, method: "cash" },
           }),
         closeDay: () => totals.closeDay({ data: { shopId, date, countedCashCents: 0, note: "" } }),
+        getMonthTotals: () => month.getMonthTotals({ data: { shopId } }),
+        getAccountantFile: () => accountant.getAccountantFile({ data: { shopId } }),
+        getExpenses: () => expenses.getExpenses({ data: { shopId } }),
+        addExpense: () => expenses.addExpense({ data: { ...expense, date, note: "" } }),
+        changeExpense: () =>
+          expenses.changeExpense({ data: { ...expense, expenseId, date, note: "" } }),
+        deleteExpense: () => expenses.deleteExpense({ data: { shopId, expenseId } }),
+        addRepeatingExpense: () =>
+          expenses.addRepeatingExpense({ data: { ...expense, startDate: date } }),
+        changeRepeatingExpense: () =>
+          expenses.changeRepeatingExpense({ data: { ...expense, repeatingId, dayOfMonth: 1 } }),
+        stopRepeatingExpense: () =>
+          expenses.stopRepeatingExpense({ data: { shopId, repeatingId } }),
         createBooking: () =>
           booking.createBooking({ data: { ...visit, customerPhone: "(555) 010-0101" } }),
         createWalkInBooking: () =>
@@ -144,6 +163,15 @@ test("on a live address, payment and booking actions refuse a test shop", async 
     voidSale: `threw ${REFUSED}`,
     refundSale: `threw ${REFUSED}`,
     closeDay: `threw ${REFUSED}`,
+    getMonthTotals: `threw ${REFUSED}`,
+    getAccountantFile: `threw ${REFUSED}`,
+    getExpenses: `threw ${REFUSED}`,
+    addExpense: `threw ${REFUSED}`,
+    changeExpense: `threw ${REFUSED}`,
+    deleteExpense: `threw ${REFUSED}`,
+    addRepeatingExpense: `threw ${REFUSED}`,
+    changeRepeatingExpense: `threw ${REFUSED}`,
+    stopRepeatingExpense: `threw ${REFUSED}`,
     createBooking: "threw Shop not found",
     createWalkInBooking: "threw Shop not found",
   });

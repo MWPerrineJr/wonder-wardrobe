@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { addDays, toInstant, toShopDate } from "@/lib/booking-time";
 import { isClosedPrepaidBooking } from "@/lib/cancellation";
+import { isCheckedOut } from "@/lib/checked-out";
 import { dbError } from "@/lib/db-error";
 import { requireShopKind } from "@/lib/payments-request.server";
 
@@ -169,14 +170,12 @@ export const getMyProviderRange = createServerFn({ method: "POST" })
     };
   });
 
-/** Checked out while one of its sales isn't voided. */
 function checkoutState(
   booking: { status: string; payment_status: string },
   sales: readonly { kind: string }[],
   isOwner: boolean,
 ) {
-  const count = (kind: string) => sales.filter((sale) => sale.kind === kind).length;
-  const checkedOut = count("sale") > count("void");
+  const checkedOut = isCheckedOut(sales);
   const isOpen =
     ["pending", "confirmed", "completed"].includes(booking.status) &&
     booking.payment_status !== "awaiting_payment";

@@ -528,10 +528,11 @@ function DeleteAccountSection() {
                       {info.ownedShops.length > 0 && (
                         <li>
                           {listNames(info.ownedShops)} {info.ownedShops.length === 1 ? "is" : "are"}{" "}
-                          deleted right away, with services, hours, providers, bookings, feedback
-                          and photos. The subscription ends now, without a refund. Upcoming
-                          appointments aren&apos;t cancelled or refunded for you, so tell your
-                          clients first.
+                          deleted right away, with services, hours, providers, bookings, sales,
+                          expenses, feedback and photos. Download your records from the shop&apos;s
+                          dashboard first if you need them. The subscription ends now, without a
+                          refund. Upcoming appointments aren&apos;t cancelled or refunded for you,
+                          so tell your clients first.
                         </li>
                       )}
                       {info.providerShops.length > 0 && (
