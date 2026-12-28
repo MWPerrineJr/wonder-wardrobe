@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { addDays, toInstant, toShopDate } from "../../src/lib/booking-time";
 import type { ClientSummary } from "../../src/lib/clients";
 import type { ShopAnalytics } from "../../src/lib/analytics-types";
@@ -188,4 +190,67 @@ test("the Clients tab shows every visit of a walk-in, however the number was typ
   await expect(row).toHaveCount(1);
   await row.getByText("Ava Walker").click();
   await expect(page.getByRole("dialog").getByText("$40", { exact: false })).toHaveCount(2);
+});
+
+test("sales by service and provider are what the tickets charged, each counted once", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const customer = await createUser("customer");
+  const visit = (daysAgo: number, status: "completed" | "confirmed" = "confirmed") =>
+    addBooking(shop, customer.id, new Date(Date.now() - daysAgo * DAY_MS), { status });
+  await visit(5, "completed");
+  const discounted = await visit(4);
+  const voided = await visit(3);
+  // The appointment is outside the 30 days, but its sale is made today.
+  const old = await visit(45);
+  const provider = await admin.from("providers").select("id").eq("shop_id", shop.id).single();
+  if (provider.error) throw provider.error;
+  const providerId = provider.data.id;
+
+  await page.goto("/auth?next=/account");
+  await fillSignIn(page, shop.owner.email);
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  const call = async (file: string, name: string, data: object) => {
+    const outcome = await callServerFn(page, `/src/lib/${file}.functions.ts`, name, {
+      shopId: shop.id,
+      requestId: randomUUID(),
+      ...data,
+    });
+    expect(outcome).toMatch(/^returned/);
+    return JSON.parse(outcome.slice("returned ".length));
+  };
+  const checkOut = async (bookingId: string, extra: object[], discountCents: number, due: number) =>
+    call("checkout", "completeSale", {
+      bookingId,
+      lines: [{ type: "booked", providerId }, ...extra],
+      discountCents,
+      tipCents: 500,
+      tipProviderId: providerId,
+      payments: [{ method: "cash", amountCents: due + 500 }],
+      expectedDueCents: due + 500,
+    });
+  const oil = { type: "product", name: "Oil", unitPriceCents: 2000, quantity: 2, providerId };
+  // $40 and two at $20, less $16 spread over both lines: $32 each.
+  await checkOut(discounted.id, [oil], 1600, 6400);
+  const { saleId } = await checkOut(old.id, [oil], 0, 8000);
+  const items = await admin.from("sale_items").select("id").eq("sale_id", saleId).eq("name", "Oil");
+  if (items.error) throw items.error;
+  await call("daily-totals", "refundSale", {
+    saleId,
+    itemIds: items.data.map((item) => item.id),
+    tipCents: 0,
+    method: "cash",
+  });
+  const mistake = await checkOut(voided.id, [], 1000, 3000);
+  await call("daily-totals", "voidSale", { saleId: mistake.saleId });
+
+  await page.goto("/owner/analytics");
+  const cells = (name: string) =>
+    page.getByRole("row").filter({ hasText: name }).getByRole("cell").allTextContents();
+  await expect(page.getByRole("cell", { name: "Products" })).toBeVisible();
+  // List price twice (never checked out, and voided), $32 discounted, $40 from the old visit.
+  expect(await cells("Test Cut")).toEqual(["Test Cut", "4", "$38", "$152", "82.6%"]);
+  expect(await cells("Products")).toEqual(["Products", "4", "$8", "$32", "17.4%"]);
+  expect(await cells("Test Provider")).toEqual(["Test Provider", "4", "$46", "—", "$184"]);
 });

@@ -229,9 +229,12 @@ export function LostBookingsTrend({ series }: { series: SeriesPoint[] }) {
 export function ServicePerformance({ services }: { services: ServiceRow[] }) {
   const top = services.slice(0, 8);
   return (
-    <Panel title="Sales by service" subtitle="Revenue and volume for every service booked.">
+    <Panel
+      title="Sales by service"
+      subtitle="What was charged at checkout, after discounts and refunds, before tax and tips. Appointments not checked out count at their listed price."
+    >
       {top.length === 0 ? (
-        <EmptyState message="No services booked in this period." />
+        <EmptyState message="No sales in this period." />
       ) : (
         <>
           <div style={{ height: Math.max(160, top.length * 40) }}>
@@ -271,7 +274,7 @@ export function ServicePerformance({ services }: { services: ServiceRow[] }) {
               <thead>
                 <tr className="text-on-surface-variant text-left">
                   <th className="py-2 font-medium">Service</th>
-                  <th className="py-2 font-medium text-right">Bookings</th>
+                  <th className="py-2 font-medium text-right">Sold</th>
                   <th className="py-2 font-medium text-right">Avg price</th>
                   <th className="py-2 font-medium text-right">Revenue</th>
                   <th className="py-2 font-medium text-right">Share</th>
@@ -303,8 +306,14 @@ export function ServicePerformance({ services }: { services: ServiceRow[] }) {
 }
 
 export function ProviderPerformance({ providers }: { providers: ProviderRow[] }) {
+  // Refunds of older sales can put someone below zero, which a pie can't draw. They sort last,
+  // so the others keep the color they have in the table.
+  const slices = providers.filter((row) => row.revenueCents > 0);
   return (
-    <Panel title="Sales by provider" subtitle="Revenue split and average survey rating per person.">
+    <Panel
+      title="Sales by provider"
+      subtitle="Services and products each person sold, counted the same way, with their average survey rating."
+    >
       {providers.length === 0 ? (
         <EmptyState message="No provider activity in this period." />
       ) : (
@@ -313,7 +322,7 @@ export function ProviderPerformance({ providers }: { providers: ProviderRow[] })
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={providers}
+                  data={slices}
                   dataKey="revenueCents"
                   nameKey="name"
                   innerRadius="55%"
@@ -321,7 +330,7 @@ export function ProviderPerformance({ providers }: { providers: ProviderRow[] })
                   paddingAngle={2}
                   stroke="var(--color-surface)"
                 >
-                  {providers.map((row, i) => (
+                  {slices.map((row, i) => (
                     <Cell key={row.id} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                   ))}
                 </Pie>
@@ -334,7 +343,7 @@ export function ProviderPerformance({ providers }: { providers: ProviderRow[] })
               <thead>
                 <tr className="text-on-surface-variant text-left">
                   <th className="py-2 font-medium">Provider</th>
-                  <th className="py-2 font-medium text-right">Appts</th>
+                  <th className="py-2 font-medium text-right">Visits</th>
                   <th className="py-2 font-medium text-right">Avg ticket</th>
                   <th className="py-2 font-medium text-right">Rating</th>
                   <th className="py-2 font-medium text-right">Revenue</th>

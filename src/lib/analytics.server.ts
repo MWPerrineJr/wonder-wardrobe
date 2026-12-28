@@ -6,7 +6,14 @@ import type { Database } from "@/integrations/supabase/types";
 import { allPages } from "@/lib/all-pages";
 import { capacity, weekHours, type SavedHours } from "@/lib/analytics-capacity";
 import { clientMix, returningVisits, type EarlierVisit, type Visit } from "@/lib/analytics-clients";
-import { bookedSales, isBooked } from "@/lib/analytics-sales";
+import {
+  isBooked,
+  salesByProvider,
+  salesByService,
+  salesLines,
+  type Appointment,
+  type SaleEntry,
+} from "@/lib/analytics-sales";
 import { isVisit } from "@/lib/clients";
 import { bucketKey, bucketKeys, bucketLabel, shopWeekdayAndHour } from "@/lib/analytics-buckets";
 import { dbError } from "@/lib/db-error";
@@ -24,12 +31,7 @@ import {
 
 type Client = SupabaseClient<Database>;
 
-type BookingRow = Visit & {
-  starts_at: string;
-  ends_at: string;
-  service_id: string;
-  provider_id: string | null;
-};
+type BookingRow = Visit & Appointment & { starts_at: string; ends_at: string };
 
 function trend(current: number, previous: number): TrendValue {
   return { current, previous };
@@ -63,14 +65,14 @@ export async function buildShopAnalytics(
 
   const sel = (s: string): string => s;
 
-  const [all, servicesRes, providersRes, hoursRes, invites, priorVisits, receipts] =
+  const [all, servicesRes, providersRes, hoursRes, invites, priorVisits, receipts, sales] =
     await Promise.all([
       allPages("analytics", (from, to) =>
         supabase
           .from("bookings")
           .select(
             sel(
-              "id, starts_at, ends_at, status, price_cents, service_id, provider_id, customer_id, customer_name, customer_phone, source",
+              "id, starts_at, ends_at, status, price_cents, service_id, provider_id, customer_id, customer_name, customer_phone, source, sales(kind)",
             ),
           )
           .eq("shop_id", shopId)
@@ -128,6 +130,21 @@ export async function buildShopAnalytics(
           .returns<EarlierVisit[]>(),
       ),
       loadReceipts(supabase, shopId, prevStart, end),
+      allPages("analytics", (from, to) =>
+        supabase
+          .from("sales")
+          .select(
+            sel(
+              "id, kind, corrects_sale_id, items:sale_items(kind, name, provider_id, provider_name, quantity, total_cents, tax_cents)",
+            ),
+          )
+          .eq("shop_id", shopId)
+          .gte("created_at", start.toISOString())
+          .lte("created_at", end.toISOString())
+          .order("id")
+          .range(from, to)
+          .returns<SaleEntry[]>(),
+      ),
     ]);
 
   for (const res of [servicesRes, providersRes, hoursRes]) {
@@ -199,9 +216,10 @@ export async function buildShopAnalytics(
   });
 
   // ---------- per-service ----------
-  const services: ServiceRow[] = bookedSales(current, (b) => b.service_id).map((row) => ({
+  const sold = salesLines(current, sales, serviceNames);
+  const services: ServiceRow[] = salesByService(sold).map((row) => ({
     id: row.id,
-    name: serviceNames.get(row.id) ?? "Removed service",
+    name: row.name,
     bookings: row.count,
     revenueCents: row.salesCents,
     avgPriceCents: row.averageCents,
@@ -220,21 +238,18 @@ export async function buildShopAnalytics(
     providerRatings.set(invite.provider_id, list);
   }
 
-  const providers: ProviderRow[] = bookedSales(current, (b) => b.provider_id ?? "unassigned").map(
-    (row) => {
-      const ratings = providerRatings.get(row.id) ?? [];
-      return {
-        id: row.id,
-        name:
-          row.id === "unassigned" ? "Unassigned" : (providerNames.get(row.id) ?? "Former provider"),
-        appointments: row.count,
-        revenueCents: row.salesCents,
-        avgTicketCents: row.averageCents,
-        avgRating: ratings.length === 0 ? null : ratingAverage(ratings),
-        sharePct: row.sharePct,
-      };
-    },
-  );
+  const providers: ProviderRow[] = salesByProvider(sold, providerNames).map((row) => {
+    const ratings = providerRatings.get(row.id) ?? [];
+    return {
+      id: row.id,
+      name: row.name,
+      appointments: row.count,
+      revenueCents: row.salesCents,
+      avgTicketCents: row.averageCents,
+      avgRating: ratings.length === 0 ? null : ratingAverage(ratings),
+      sharePct: row.sharePct,
+    };
+  });
 
   // ---------- surveys ----------
   const rated = feedback.filter((f) => typeof f.rating === "number") as { rating: number }[];

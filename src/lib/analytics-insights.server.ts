@@ -91,25 +91,25 @@ export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
       `- ${totals.cancelled} cancellations and ${totals.noShow} no-shows out of ${totals.total} appointments (${pct(totals.total === 0 ? 0 : (lostCount / totals.total) * 100)} lost)`,
       `- Estimated value of lost slots at the current average ticket: ${cents(lostValueCents)}`,
       "",
-      "Services (by booked revenue):",
+      "Services and products (charged at checkout after discounts and refunds, before tax and tips; list price if not checked out):",
       ...(services.length === 0
         ? ["- none"]
         : services
             .slice(0, 8)
             .map(
               (s) =>
-                `- ${s.name}: ${s.bookings} bookings, ${cents(s.revenueCents)}, avg ${cents(s.avgPriceCents)}, ${pct(s.sharePct)} of revenue`,
+                `- ${s.name}: ${s.bookings} sold, ${cents(s.revenueCents)}, avg ${cents(s.avgPriceCents)}, ${pct(s.sharePct)} of sales`,
             )),
-      `- Top service holds ${pct(topServiceShare)} of revenue.`,
+      `- Top line holds ${pct(topServiceShare)} of sales.`,
       "",
-      "Providers:",
+      "Providers (services and products sold, counted the same way):",
       ...(providers.length === 0
         ? ["- none"]
         : providers.map(
             (p) =>
-              `- ${p.name}: ${p.appointments} appointments, ${cents(p.revenueCents)}, avg ticket ${cents(p.avgTicketCents)}, rating ${p.avgRating === null ? "none yet" : p.avgRating.toFixed(2)}, ${pct(p.sharePct)} of revenue`,
+              `- ${p.name}: ${p.appointments} visits, ${cents(p.revenueCents)}, avg ticket ${cents(p.avgTicketCents)}, rating ${p.avgRating === null ? "none yet" : p.avgRating.toFixed(2)}, ${pct(p.sharePct)} of sales`,
           )),
-      `- Top provider holds ${pct(topProviderShare)} of revenue.`,
+      `- Top provider holds ${pct(topProviderShare)} of sales.`,
       "",
       "Surveys and sentiment:",
       `- ${surveys.invitesSent} invites sent, ${surveys.responses} responses (${pct(surveys.completionRatePct)} response rate), average rating ${surveys.avgRating === null ? "none" : surveys.avgRating.toFixed(2)}`,

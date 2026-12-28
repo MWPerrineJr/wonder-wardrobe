@@ -66,7 +66,7 @@ tab. First, because every other figure depends on it.
 
 Who is one client, what's a visit, capacity per provider with half hours, average ticket.
 
-### Phase 3: sales as charged — to do
+### Phase 3: sales as charged — done
 
 Service and provider sales from the tickets, with voids, refunds and products.
 
@@ -106,9 +106,13 @@ No client names, old briefings replaced, labels, spec, all checks, reviews.
 
 ## Deviations log
 
-| Date       | What changed from the plan                                                                                        | Why                                                                                   |
-| ---------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| 2026-12-28 | Walk-ins are matched by the digits of their phone number, on the Clients tab too. More files: `clients-panel.tsx` | Numbers are typed by hand, so a returning walk-in could look new, and be listed twice |
-| 2026-12-28 | A weekday with no saved hours counts as 9:00 to 18:00. More files: `slot-grid.ts`, `slots.server.ts`              | Booking already offers those hours; analytics treated the day as closed               |
+| Date       | What changed from the plan                                                                                        | Why                                                                                             |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 2026-12-28 | Walk-ins are matched by the digits of their phone number, on the Clients tab too. More files: `clients-panel.tsx` | Numbers are typed by hand, so a returning walk-in could look new, and be listed twice           |
+| 2026-12-28 | A weekday with no saved hours counts as 9:00 to 18:00. More files: `slot-grid.ts`, `slots.server.ts`              | Booking already offers those hours; analytics treated the day as closed                         |
+| 2026-12-28 | Sales by service are grouped by name, not by menu entry. A renamed service shows under both names                 | A ticket keeps the service's name but not which one on the menu it was; no database change here |
+| 2026-12-28 | The columns are now "Sold" and "Visits". A ticket without an appointment is a visit too                           | Choice 3 counted appointments, but sales now include tickets that have none                     |
+| 2026-12-28 | A refund lowers the money and the average, not the count                                                          | The visit happened, and a refund of an older sale would make the count negative                 |
+| 2026-12-28 | `analytics-insights.server.ts`: the briefing's wording for these sales changed in phase 3, not 4                  | It described them as booked revenue, which they no longer are                                   |
 
 ## Review decisions
