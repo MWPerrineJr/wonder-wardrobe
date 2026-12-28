@@ -73,11 +73,11 @@ changed, the server adds the months already due, so they keep the old amount.
 
 Profit, the count of appointments not checked out, earlier months.
 
-### Phase 4: download and the rest — in progress
+### Phase 4: download and the rest — done
 
 1. The accountant's file, also for offline shops: done.
 2. Deletion, privacy policy and other wording, the reminder email: done.
-3. Screenshots, reviews: to do.
+3. Screenshots and reviews: done.
 
 ## Release steps
 
@@ -127,3 +127,7 @@ Profit, the count of appointments not checked out, earlier months.
 - 2026-12-26, phase 1 records, Codex (`--base origin/main`): no findings.
 - 2026-12-26, phase 2, Claude and Codex (`--uncommitted`): no findings.
 - 2026-12-28, phase 3, Claude and Codex (`--uncommitted`): no findings.
+- 2026-12-28, phase 4 and the whole branch, Claude and Codex (`--base origin/main`): nothing
+  Important. Two nits from Claude. On an offline shop's page the downloads were below all the
+  plans: Michael had a link added at the top. No automated test covers the offline email's
+  wording: left, because both versions were read.

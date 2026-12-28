@@ -7,6 +7,8 @@ import { getBillingStatus } from "@/lib/billing.functions";
 import { inFreeWindow } from "@/lib/plan-summary";
 import { getStripeEnvironment } from "@/lib/stripe";
 
+const OFFLINE_ACTIONS_ID = "your-records";
+
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { dateStyle: "long" });
 
@@ -47,9 +49,13 @@ export function ShopPlanGate({
             </Link>{" "}
             for how long an offline shop is kept.
           </p>
+          {/* The plans fill several phone screens before the downloads. */}
+          <a href={`#${OFFLINE_ACTIONS_ID}`} className="self-start text-primary underline">
+            Download your records
+          </a>
         </div>
         <AnalyticsUpgradePanel shopId={shopId} />
-        <div>{offlineActions}</div>
+        <div id={OFFLINE_ACTIONS_ID}>{offlineActions}</div>
       </section>
     );
   }

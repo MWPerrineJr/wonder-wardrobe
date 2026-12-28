@@ -64,7 +64,8 @@ or explicitly accepted before Build. -->
   grant or the one-time 30-day free window. `shop_is_live()` gates the public
   page, listings, the sitemap and, by trigger, every new booking. Test shops never
   show on the live site, whatever `shop_is_live()` says (R28). An
-  offline shop's dashboard is locked behind "Choose a plan".
+  offline shop's dashboard is locked behind "Choose a plan", except for downloading
+  its records (R32, R33), which a link at the top jumps to, and deleting it.
 - **R4 Booking.** A customer picks a service, a provider or "any provider", a
   date and a time. Times follow the shop's clock (`shops.timezone`), converted
   and displayed only through `src/lib/booking-time.ts`. The server checks

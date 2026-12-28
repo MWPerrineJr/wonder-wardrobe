@@ -99,6 +99,23 @@ test("an owner whose shop is offline can download the accountant's file", async 
   expect(await downloadFile(page)).toContain("Landlord");
 });
 
+test("a link at the top of an offline shop's page jumps to the downloads", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const shop = await createShopOnTrial();
+  const { error } = await admin.from("subscriptions").delete().eq("shop_id", shop.id);
+  if (error) throw error;
+  await signIn(page, shop.owner.email);
+  await page.goto("/owner");
+  await page.getByRole("button", { name: "Skip tour" }).click();
+  // The plans are above the downloads, and push them down once they load.
+  await expect(page.getByRole("button", { name: /Start free trial/ })).toHaveCount(3);
+  const button = page.getByRole("button", { name: "Download for your accountant" });
+  await expect(button).not.toBeInViewport();
+  await page.getByRole("link", { name: "Download your records" }).click();
+  await expect(button).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Your shop is offline" })).toBeAttached();
+});
+
 test("a shop with no records has nothing to download", async ({ page }) => {
   const shop = await createShopOnTrial();
   await signIn(page, shop.owner.email);
