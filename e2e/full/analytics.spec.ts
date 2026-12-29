@@ -363,3 +363,126 @@ test("the AI briefing is written again when sales move between providers", async
   await openBriefing();
   expect(briefingRequests(name)).toHaveLength(2);
 });
+
+const FILL_WEEK = ["/src/lib/fill-week.functions.ts", "getFillWeek"] as const;
+
+test("the page opens with the month's money, open hours and overdue clients", async ({ page }) => {
+  const shop = await createShopOnTrial({ timeZone: SHOP_ZONE });
+  const customer = await createUser("customer");
+  const booked = await createUser("customer");
+  const today = toShopDate(new Date(), SHOP_ZONE);
+  const tomorrow = addDays(today, 1);
+  const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS);
+  const paid = await addBooking(shop, customer.id, daysAgo(60), {
+    customer_name: "Dana Overdue",
+    customer_phone: "210-555-1001",
+    status: "completed",
+  });
+  // Also last seen 60 days ago, but coming back tomorrow for an hour.
+  await addBooking(shop, booked.id, daysAgo(61), {
+    customer_name: "Sam Booked",
+    status: "completed",
+  });
+  const tomorrowAt = (time: string) => toInstant(tomorrow, time, SHOP_ZONE);
+  await addBooking(shop, booked.id, tomorrowAt("10:00"), {
+    customer_name: "Sam Booked",
+    ends_at: tomorrowAt("11:00").toISOString(),
+    status: "confirmed",
+  });
+  const expense = await admin.from("expenses").insert({
+    shop_id: shop.id,
+    category: "supplies",
+    amount_cents: 1000,
+    expense_date: today,
+  });
+  expect(expense.error).toBeNull();
+
+  await page.goto("/auth?next=/account");
+  await fillSignIn(page, shop.owner.email);
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  const sale = await callServerFn(page, "/src/lib/checkout.functions.ts", "completeSale", {
+    shopId: shop.id,
+    bookingId: paid.id,
+    requestId: randomUUID(),
+    lines: [{ type: "booked", providerId: null }],
+    discountCents: 0,
+    tipCents: 500,
+    tipProviderId: null,
+    payments: [{ method: "cash", amountCents: 4500 }],
+    expectedDueCents: 4500,
+  });
+  expect(sale).toMatch(/^returned/);
+
+  await page.goto("/owner/analytics");
+  // $45 with a $5 tip, less $10 of supplies.
+  const month = page.getByRole("region", { name: /so far$/ });
+  await expect(month).toContainText("Received$45");
+  await expect(month).toContainText("Profit$30");
+  const week = page.getByRole("region", { name: "Fill the week" });
+  await expect(week.getByRole("listitem")).toHaveCount(7);
+  await expect(week.getByRole("listitem").nth(1)).toContainText("8h open of 9h");
+  const overdue = page.getByRole("region", { name: "Overdue clients" });
+  await expect(overdue.getByRole("listitem")).toHaveCount(1);
+  await expect(overdue.getByRole("listitem")).toContainText("Dana Overdue");
+  await expect(overdue.getByRole("link", { name: "Email" })).toHaveAttribute(
+    "href",
+    new RegExp(`^mailto:${customer.email}\\?subject=.+Dana.+${shop.slug}`),
+  );
+  await expect(overdue.getByRole("link", { name: "Text" })).toHaveAttribute(
+    "href",
+    /^sms:210-555-1001\?&body=Hi%20Dana/,
+  );
+
+  // The setup tour never ran on this device, and must not take over a direct link.
+  await overdue.getByRole("link", { name: "See all in Clients (1)" }).click();
+  await expect(page.getByRole("tab", { name: "Clients" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: "Skip tour" })).toHaveCount(0);
+  await page.goBack();
+  await month.getByRole("link", { name: "See the month" }).click();
+  const rows = page.getByTestId("month-totals").locator("dl > div");
+  await expect(rows.first()).toHaveText("Money received$45.00");
+  await expect(rows.filter({ hasText: /^Profit\$/ })).toHaveText("Profit$30.00");
+});
+
+test("open hours and overdue clients are only for the owner, with a plan", async ({ page }) => {
+  const shop = await createShopOnTrial();
+  const other = await createShopOnTrial();
+  const ended = await createShopOnTrial();
+  const removed = await admin.from("subscriptions").delete().eq("shop_id", ended.id);
+  expect(removed.error).toBeNull();
+
+  await page.goto("/auth?next=/account");
+  await fillSignIn(page, shop.owner.email);
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  expect(await callServerFn(page, ...FILL_WEEK, { shopId: shop.id })).toContain('"locked":false');
+  expect(await callServerFn(page, ...FILL_WEEK, { shopId: other.id })).toBe("threw Not your shop");
+
+  const moved = await admin.from("shops").update({ owner_id: shop.owner.id }).eq("id", ended.id);
+  expect(moved.error).toBeNull();
+  expect(await callServerFn(page, ...FILL_WEEK, { shopId: ended.id })).toBe(
+    'returned {"locked":true}',
+  );
+});
+
+for (const [broken, stillThere] of [
+  ["getMonthTotals", "Fill the week"],
+  ["getFillWeek", "Sales by service"],
+  ["getShopAnalytics", "Fill the week"],
+] as const) {
+  test(`the rest of the page still works when ${broken} fails`, async ({ page }) => {
+    const shop = await createShopOnTrial();
+    const customer = await createUser("customer");
+    await addBooking(shop, customer.id, new Date(Date.now() - DAY_MS), { status: "completed" });
+    // The dev server puts the function's name in its address, base64 encoded.
+    await page.route(/\/_serverFn\//, (route) => {
+      const id = new URL(route.request().url()).pathname.split("/").pop() ?? "";
+      const name = Buffer.from(decodeURIComponent(id), "base64url").toString();
+      return name.includes(broken) ? route.abort() : route.continue();
+    });
+    await page.goto("/auth?next=/owner/analytics");
+    await fillSignIn(page, shop.owner.email);
+    await expect(page.getByRole("heading", { name: stillThere })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole("heading", { name: "Something went wrong" })).toHaveCount(0);
+    await expect(page.getByText(/couldn't load/)).toBeVisible({ timeout: 25_000 });
+  });
+}

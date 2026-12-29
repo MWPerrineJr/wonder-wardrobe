@@ -5,8 +5,6 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { dbError } from "@/lib/db-error";
-import { allPages } from "@/lib/all-pages";
-import { summarizeClients, type ClientSummary } from "@/lib/clients";
 
 export type { ClientSummary } from "@/lib/clients";
 
@@ -27,31 +25,10 @@ export const listClients = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ shopId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertShopOwner(context.supabase, data.shopId, context.userId);
-    const rows = await allPages("clients", (from, to) =>
-      context.supabase
-        .from("bookings")
-        .select(
-          "customer_id, customer_name, customer_phone, starts_at, status, price_cents, source",
-        )
-        .eq("shop_id", data.shopId)
-        .order("starts_at", { ascending: false })
-        .order("id")
-        .range(from, to),
-    );
-
-    const clients = summarizeClients(rows, new Date());
-    // Emails live on the sign-in account; fetched only after ownership is verified.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await Promise.all(
-      clients
-        .slice(0, 500)
-        .filter((c) => !c.walk_in)
-        .map(async (c) => {
-          const { data: u } = await supabaseAdmin.auth.admin.getUserById(c.customer_id);
-          c.email = u?.user?.email ?? null;
-        }),
-    );
-    return clients as ClientSummary[];
+    const { addEmails, loadClients } = await import("@/lib/clients.server");
+    const clients = await loadClients(context.supabase, data.shopId);
+    await addEmails(clients.slice(0, 500));
+    return clients;
   });
 
 export const getClientDetail = createServerFn({ method: "GET" })

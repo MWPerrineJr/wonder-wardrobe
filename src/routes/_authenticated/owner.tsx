@@ -66,8 +66,19 @@ const myShopsQuery = queryOptions({
   queryFn: () => getMyShops(),
 });
 
+/** The tabs other pages link to. */
+const LINKED_TABS = ["sales", "clients", "team"] as const;
+type LinkedTab = (typeof LINKED_TABS)[number];
+
 export const Route = createFileRoute("/_authenticated/owner")({
   staticData: { sitemap: false },
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { shop?: string; tab?: LinkedTab; view?: "month" } => ({
+    shop: typeof s.shop === "string" ? s.shop : undefined,
+    tab: LINKED_TABS.find((tab) => tab === s.tab),
+    view: s.view === "month" ? "month" : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Shop Owner Dashboard — The Standing Chair" },
@@ -166,12 +177,13 @@ function DeleteShopButton({ shop }: { shop: { id: string; name: string } }) {
 }
 
 function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops>> }) {
-  const [selectedId, setSelectedId] = useState<string | null>(shops[0]?.id ?? null);
-  const [tab, setTab] = useState("overview");
+  const link = Route.useSearch();
+  const [selectedId, setSelectedId] = useState<string | null>(link.shop ?? shops[0]?.id ?? null);
+  const [tab, setTab] = useState<string>(link.tab ?? "overview");
 
   const selected = shops.find((s) => s.id === selectedId) ?? shops[0];
 
-  const tour = useSetupTour(selected?.id ?? "none");
+  const tour = useSetupTour(selected?.id ?? "none", !link.tab);
   const steps = buildTourSteps(selected);
   // Support inbox and diagnostics are platform-staff tools; hide them from shop owners.
   const staffQuery = useQuery({
@@ -386,7 +398,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
             </TabsContent>
 
             <TabsContent value="sales" className="mt-6 flex flex-col gap-6">
-              <Tabs defaultValue="day">
+              <Tabs defaultValue={link.view ?? "day"}>
                 <TabsList>
                   <TabsTrigger value="day">By day</TabsTrigger>
                   <TabsTrigger value="month">By month</TabsTrigger>

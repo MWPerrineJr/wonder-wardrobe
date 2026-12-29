@@ -40,7 +40,7 @@ export function MonthTotals({ shopId }: { shopId: string }) {
   );
 }
 
-function MissingSales({ count }: { count: number }) {
+export function MissingSales({ count }: { count: number }) {
   return (
     <p className="border border-border-subtle rounded-lg p-4 text-on-surface">
       {count === 1
