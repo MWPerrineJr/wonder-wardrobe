@@ -90,6 +90,16 @@ export type Retention = {
   topRepeat: { name: string; visits: number; revenueCents: number }[];
 };
 
+export type ReturnMonth = {
+  /** YYYY-MM, of the first visit. */
+  month: string;
+  newClients: number;
+  /** Those whose time to come back is over. */
+  decided: number;
+  /** Out of the decided ones. */
+  returned: number;
+};
+
 export type ShopAnalytics = {
   locked: boolean;
   range: { start: string; end: string; days: number; granularity: Granularity };

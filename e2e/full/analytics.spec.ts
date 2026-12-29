@@ -485,6 +485,44 @@ test("chosen dates count whole days on the shop's clock, and nothing outside the
   await expect(page.getByLabel("From")).toHaveCount(0);
 });
 
+const CLIENT_RETURN = ["/src/lib/client-return.functions.ts", "getClientReturn"] as const;
+
+test("the page shows how many new clients came back, whatever dates are chosen", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const [loyal, once, recent] = [
+    await createUser("customer"),
+    await createUser("customer"),
+    await createUser("customer"),
+  ];
+  const visit = (client: { id: string }, daysAgo: number) =>
+    addBooking(shop, client.id, new Date(Date.now() - daysAgo * DAY_MS), { status: "completed" });
+  await visit(loyal, 100);
+  await visit(loyal, 70);
+  await visit(once, 100);
+  await visit(recent, 3);
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  const panel = page.locator("section").filter({ hasText: "Do new clients come back?" });
+  const cells = (row: number) => panel.getByRole("row").nth(row).getByRole("cell");
+  const showsBoth = async () => {
+    await expect(panel.getByRole("row")).toHaveCount(3);
+    await expect(cells(1).nth(1)).toHaveText("1");
+    await expect(cells(1).nth(2)).toHaveText("Too early to tell");
+    await expect(cells(2).nth(1)).toHaveText("2");
+    await expect(cells(2).nth(2)).toHaveText("1 (50%)");
+  };
+  await showsBoth();
+  await page.getByRole("button", { name: "7 days" }).click();
+  await expect(page.getByRole("button", { name: "7 days" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await showsBoth();
+});
+
 const FILL_WEEK = ["/src/lib/fill-week.functions.ts", "getFillWeek"] as const;
 
 test("the page opens with the month's money, open hours and overdue clients", async ({ page }) => {
@@ -581,6 +619,9 @@ test("the numbers, open hours and overdue clients are only for the owner, with a
   expect(await callServerFn(page, ...FILL_WEEK, { shopId: other.id })).toBe("threw Not your shop");
   const yesterday = addDays(toShopDate(new Date(), "America/Chicago"), -1);
   const dates = { from: yesterday, to: yesterday };
+  expect(await callServerFn(page, ...CLIENT_RETURN, { shopId: other.id })).toBe(
+    "threw Not your shop",
+  );
   expect(await callServerFn(page, ...ANALYTICS, { shopId: other.id, ...dates })).toBe(
     "threw Not your shop",
   );
@@ -588,6 +629,9 @@ test("the numbers, open hours and overdue clients are only for the owner, with a
   const moved = await admin.from("shops").update({ owner_id: shop.owner.id }).eq("id", ended.id);
   expect(moved.error).toBeNull();
   expect(await callServerFn(page, ...FILL_WEEK, { shopId: ended.id })).toBe(
+    'returned {"locked":true}',
+  );
+  expect(await callServerFn(page, ...CLIENT_RETURN, { shopId: ended.id })).toBe(
     'returned {"locked":true}',
   );
   expect(await callServerFn(page, ...ANALYTICS, { shopId: ended.id, ...dates })).toContain(
@@ -599,6 +643,7 @@ for (const [broken, stillThere] of [
   ["getMonthTotals", "Fill the week"],
   ["getFillWeek", "Sales by service"],
   ["getShopAnalytics", "Fill the week"],
+  ["getClientReturn", "Sales by service"],
 ] as const) {
   test(`the rest of the page still works when ${broken} fails`, async ({ page }) => {
     const shop = await createShopOnTrial();

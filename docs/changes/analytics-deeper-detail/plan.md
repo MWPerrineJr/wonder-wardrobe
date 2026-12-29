@@ -85,7 +85,7 @@ voided later, real days for capacity, then the date fields. No briefing for cust
 
 ### Phase 2: sales per booked hour, and products — done
 
-### Phase 3: do new clients come back — to do
+### Phase 3: do new clients come back — done
 
 ### Phase 4: download, and finish — to do
 

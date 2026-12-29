@@ -14,6 +14,7 @@ import {
   SurveyPanel,
   UtilizationHeatmap,
 } from "@/components/analytics/charts";
+import { ClientReturn } from "@/components/analytics/client-return";
 import { AnalyticsInsights } from "@/components/analytics/insights";
 import { RangePicker } from "@/components/analytics/range-picker";
 import { KpiCard, money, pct } from "@/components/analytics/shared";
@@ -167,6 +168,7 @@ function AnalyticsPage() {
             <AnalyticsContent shopId={selected.id} period={period} />
           </Suspense>
         </CatchBoundary>
+        <ClientReturn key={`return-${selected.id}`} shopId={selected.id} />
       </main>
     </div>
   );

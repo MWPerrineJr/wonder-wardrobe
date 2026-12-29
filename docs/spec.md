@@ -127,6 +127,10 @@ or explicitly accepted before Build. -->
   Extras on a ticket count for the appointment's own service and provider. A ticket without an
   appointment has no time, so it isn't in it, and the page says so.
   Booked revenue and the overall average ticket stay at list prices.
+  Last, for the past 12 months whatever dates are chosen, the page shows how many clients had their
+  first visit in each month and how many were back on a later day within 60 days. The share counts
+  only clients whose 60 days are over; the others are too early to tell. Deleted accounts are left
+  out. A new shop's regulars look new at first, and the page says so. This part loads on its own.
 - **R10 Feedback.** After an appointment, the customer gets a survey link and
   gives a 1 to 5 rating and a message. Every feedback source is scored in two
   server-side steps: the `score_feedback_fraud` insert trigger (fixed rules),
