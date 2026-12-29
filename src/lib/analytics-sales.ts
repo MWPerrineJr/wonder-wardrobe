@@ -69,7 +69,7 @@ export function salesLines(
     .map((a) => ({
       visitId: a.id,
       isProduct: false,
-      name: serviceNames.get(a.service_id) ?? "Removed service",
+      name: serviceName(a, serviceNames),
       providerId: a.provider_id,
       providerName: null,
       count: 1,
@@ -77,6 +77,11 @@ export function salesLines(
     }));
   return [...atListPrice, ...withoutVoided(sales).flatMap(ticketLines)];
 }
+
+export const serviceName = (
+  { service_id }: { service_id: string },
+  names: ReadonlyMap<string, string>,
+): string => names.get(service_id) ?? "Removed service";
 
 /** A voided sale never happened. The list must hold its void, also when that came after the range. */
 function withoutVoided(sales: readonly SaleEntry[]): SaleEntry[] {
@@ -98,16 +103,55 @@ function ticketLines(entry: SaleEntry): SalesLine[] {
   }));
 }
 
+export const serviceRow = (name: string) => ({ id: `service:${name}`, name });
+
 /** By name, because a ticket keeps a service's name but not which one on the menu it was. */
 export function salesByService(lines: readonly SalesLine[]): SalesRow[] {
   return salesRows(
     lines,
-    (line) =>
-      line.isProduct
-        ? { id: "products", name: PRODUCTS }
-        : { id: `service:${line.name}`, name: line.name },
-    (group) => group.reduce((total, line) => total + line.count, 0),
+    (line) => (line.isProduct ? { id: "products", name: PRODUCTS } : serviceRow(line.name)),
+    unitsSold,
   );
+}
+
+/** What the products line of the services is made of. */
+export function salesByProduct(lines: readonly SalesLine[]): SalesRow[] {
+  return salesRows(
+    lines.filter((line) => line.isProduct),
+    ({ name }) => ({ id: `product:${name}`, name }),
+    unitsSold,
+  );
+}
+
+const unitsSold = (lines: readonly SalesLine[]): number =>
+  lines.reduce((total, line) => total + line.count, 0);
+
+/** A removed provider has no id any more, but the sale kept the name. */
+function providerRow(
+  id: string | null,
+  savedName: string | null,
+  names: ReadonlyMap<string, string>,
+): { id: string; name: string } {
+  if (id) return { id, name: names.get(id) ?? "Former provider" };
+  return savedName
+    ? { id: `removed:${savedName}`, name: savedName }
+    : { id: "unassigned", name: "Unassigned" };
+}
+
+/** Which row of the providers an appointment belongs to. */
+export function appointmentProviderRow(
+  appointment: {
+    provider_id: string | null;
+    sales: readonly {
+      items: readonly { kind: string; provider_id: string | null; provider_name: string | null }[];
+    }[];
+  },
+  names: ReadonlyMap<string, string>,
+): { id: string; name: string } {
+  const removed = appointment.sales
+    .flatMap((entry) => entry.items)
+    .find((item) => item.kind === "service" && !item.provider_id && item.provider_name);
+  return providerRow(appointment.provider_id, removed?.provider_name ?? null, names);
 }
 
 /** Counts visits: a ticket is one for each provider on it, however many lines they have. */
@@ -117,14 +161,7 @@ export function salesByProvider(
 ): SalesRow[] {
   return salesRows(
     lines,
-    ({ providerId, providerName }) => {
-      if (providerId)
-        return { id: providerId, name: providerNames.get(providerId) ?? "Former provider" };
-      // A removed provider has no id any more, but the sale kept the name.
-      return providerName
-        ? { id: `removed:${providerName}`, name: providerName }
-        : { id: "unassigned", name: "Unassigned" };
-    },
+    ({ providerId, providerName }) => providerRow(providerId, providerName, providerNames),
     (group) => new Set(group.filter((line) => line.count > 0).map((line) => line.visitId)).size,
   );
 }

@@ -83,7 +83,7 @@ November                  9   2 of 4 so far, 5 too early to tell
 First, because every other figure uses the dates. The range module, an end for every query, sales
 voided later, real days for capacity, then the date fields. No briefing for custom dates.
 
-### Phase 2: sales per booked hour, and products — to do
+### Phase 2: sales per booked hour, and products — done
 
 ### Phase 3: do new clients come back — to do
 
@@ -128,11 +128,14 @@ The file, phone layout, screenshots in light and dark, the spec, a speed test, a
 
 ## Deviations log
 
-| Date       | What changed from the plan                                                                                                        | Why                                                                                                                              |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-29 | The four buttons keep an average week for capacity. Only chosen dates count their own weekdays                                    | Real days would change the figure from day to day, and that figure decides when a briefing is written again: extra paid AI calls |
-| 2026-12-29 | More files: `received-money.server.ts` (its end is no longer included), `analytics-buckets.ts`, `analytics-insights.functions.ts` | Money received at midnight would count on both days                                                                              |
-| 2026-12-29 | More files: `e2e/full/helpers.ts` can move a sale to another day, in the test database only                                       | A saved sale can't be changed, so a void after the dates couldn't be tested                                                      |
+| Date       | What changed from the plan                                                                                                                       | Why                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-29 | The four buttons keep an average week for capacity. Only chosen dates count their own weekdays                                                   | Real days would change the figure from day to day, and that figure decides when a briefing is written again: extra paid AI calls |
+| 2026-12-29 | More files: `received-money.server.ts` (its end is no longer included), `analytics-buckets.ts`, `analytics-insights.functions.ts`                | Money received at midnight would count on both days                                                                              |
+| 2026-12-29 | More files: `e2e/full/helpers.ts` can move a sale to another day, in the test database only                                                      | A saved sale can't be changed, so a void after the dates couldn't be tested                                                      |
+| 2026-12-29 | Hours whose sale was on a day outside the dates get a row with nothing sold. After a service is renamed, its older hours show under the new name | They would be missing otherwise. A ticket keeps the old name, and an appointment follows the menu                                |
+| 2026-12-29 | "Per hour" is the first column, and "Hours" the last                                                                                             | On a phone the last columns are off the edge until the table is swiped                                                           |
+| 2026-12-29 | The hours and money per hour aren't in the AI briefing                                                                                           | It would rewrite every saved briefing, which is paid                                                                             |
 
 ## Review decisions
 
@@ -142,3 +145,12 @@ The file, phone layout, screenshots in light and dark, the spec, a speed test, a
 | ------------------------------------------------------------------------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Chosen dates load every later void of the shop, not only those of sales in the range | Codex               | Kept. Voids correct mistakes, so there are few, and only three short fields of each are loaded. The page already reads every earlier appointment. Asking by sale would need a second round of requests. The speed test in phase 4 includes it |
 | The "Your numbers" heading sits halfway down beside the date fields                  | Claude, screenshots | Fixed                                                                                                                                                                                                                                         |
+
+2026-12-29, phase 2:
+
+| Finding                                                                      | From                | Decision                                                       |
+| ---------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------- |
+| The hours of a removed provider were under Unassigned, not beside their name | Codex               | Agreed and fixed, with a test in `analytics-sales.test.ts`     |
+| On a phone the columns of both tables ran into each other                    | Claude, screenshots | Fixed: more space between them, and the table scrolls sideways |
+| Hours were missing for a service with no sales in the dates                  | Codex, third run    | Agreed and fixed, with a test in `analytics-hourly.test.ts`    |
+| On a phone, a long service name pushed "Per hour" off the edge               | Claude              | Fixed: names wrap, with a test in `phone-layout.spec.ts`       |

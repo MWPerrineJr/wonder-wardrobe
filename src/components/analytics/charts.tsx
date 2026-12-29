@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import {
   Area,
   AreaChart,
@@ -17,6 +18,8 @@ import {
 } from "recharts";
 
 import type {
+  BookedTime,
+  ProductRow,
   ProviderRow,
   Retention,
   SeriesPoint,
@@ -226,7 +229,43 @@ export function LostBookingsTrend({ series }: { series: SeriesPoint[] }) {
   );
 }
 
-export function ServicePerformance({ services }: { services: ServiceRow[] }) {
+const TIME_NOTE =
+  "Per hour is what appointments in this period brought in for services, divided by the time booked for them. Extras count for the appointment's own service and provider. Sales without an appointment aren't in it.";
+
+function PerHourCell({ time }: { time: BookedTime | null }) {
+  return (
+    <td className="py-2 pl-3 text-right text-on-surface font-semibold">
+      {time?.centsPerHour == null ? "—" : money(time.centsPerHour)}
+    </td>
+  );
+}
+
+function HoursCell({ time }: { time: BookedTime | null }) {
+  const hours = time && Math.round(time.minutes / 6) / 10;
+  return <td className="py-2 pl-3 text-right text-on-surface-variant">{hours ?? "—"}</td>;
+}
+
+function ProductRows({ products }: { products: ProductRow[] }) {
+  return products.map((row) => (
+    <tr key={row.id} className="text-on-surface-variant">
+      <td className="py-1 pl-4 whitespace-normal">{row.name}</td>
+      <td />
+      <td className="py-1 pl-3 text-right">{row.sold}</td>
+      <td className="py-1 pl-3 text-right">{money(row.avgCents)}</td>
+      <td className="py-1 pl-3 text-right">{money(row.cents)}</td>
+      <td />
+      <td />
+    </tr>
+  ));
+}
+
+export function ServicePerformance({
+  services,
+  products,
+}: {
+  services: ServiceRow[];
+  products: ProductRow[];
+}) {
   const top = services.slice(0, 8);
   return (
     <Panel
@@ -270,35 +309,45 @@ export function ServicePerformance({ services }: { services: ServiceRow[] }) {
             </ResponsiveContainer>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-label-sm">
+            <table className="w-full text-label-sm whitespace-nowrap">
               <thead>
                 <tr className="text-on-surface-variant text-left">
                   <th className="py-2 font-medium">Service</th>
-                  <th className="py-2 font-medium text-right">Sold</th>
-                  <th className="py-2 font-medium text-right">Avg price</th>
-                  <th className="py-2 font-medium text-right">Revenue</th>
-                  <th className="py-2 font-medium text-right">Share</th>
+                  <th className="py-2 pl-3 font-medium text-right">Per hour</th>
+                  <th className="py-2 pl-3 font-medium text-right">Sold</th>
+                  <th className="py-2 pl-3 font-medium text-right">Avg price</th>
+                  <th className="py-2 pl-3 font-medium text-right">Revenue</th>
+                  <th className="py-2 pl-3 font-medium text-right">Share</th>
+                  <th className="py-2 pl-3 font-medium text-right">Hours</th>
                 </tr>
               </thead>
               <tbody>
                 {services.map((row) => (
-                  <tr key={row.id} className="border-t border-border-subtle">
-                    <td className="py-2 text-on-surface">{row.name}</td>
-                    <td className="py-2 text-right text-on-surface-variant">{row.bookings}</td>
-                    <td className="py-2 text-right text-on-surface-variant">
-                      {money(row.avgPriceCents)}
-                    </td>
-                    <td className="py-2 text-right text-on-surface font-semibold">
-                      {money(row.revenueCents)}
-                    </td>
-                    <td className="py-2 text-right text-on-surface-variant">
-                      {pct(row.sharePct, 1)}
-                    </td>
-                  </tr>
+                  <Fragment key={row.id}>
+                    <tr className="border-t border-border-subtle">
+                      <td className="py-2 text-on-surface whitespace-normal">{row.name}</td>
+                      <PerHourCell time={row.time} />
+                      <td className="py-2 pl-3 text-right text-on-surface-variant">
+                        {row.bookings}
+                      </td>
+                      <td className="py-2 pl-3 text-right text-on-surface-variant">
+                        {money(row.avgPriceCents)}
+                      </td>
+                      <td className="py-2 pl-3 text-right text-on-surface font-semibold">
+                        {money(row.revenueCents)}
+                      </td>
+                      <td className="py-2 pl-3 text-right text-on-surface-variant">
+                        {pct(row.sharePct, 1)}
+                      </td>
+                      <HoursCell time={row.time} />
+                    </tr>
+                    {row.id === "products" && <ProductRows products={products} />}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
           </div>
+          <p className="text-label-sm text-on-surface-variant">{TIME_NOTE}</p>
         </>
       )}
     </Panel>
@@ -339,36 +388,42 @@ export function ProviderPerformance({ providers }: { providers: ProviderRow[] })
             </ResponsiveContainer>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-label-sm">
+            <table className="w-full text-label-sm whitespace-nowrap">
               <thead>
                 <tr className="text-on-surface-variant text-left">
                   <th className="py-2 font-medium">Provider</th>
-                  <th className="py-2 font-medium text-right">Visits</th>
-                  <th className="py-2 font-medium text-right">Avg ticket</th>
-                  <th className="py-2 font-medium text-right">Rating</th>
-                  <th className="py-2 font-medium text-right">Revenue</th>
+                  <th className="py-2 pl-3 font-medium text-right">Per hour</th>
+                  <th className="py-2 pl-3 font-medium text-right">Visits</th>
+                  <th className="py-2 pl-3 font-medium text-right">Avg ticket</th>
+                  <th className="py-2 pl-3 font-medium text-right">Rating</th>
+                  <th className="py-2 pl-3 font-medium text-right">Revenue</th>
+                  <th className="py-2 pl-3 font-medium text-right">Hours</th>
                 </tr>
               </thead>
               <tbody>
                 {providers.map((row, i) => (
                   <tr key={row.id} className="border-t border-border-subtle">
-                    <td className="py-2 text-on-surface flex items-center gap-2">
+                    <td className="py-2 text-on-surface flex items-center gap-2 whitespace-normal">
                       <span
-                        className="w-2.5 h-2.5 rounded-sm"
+                        className="w-2.5 h-2.5 shrink-0 rounded-sm"
                         style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }}
                       />
                       {row.name}
                     </td>
-                    <td className="py-2 text-right text-on-surface-variant">{row.appointments}</td>
-                    <td className="py-2 text-right text-on-surface-variant">
+                    <PerHourCell time={row.time} />
+                    <td className="py-2 pl-3 text-right text-on-surface-variant">
+                      {row.appointments}
+                    </td>
+                    <td className="py-2 pl-3 text-right text-on-surface-variant">
                       {money(row.avgTicketCents)}
                     </td>
-                    <td className="py-2 text-right text-on-surface-variant">
+                    <td className="py-2 pl-3 text-right text-on-surface-variant">
                       {row.avgRating === null ? "—" : `${row.avgRating.toFixed(1)}★`}
                     </td>
-                    <td className="py-2 text-right text-on-surface font-semibold">
+                    <td className="py-2 pl-3 text-right text-on-surface font-semibold">
                       {money(row.revenueCents)}
                     </td>
+                    <HoursCell time={row.time} />
                   </tr>
                 ))}
               </tbody>
@@ -443,7 +498,7 @@ export function SurveyPanel({ surveys }: { surveys: SurveyStats }) {
               {surveys.sentiment.map((s, i) => (
                 <li key={s.label} className="flex items-center gap-2 text-label-sm">
                   <span
-                    className="w-2.5 h-2.5 rounded-sm"
+                    className="w-2.5 h-2.5 shrink-0 rounded-sm"
                     style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }}
                   />
                   <span className="text-on-surface-variant">

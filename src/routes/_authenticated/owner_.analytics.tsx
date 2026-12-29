@@ -185,7 +185,7 @@ function AnalyticsContent({ shopId, period }: { shopId: string; period: Analytic
     return <AnalyticsUpgradePanel shopId={shopId} />;
   }
 
-  const { kpis, series, services, providers, surveys, utilization, retention } = data;
+  const { kpis, series, services, products, providers, surveys, utilization, retention } = data;
 
   return (
     <>
@@ -246,7 +246,7 @@ function AnalyticsContent({ shopId, period }: { shopId: string; period: Analytic
         <RetentionPanel retention={retention} />
       </div>
 
-      <ServicePerformance services={services} />
+      <ServicePerformance services={services} products={products} />
       <ProviderPerformance providers={providers} />
 
       <div className="grid grid-cols-1 gap-gutter lg:grid-cols-2">

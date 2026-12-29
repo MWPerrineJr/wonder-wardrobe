@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  appointmentProviderRow,
+  salesByProduct,
   salesByProvider,
   salesByService,
   salesLines,
@@ -175,6 +177,25 @@ describe("tickets with more than one line", () => {
     assert.notEqual(rows[0]?.id, rows[1]?.id);
   });
 
+  it("lists each product, adding up to the products line", () => {
+    const ticket = sale("a", [
+      item(),
+      item({ kind: "product", name: "Oil", quantity: 2, total_cents: 3_960, tax_cents: 360 }),
+      item({ kind: "product", name: "Comb", total_cents: 500 }),
+    ]);
+    const entries = [ticket, correction("refund", ticket, [ticket.items[2]!])];
+    const lines = salesLines([appointment()], entries, SERVICES);
+    assert.deepEqual(
+      salesByProduct(lines).map((row) => [row.name, row.count, row.salesCents, row.averageCents]),
+      [
+        ["Oil", 2, 3_600, 1_800],
+        ["Comb", 1, 0, 0],
+      ],
+    );
+    const products = salesByService(lines).find((row) => row.id === "products");
+    assert.equal(products?.salesCents, 3_600);
+  });
+
   it("counts one visit for each provider on the ticket, however many lines they have", () => {
     const ticket = sale("a", [
       item(),
@@ -197,6 +218,18 @@ describe("tickets with more than one line", () => {
       ["Lee", 1, 5_000],
       ["Unassigned", 2, 4_100],
     ]);
+  });
+
+  it("finds the row of an appointment, also after its provider was removed", () => {
+    const line = { kind: "service", provider_id: null, provider_name: "Lee" };
+    const shampoo = { kind: "product", provider_id: null, provider_name: "Kim" };
+    const row = (provider_id: string | null, items: (typeof line)[]) =>
+      appointmentProviderRow({ provider_id, sales: [{ items }] }, PROVIDERS);
+    const [lee] = byProvider([], [sale("a", [item({ provider_id: null, provider_name: "Lee" })])]);
+    assert.deepEqual(row(null, [shampoo, line]), { id: lee?.id, name: "Lee" });
+    assert.deepEqual(row("sam", [line]), { id: "sam", name: "Sam" });
+    const [unassigned] = byProvider([appointment({ provider_id: null })]);
+    assert.deepEqual(row(null, []), { id: unassigned?.id, name: "Unassigned" });
   });
 
   it("agrees with the daily totals per provider (R32)", () => {

@@ -163,8 +163,8 @@ test("walk-ins, a second provider and cancellations are counted right on the pag
   );
   // Three completed appointments of $40: the cancelled one doesn't lower the average.
   const service = page.getByRole("row").filter({ hasText: "$120" }).first();
-  await expect(service.getByRole("cell").nth(1)).toHaveText("3");
-  await expect(service.getByRole("cell").nth(2)).toHaveText("$40");
+  await expect(service.getByRole("cell").nth(2)).toHaveText("3");
+  await expect(service.getByRole("cell").nth(3)).toHaveText("$40");
   // Thirty days of 9:00 to 18:00 for two providers.
   await expect(page.getByText("2h booked of ~540h open", { exact: false })).toBeVisible();
 });
@@ -252,9 +252,27 @@ test("sales by service and provider are what the tickets charged, each counted o
     page.getByRole("row").filter({ hasText: name }).getByRole("cell").allTextContents();
   await expect(page.getByRole("cell", { name: "Products" })).toBeVisible();
   // List price twice (never checked out, and voided), $32 discounted, $40 from the old visit.
-  expect(await cells("Test Cut")).toEqual(["Test Cut", "4", "$38", "$152", "82.6%"]);
-  expect(await cells("Products")).toEqual(["Products", "4", "$8", "$32", "17.4%"]);
-  expect(await cells("Test Provider")).toEqual(["Test Provider", "4", "$46", "—", "$184"]);
+  // Per hour, the three visits of half an hour in these 30 days: $40, $32 and $40.
+  expect(await cells("Test Cut")).toEqual([
+    "Test Cut",
+    "$74.67",
+    "4",
+    "$38",
+    "$152",
+    "82.6%",
+    "1.5",
+  ]);
+  expect(await cells("Products")).toEqual(["Products", "—", "4", "$8", "$32", "17.4%", "—"]);
+  expect(await cells("Oil")).toEqual(["Oil", "", "4", "$8", "$32", "", ""]);
+  expect(await cells("Test Provider")).toEqual([
+    "Test Provider",
+    "$74.67",
+    "4",
+    "$46",
+    "—",
+    "$184",
+    "1.5",
+  ]);
 });
 
 test("the AI briefing is sent no client's name, and replaces one written before that", async ({

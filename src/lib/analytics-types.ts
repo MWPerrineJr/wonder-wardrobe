@@ -28,6 +28,17 @@ export type SeriesPoint = {
   returningSharePct: number | null;
 };
 
+/** Time booked in the calendar, not the time an appointment really took. */
+export type BookedTime = { minutes: number; centsPerHour: number | null };
+
+export type ProductRow = {
+  id: string;
+  name: string;
+  sold: number;
+  cents: number;
+  avgCents: number;
+};
+
 export type ServiceRow = {
   id: string;
   name: string;
@@ -35,6 +46,8 @@ export type ServiceRow = {
   revenueCents: number;
   avgPriceCents: number;
   sharePct: number;
+  /** Null for products, and when the range has none of its appointments. */
+  time: BookedTime | null;
 };
 
 export type ProviderRow = {
@@ -45,6 +58,7 @@ export type ProviderRow = {
   avgTicketCents: number;
   avgRating: number | null;
   sharePct: number;
+  time: BookedTime | null;
 };
 
 export type SurveyStats = {
@@ -82,6 +96,7 @@ export type ShopAnalytics = {
   kpis: AnalyticsKpis;
   series: SeriesPoint[];
   services: ServiceRow[];
+  products: ProductRow[];
   providers: ProviderRow[];
   surveys: SurveyStats;
   utilization: Utilization;
@@ -118,6 +133,7 @@ export function emptyAnalytics(days: number): ShopAnalytics {
     },
     series: [],
     services: [],
+    products: [],
     providers: [],
     surveys: {
       invitesSent: 0,

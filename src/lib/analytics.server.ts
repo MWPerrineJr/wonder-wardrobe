@@ -6,11 +6,16 @@ import type { Database } from "@/integrations/supabase/types";
 import { allPages } from "@/lib/all-pages";
 import { capacity, weekHours, type SavedHours } from "@/lib/analytics-capacity";
 import { clientMix, returningVisits, type EarlierVisit, type Visit } from "@/lib/analytics-clients";
+import { bookedTime, withBookedTime, type TimedAppointment } from "@/lib/analytics-hourly";
 import {
+  appointmentProviderRow,
   isBooked,
+  salesByProduct,
   salesByProvider,
   salesByService,
   salesLines,
+  serviceName,
+  serviceRow,
   type Appointment,
   type SaleEntry,
 } from "@/lib/analytics-sales";
@@ -22,6 +27,7 @@ import { loadReceipts, type Receipt } from "@/lib/received-money.server";
 import {
   granularityForDays,
   type HeatmapCell,
+  type ProductRow,
   type ProviderRow,
   type SeriesPoint,
   type ServiceRow,
@@ -32,7 +38,7 @@ import {
 
 type Client = SupabaseClient<Database>;
 
-type BookingRow = Visit & Appointment & { starts_at: string; ends_at: string };
+type BookingRow = Visit & Appointment & TimedAppointment;
 
 function trend(current: number, previous: number): TrendValue {
   return { current, previous };
@@ -95,7 +101,7 @@ export async function buildShopAnalytics(
         .from("bookings")
         .select(
           sel(
-            "id, starts_at, ends_at, status, price_cents, service_id, provider_id, customer_id, customer_name, customer_phone, source, sales(kind)",
+            "id, starts_at, ends_at, status, price_cents, service_id, provider_id, customer_id, customer_name, customer_phone, source, sales(kind, items:sale_items(kind, total_cents, tax_cents, provider_id, provider_name))",
           ),
         )
         .eq("shop_id", shopId)
@@ -241,13 +247,23 @@ export async function buildShopAnalytics(
 
   // ---------- per-service ----------
   const sold = salesLines(current, [...sales, ...laterVoids], serviceNames);
-  const services: ServiceRow[] = salesByService(sold).map((row) => ({
+  const now = new Date();
+  const serviceTime = bookedTime(current, (b) => serviceRow(serviceName(b, serviceNames)), now);
+  const services: ServiceRow[] = withBookedTime(salesByService(sold), serviceTime).map((row) => ({
     id: row.id,
     name: row.name,
     bookings: row.count,
     revenueCents: row.salesCents,
     avgPriceCents: row.averageCents,
     sharePct: row.sharePct,
+    time: row.time,
+  }));
+  const products: ProductRow[] = salesByProduct(sold).map((row) => ({
+    id: row.id,
+    name: row.name,
+    sold: row.count,
+    cents: row.salesCents,
+    avgCents: row.averageCents,
   }));
 
   // ---------- per-provider ----------
@@ -262,7 +278,11 @@ export async function buildShopAnalytics(
     providerRatings.set(invite.provider_id, list);
   }
 
-  const providers: ProviderRow[] = salesByProvider(sold, providerNames).map((row) => {
+  const providerTime = bookedTime(current, (b) => appointmentProviderRow(b, providerNames), now);
+  const providers: ProviderRow[] = withBookedTime(
+    salesByProvider(sold, providerNames),
+    providerTime,
+  ).map((row) => {
     const ratings = providerRatings.get(row.id) ?? [];
     return {
       id: row.id,
@@ -272,6 +292,7 @@ export async function buildShopAnalytics(
       avgTicketCents: row.averageCents,
       avgRating: ratings.length === 0 ? null : ratingAverage(ratings),
       sharePct: row.sharePct,
+      time: row.time,
     };
   });
 
@@ -339,7 +360,6 @@ export async function buildShopAnalytics(
   });
 
   // ---------- KPIs ----------
-  const now = new Date();
   const completedShare = (rows: BookingRow[]) => {
     const finished = rows.filter((b) => new Date(b.ends_at) <= now);
     return finished.length === 0
@@ -379,6 +399,7 @@ export async function buildShopAnalytics(
     },
     series,
     services,
+    products,
     providers,
     surveys,
     utilization: {

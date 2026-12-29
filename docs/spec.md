@@ -121,6 +121,11 @@ or explicitly accepted before Build. -->
   (R32). One that isn't checked out counts at its list price. None counts twice, also when its sale
   is outside the range. A voided sale doesn't count, also when it was voided after the range. A refund takes its money off on the day it's
   given, but not the visit. Services are grouped by the name on the ticket, and products are one line.
+  Each product is also listed under that line. Beside both tables is the money per booked hour, for
+  completed and confirmed appointments in the range that have ended: what their tickets charged for
+  services, counted the same way, or the list price, divided by the time booked in the calendar.
+  Extras on a ticket count for the appointment's own service and provider. A ticket without an
+  appointment has no time, so it isn't in it, and the page says so.
   Booked revenue and the overall average ticket stay at list prices.
 - **R10 Feedback.** After an appointment, the customer gets a survey link and
   gives a 1 to 5 rating and a message. Every feedback source is scored in two
