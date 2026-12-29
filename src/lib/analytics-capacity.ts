@@ -49,14 +49,18 @@ export function weekHours(hours: readonly SavedHours[]): Utilization["openHours"
 export function capacity(input: {
   hours: readonly SavedHours[];
   bookedMinutes: number;
-  days: number;
+  /** How often each weekday is in the range, Sunday first. */
+  weekdayCounts: readonly number[];
   providers: number;
 }): { openMinutes: number; capacityUsedPct: number } {
-  const weekMinutes = openDays(input.hours)
+  const chairMinutes = openDays(input.hours)
     .filter((day) => !day.closed)
-    .reduce((total, day) => total + day.closeMinute - day.openMinute, 0);
+    .reduce(
+      (total, day) => total + (day.closeMinute - day.openMinute) * input.weekdayCounts[day.weekday],
+      0,
+    );
   const chairs = Math.max(input.providers, 1);
-  const openMinutes = Math.round(weekMinutes * (input.days / 7) * chairs);
+  const openMinutes = Math.round(chairMinutes * chairs);
   return {
     openMinutes,
     capacityUsedPct:

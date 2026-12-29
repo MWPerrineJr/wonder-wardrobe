@@ -37,7 +37,10 @@ function delta(current: number, previous: number): string {
  * basis of the briefing — the model receives nothing else. No client is named (spec R9).
  */
 export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
-  const { kpis, series, services, providers, surveys, utilization, retention } = a;
+  const { kpis, series, surveys, utilization, retention } = a;
+  // Rows that only have booked time aren't sales, and would have saved briefings written again.
+  const services = a.services.filter((s) => s.bookings !== 0 || s.revenueCents !== 0);
+  const providers = a.providers.filter((p) => p.appointments !== 0 || p.revenueCents !== 0);
 
   const totals = series.reduce(
     (acc, p) => {

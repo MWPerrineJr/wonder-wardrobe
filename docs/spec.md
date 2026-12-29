@@ -103,22 +103,37 @@ or explicitly accepted before Build. -->
   the page shows none of these parts, the month included. The server checks the plan for open hours
   and overdue clients; the month's figures are also in the Sales tab, which doesn't need it. Links open
   the dashboard on the right shop and tab, and the setup tour doesn't start by itself then.
-  Below that, analytics cover 7 to 365 days (default 30) on the shop's
-  clock. An AI briefing explains the numbers once the range has enough
+  Below that, analytics cover the last 7 to 365 days (default 30), or dates the owner chooses, on
+  the shop's clock. Chosen dates are whole days, both included, at most 366 and none after today;
+  today counts until now. They're compared with the same number of days just before. They have no
+  AI briefing, because each choice would be a paid AI call. An AI briefing explains the numbers once the range has enough
   appointments. Below that, the page says how many appointments it needs. The AI service is
   sent totals and the names of services and providers, never a client's name. A saved
   briefing is shown until its totals or its sales by service or provider change.
   Clients are counted as on the Clients tab (R11): by account, and walk-ins by the digits of
   their phone number. Cancellations and no-shows aren't visits. Averages per service, provider and
   overall count completed and confirmed appointments only. Capacity compares booked time with the
-  opening hours, to the minute, times the providers active today (at least one), so older periods are approximate.
+  opening hours, to the minute, times the providers active today (at least one), so older periods are approximate. Chosen dates
+  count their own weekdays, and the last so many days an average week.
   A day whose hours were never set counts as 9:00 to 18:00, as booking treats it.
   Sales by service and by provider count a checked-out appointment (R31) as its ticket: what was
   charged after discounts, before tax and tips, on the day of the sale, as in the daily totals
   (R32). One that isn't checked out counts at its list price. None counts twice, also when its sale
-  is outside the range. A voided sale doesn't count. A refund takes its money off on the day it's
+  is outside the range. A voided sale doesn't count, also when it was voided after the range. A refund takes its money off on the day it's
   given, but not the visit. Services are grouped by the name on the ticket, and products are one line.
+  Each product is also listed under that line. Beside both tables is the money per booked hour, for
+  completed and confirmed appointments in the range that have ended: what their tickets charged for
+  services, counted the same way, or the list price, divided by the time booked in the calendar.
+  Extras on a ticket count for the appointment's own service and provider. A ticket without an
+  appointment has no time, so it isn't in it, and the page says so.
   Booked revenue and the overall average ticket stay at list prices.
+  The owner can download these figures as a CSV file: a row for each service, product and provider,
+  with the dates in it. It's made from what the page shows, so the two can't differ. It has no
+  client names, and text a spreadsheet would run as a formula is kept as text.
+  Last, for the past 12 months whatever dates are chosen, the page shows how many clients had their
+  first visit in each month and how many were back on a later day within 60 days. The share counts
+  only clients whose 60 days are over; the others are too early to tell. Deleted accounts are left
+  out. A new shop's regulars look new at first, and the page says so. This part loads on its own.
 - **R10 Feedback.** After an appointment, the customer gets a survey link and
   gives a 1 to 5 rating and a message. Every feedback source is scored in two
   server-side steps: the `score_feedback_fraud` insert trigger (fixed rules),

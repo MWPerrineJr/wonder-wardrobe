@@ -16,10 +16,20 @@ const closed = (weekday: number): SavedHours => ({
 /** Open on Monday only, for 7.5 hours. */
 const HOURS = [day(1, "09:30", "17:00"), ...[0, 2, 3, 4, 5, 6].map(closed)];
 
+const ONE_WEEK = Array<number>(7).fill(1);
+
 describe("capacity", () => {
+  it("counts the weekdays that are in the dates, not an average week", () => {
+    const openMinutes = (weekdayCounts: number[]) =>
+      capacity({ hours: HOURS, bookedMinutes: 0, weekdayCounts, providers: 1 }).openMinutes;
+    assert.equal(openMinutes([0, 2, 1, 0, 0, 0, 0]), 900);
+    assert.equal(openMinutes([1, 0, 1, 1, 1, 1, 1]), 0);
+  });
+
   it("counts half hours", () => {
     assert.equal(
-      capacity({ hours: HOURS, bookedMinutes: 0, days: 7, providers: 1 }).openMinutes,
+      capacity({ hours: HOURS, bookedMinutes: 0, weekdayCounts: ONE_WEEK, providers: 1 })
+        .openMinutes,
       450,
     );
   });
@@ -29,7 +39,7 @@ describe("capacity", () => {
     const { openMinutes, capacityUsedPct } = capacity({
       hours: HOURS,
       bookedMinutes: 3 * 150,
-      days: 7,
+      weekdayCounts: ONE_WEEK,
       providers: 3,
     });
     assert.equal(openMinutes, 1_350);
@@ -37,14 +47,19 @@ describe("capacity", () => {
   });
 
   it("never goes above 100%, and counts one chair when no provider is active", () => {
-    const full = capacity({ hours: HOURS, bookedMinutes: 900, days: 7, providers: 0 });
+    const full = capacity({
+      hours: HOURS,
+      bookedMinutes: 900,
+      weekdayCounts: ONE_WEEK,
+      providers: 0,
+    });
     assert.equal(full.openMinutes, 450);
     assert.equal(full.capacityUsedPct, 100);
   });
 
   it("is zero for a shop that is closed all week", () => {
     const hours = [0, 1, 2, 3, 4, 5, 6].map(closed);
-    const none = capacity({ hours, bookedMinutes: 60, days: 7, providers: 1 });
+    const none = capacity({ hours, bookedMinutes: 60, weekdayCounts: ONE_WEEK, providers: 1 });
     assert.deepEqual(none, { openMinutes: 0, capacityUsedPct: 0 });
   });
 });
@@ -58,7 +73,7 @@ describe("weekHours", () => {
   it("uses the hours booking uses for a day the owner never set", () => {
     const sunday = weekHours([])[0];
     assert.deepEqual(sunday, { weekday: 0, openHour: 9, closeHour: 18, closed: false });
-    const all = capacity({ hours: [], bookedMinutes: 0, days: 7, providers: 1 });
+    const all = capacity({ hours: [], bookedMinutes: 0, weekdayCounts: ONE_WEEK, providers: 1 });
     assert.equal(all.openMinutes, 7 * 9 * 60);
   });
 });

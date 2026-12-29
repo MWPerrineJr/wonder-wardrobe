@@ -176,6 +176,44 @@ test("the note under the capacity chart can be read in full on a phone", async (
   expect(box!.x + box!.width).toBeLessThanOrEqual(PHONE.width);
 });
 
+test("sales per hour can be read on a phone without swiping, beside long names", async ({
+  page,
+}) => {
+  const shop = await openDashboard(page);
+  const name = "Balayage with toner, treatment and a long blow-dry";
+  const renamed = await Promise.all([
+    admin.from("services").update({ name }).eq("shop_id", shop.id),
+    admin.from("providers").update({ display_name: name }).eq("shop_id", shop.id),
+  ]);
+  for (const { error } of renamed) expect(error).toBeNull();
+  await page.goto("/owner/analytics");
+  const headings = page.getByRole("columnheader", { name: "Per hour" });
+  await expect(headings).toHaveCount(2);
+  for (const heading of await headings.all()) {
+    // The table scrolls inside its own box, which hides what's past its edge.
+    const hidden = await heading.evaluate((cell) => {
+      const box = cell.closest("table")!.parentElement!;
+      return cell.getBoundingClientRect().right - box.getBoundingClientRect().right;
+    });
+    expect(hidden).toBeLessThanOrEqual(0);
+  }
+});
+
+test("choosing dates for the numbers fits a phone", async ({ page }) => {
+  await openDashboard(page);
+  await page.goto("/owner/analytics");
+  await page.getByRole("button", { name: "Custom" }).click();
+  const show = page.getByRole("button", { name: "Show" });
+  await show.click();
+  await expect(page.getByText("The AI briefing covers the set periods only")).toBeVisible();
+  // The row of buttons hides what doesn't fit, so the page's own width wouldn't show it.
+  for (const button of [page.getByRole("button", { name: "Custom" }), show]) {
+    const box = await button.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(PHONE.width);
+  }
+  await expectFitsPhone(page, "Analytics with chosen dates");
+});
+
 test("open hours and overdue clients with long names fit a phone", async ({ page }) => {
   const shop = await openDashboard(page);
   const customer = await createUser("customer");

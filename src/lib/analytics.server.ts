@@ -6,21 +6,28 @@ import type { Database } from "@/integrations/supabase/types";
 import { allPages } from "@/lib/all-pages";
 import { capacity, weekHours, type SavedHours } from "@/lib/analytics-capacity";
 import { clientMix, returningVisits, type EarlierVisit, type Visit } from "@/lib/analytics-clients";
+import { bookedTime, withBookedTime, type TimedAppointment } from "@/lib/analytics-hourly";
 import {
+  appointmentProviderRow,
   isBooked,
+  salesByProduct,
   salesByProvider,
   salesByService,
   salesLines,
+  serviceName,
+  serviceRow,
   type Appointment,
   type SaleEntry,
 } from "@/lib/analytics-sales";
 import { isVisit } from "@/lib/clients";
+import type { AnalyticsRange } from "@/lib/analytics-range";
 import { bucketKey, bucketKeys, bucketLabel, shopWeekdayAndHour } from "@/lib/analytics-buckets";
 import { dbError } from "@/lib/db-error";
 import { loadReceipts, type Receipt } from "@/lib/received-money.server";
 import {
   granularityForDays,
   type HeatmapCell,
+  type ProductRow,
   type ProviderRow,
   type SeriesPoint,
   type ServiceRow,
@@ -31,7 +38,7 @@ import {
 
 type Client = SupabaseClient<Database>;
 
-type BookingRow = Visit & Appointment & { starts_at: string; ends_at: string };
+type BookingRow = Visit & Appointment & TimedAppointment;
 
 function trend(current: number, previous: number): TrendValue {
   return { current, previous };
@@ -53,99 +60,121 @@ function ratingAverage(values: number[]): number {
   return values.length === 0 ? 0 : values.reduce((a, b) => a + b, 0) / values.length;
 }
 
+/** A sale in the range that was voided after it still never happened (R31). */
+async function loadVoidsSince(supabase: Client, shopId: string, since: Date): Promise<SaleEntry[]> {
+  const voids = await allPages("analytics", (from, to) =>
+    supabase
+      .from("sales")
+      .select("id, kind, corrects_sale_id")
+      .eq("shop_id", shopId)
+      .eq("kind", "void")
+      .gte("created_at", since.toISOString())
+      .order("id")
+      .range(from, to),
+  );
+  return voids.map((entry) => ({ ...entry, items: [] }));
+}
+
 export async function buildShopAnalytics(
   supabase: Client,
-  options: { shopId: string; days: number; timeZone: string },
+  options: { shopId: string; range: AnalyticsRange; timeZone: string },
 ): Promise<Omit<ShopAnalytics, "locked">> {
-  const { shopId, days, timeZone } = options;
+  const { shopId, range, timeZone } = options;
+  const { start, end, previousStart: prevStart, days } = range;
   const granularity = granularityForDays(days);
-  const end = new Date();
-  const start = new Date(end.getTime() - days * 86400000);
-  const prevStart = new Date(start.getTime() - days * 86400000);
 
   const sel = (s: string): string => s;
 
-  const [all, servicesRes, providersRes, hoursRes, invites, priorVisits, receipts, sales] =
-    await Promise.all([
-      allPages("analytics", (from, to) =>
-        supabase
-          .from("bookings")
-          .select(
-            sel(
-              "id, starts_at, ends_at, status, price_cents, service_id, provider_id, customer_id, customer_name, customer_phone, source, sales(kind)",
-            ),
-          )
-          .eq("shop_id", shopId)
-          .gte("starts_at", prevStart.toISOString())
-          .lte("starts_at", end.toISOString())
-          .order("starts_at", { ascending: true })
-          .order("id")
-          .range(from, to)
-          .returns<BookingRow[]>(),
-      ),
+  const [
+    all,
+    servicesRes,
+    providersRes,
+    hoursRes,
+    invites,
+    priorVisits,
+    receipts,
+    sales,
+    laterVoids,
+  ] = await Promise.all([
+    allPages("analytics", (from, to) =>
       supabase
-        .from("services")
-        .select(sel("id, name"))
+        .from("bookings")
+        .select(
+          sel(
+            "id, starts_at, ends_at, status, price_cents, service_id, provider_id, customer_id, customer_name, customer_phone, source, sales(kind, items:sale_items(kind, total_cents, tax_cents, provider_id, provider_name))",
+          ),
+        )
         .eq("shop_id", shopId)
-        .returns<{ id: string; name: string }[]>(),
+        .gte("starts_at", prevStart.toISOString())
+        .lt("starts_at", end.toISOString())
+        .order("starts_at", { ascending: true })
+        .order("id")
+        .range(from, to)
+        .returns<BookingRow[]>(),
+    ),
+    supabase
+      .from("services")
+      .select(sel("id, name"))
+      .eq("shop_id", shopId)
+      .returns<{ id: string; name: string }[]>(),
+    supabase
+      .from("providers")
+      .select(sel("id, display_name, is_active"))
+      .eq("shop_id", shopId)
+      .returns<{ id: string; display_name: string; is_active: boolean }[]>(),
+    supabase
+      .from("shop_hours")
+      .select(sel("weekday, open_time, close_time, is_closed"))
+      .eq("shop_id", shopId)
+      .returns<{ weekday: number; open_time: string; close_time: string; is_closed: boolean }[]>(),
+    allPages("analytics", (from, to) =>
       supabase
-        .from("providers")
-        .select(sel("id, display_name, is_active"))
+        .from("survey_invites")
+        .select(sel("id, provider_id, sent_at, responded_at, feedback_id, rating_hint"))
         .eq("shop_id", shopId)
-        .returns<{ id: string; display_name: string; is_active: boolean }[]>(),
-      supabase
-        .from("shop_hours")
-        .select(sel("weekday, open_time, close_time, is_closed"))
-        .eq("shop_id", shopId)
+        .gte("sent_at", start.toISOString())
+        .lt("sent_at", end.toISOString())
+        .order("id")
+        .range(from, to)
         .returns<
-          { weekday: number; open_time: string; close_time: string; is_closed: boolean }[]
+          {
+            id: string;
+            provider_id: string | null;
+            sent_at: string;
+            responded_at: string | null;
+            feedback_id: string | null;
+            rating_hint: number | null;
+          }[]
         >(),
-      allPages("analytics", (from, to) =>
-        supabase
-          .from("survey_invites")
-          .select(sel("id, provider_id, sent_at, responded_at, feedback_id, rating_hint"))
-          .eq("shop_id", shopId)
-          .gte("sent_at", start.toISOString())
-          .order("id")
-          .range(from, to)
-          .returns<
-            {
-              id: string;
-              provider_id: string | null;
-              sent_at: string;
-              responded_at: string | null;
-              feedback_id: string | null;
-              rating_hint: number | null;
-            }[]
-          >(),
-      ),
-      allPages("analytics", (from, to) =>
-        supabase
-          .from("bookings")
-          .select(sel("id, status, customer_id, customer_name, customer_phone, source"))
-          .eq("shop_id", shopId)
-          .lt("starts_at", start.toISOString())
-          .order("id")
-          .range(from, to)
-          .returns<EarlierVisit[]>(),
-      ),
-      loadReceipts(supabase, shopId, prevStart, end),
-      allPages("analytics", (from, to) =>
-        supabase
-          .from("sales")
-          .select(
-            sel(
-              "id, kind, corrects_sale_id, items:sale_items(kind, name, provider_id, provider_name, quantity, total_cents, tax_cents)",
-            ),
-          )
-          .eq("shop_id", shopId)
-          .gte("created_at", start.toISOString())
-          .lte("created_at", end.toISOString())
-          .order("id")
-          .range(from, to)
-          .returns<SaleEntry[]>(),
-      ),
-    ]);
+    ),
+    allPages("analytics", (from, to) =>
+      supabase
+        .from("bookings")
+        .select(sel("id, status, customer_id, customer_name, customer_phone, source"))
+        .eq("shop_id", shopId)
+        .lt("starts_at", start.toISOString())
+        .order("id")
+        .range(from, to)
+        .returns<EarlierVisit[]>(),
+    ),
+    loadReceipts(supabase, shopId, prevStart, end),
+    allPages("analytics", (from, to) =>
+      supabase
+        .from("sales")
+        .select(
+          sel(
+            "id, kind, corrects_sale_id, items:sale_items(kind, name, provider_id, provider_name, quantity, total_cents, tax_cents)",
+          ),
+        )
+        .eq("shop_id", shopId)
+        .gte("created_at", start.toISOString())
+        .lt("created_at", end.toISOString())
+        .order("id")
+        .range(from, to)
+        .returns<SaleEntry[]>(),
+    ),
+    loadVoidsSince(supabase, shopId, end),
+  ]);
 
   for (const res of [servicesRes, providersRes, hoursRes]) {
     if (res.error) throw dbError(res.error, "analytics");
@@ -171,6 +200,7 @@ export async function buildShopAnalytics(
       // Suspected fake reviews stay out of ratings until the owner releases them.
       .eq("is_quarantined", false)
       .gte("created_at", start.toISOString())
+      .lt("created_at", end.toISOString())
       .order("id")
       .range(from, to)
       .returns<{ id: string; rating: number | null; sentiment_label: string | null }[]>(),
@@ -178,7 +208,7 @@ export async function buildShopAnalytics(
   const feedbackRating = new Map(feedback.map((f) => [f.id, f.rating]));
 
   // ---------- time series ----------
-  const keys = bucketKeys(start, end, granularity, timeZone);
+  const keys = bucketKeys(start, new Date(end.getTime() - 1), granularity, timeZone);
   const byBucket = new Map<string, BookingRow[]>(keys.map((k) => [k, []]));
   for (const b of current) {
     const key = bucketKey(b.starts_at, granularity, timeZone);
@@ -216,14 +246,24 @@ export async function buildShopAnalytics(
   });
 
   // ---------- per-service ----------
-  const sold = salesLines(current, sales, serviceNames);
-  const services: ServiceRow[] = salesByService(sold).map((row) => ({
+  const sold = salesLines(current, [...sales, ...laterVoids], serviceNames);
+  const now = new Date();
+  const serviceTime = bookedTime(current, (b) => serviceRow(serviceName(b, serviceNames)), now);
+  const services: ServiceRow[] = withBookedTime(salesByService(sold), serviceTime).map((row) => ({
     id: row.id,
     name: row.name,
     bookings: row.count,
     revenueCents: row.salesCents,
     avgPriceCents: row.averageCents,
     sharePct: row.sharePct,
+    time: row.time,
+  }));
+  const products: ProductRow[] = salesByProduct(sold).map((row) => ({
+    id: row.id,
+    name: row.name,
+    sold: row.count,
+    cents: row.salesCents,
+    avgCents: row.averageCents,
   }));
 
   // ---------- per-provider ----------
@@ -238,7 +278,11 @@ export async function buildShopAnalytics(
     providerRatings.set(invite.provider_id, list);
   }
 
-  const providers: ProviderRow[] = salesByProvider(sold, providerNames).map((row) => {
+  const providerTime = bookedTime(current, (b) => appointmentProviderRow(b, providerNames), now);
+  const providers: ProviderRow[] = withBookedTime(
+    salesByProvider(sold, providerNames),
+    providerTime,
+  ).map((row) => {
     const ratings = providerRatings.get(row.id) ?? [];
     return {
       id: row.id,
@@ -248,6 +292,7 @@ export async function buildShopAnalytics(
       avgTicketCents: row.averageCents,
       avgRating: ratings.length === 0 ? null : ratingAverage(ratings),
       sharePct: row.sharePct,
+      time: row.time,
     };
   });
 
@@ -310,13 +355,13 @@ export async function buildShopAnalytics(
   const { openMinutes, capacityUsedPct } = capacity({
     hours,
     bookedMinutes,
-    days,
+    weekdayCounts: range.weekdayCounts,
     providers: (providersRes.data ?? []).filter((p) => p.is_active).length,
   });
 
   // ---------- KPIs ----------
   const completedShare = (rows: BookingRow[]) => {
-    const finished = rows.filter((b) => new Date(b.ends_at) <= end);
+    const finished = rows.filter((b) => new Date(b.ends_at) <= now);
     return finished.length === 0
       ? 0
       : (finished.filter((b) => b.status === "completed").length / finished.length) * 100;
@@ -354,6 +399,7 @@ export async function buildShopAnalytics(
     },
     series,
     services,
+    products,
     providers,
     surveys,
     utilization: {

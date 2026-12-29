@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createHmac, randomUUID } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 
@@ -219,6 +220,16 @@ export async function addBooking(
       .select("*")
       .single(),
   );
+}
+
+/** Nobody can change a saved sale, not even the server, so this goes to the test database itself. */
+export function moveSale(id: string, madeAt: Date) {
+  const sql = `UPDATE public.sales SET created_at = '${madeAt.toISOString()}' WHERE id = '${id}'`;
+  const psql = ["psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-c", sql];
+  const output = execFileSync("docker", ["exec", "supabase_db_wonder-wardrobe-e2e", ...psql], {
+    encoding: "utf8",
+  });
+  if (!output.includes("UPDATE 1")) throw new Error(`Sale ${id} was not moved: ${output}`);
 }
 
 export async function bookingById(id: string) {

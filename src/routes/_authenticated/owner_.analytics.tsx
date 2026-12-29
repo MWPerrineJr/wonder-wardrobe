@@ -14,12 +14,17 @@ import {
   SurveyPanel,
   UtilizationHeatmap,
 } from "@/components/analytics/charts";
+import { ClientReturn } from "@/components/analytics/client-return";
 import { AnalyticsInsights } from "@/components/analytics/insights";
+import { RangePicker } from "@/components/analytics/range-picker";
 import { KpiCard, money, pct } from "@/components/analytics/shared";
 import { ThisWeek } from "@/components/analytics/this-week";
+import { DownloadButton } from "@/components/download-button";
 import { PaymentTestModeBanner } from "@/components/payment-test-banner";
 import { getShopAnalytics } from "@/lib/analytics.functions";
-import { ANALYTICS_RANGES } from "@/lib/analytics-types";
+import { analyticsCsv, analyticsFileName } from "@/lib/analytics-csv";
+import type { AnalyticsPeriod } from "@/lib/analytics-range";
+import { toShopDate } from "@/lib/booking-time";
 import { getMyShops } from "@/lib/shops.functions";
 import { getStripeEnvironment } from "@/lib/stripe";
 
@@ -60,17 +65,10 @@ export const Route = createFileRoute("/_authenticated/owner_/analytics")({
   component: AnalyticsPage,
 });
 
-const RANGE_LABELS: Record<number, string> = {
-  7: "7 days",
-  30: "30 days",
-  90: "90 days",
-  365: "12 months",
-};
-
 function AnalyticsPage() {
   const { data: shops } = useSuspenseQuery(myShopsQuery);
   const [selectedId, setSelectedId] = useState<string | null>(shops[0]?.id ?? null);
-  const [days, setDays] = useState<number>(30);
+  const [period, setPeriod] = useState<AnalyticsPeriod>({ days: 30 });
 
   if (shops.length === 0) {
     return (
@@ -152,12 +150,16 @@ function AnalyticsPage() {
 
         <ThisWeek key={selected.id} shop={selected} />
 
-        <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 mt-4">
           <h2 className="font-headline-md text-headline-md text-on-surface">Your numbers</h2>
-          <RangeButtons days={days} onChoose={setDays} />
+          <RangePicker
+            period={period}
+            today={toShopDate(new Date(), selected.timezone)}
+            onChoose={setPeriod}
+          />
         </div>
         <CatchBoundary
-          getResetKey={() => `${selected.id}-${days}`}
+          getResetKey={() => `${selected.id}-${JSON.stringify(period)}`}
           errorComponent={({ error }) => (
             <p className="text-on-surface-variant">
               Your numbers couldn't load: {(error as Error).message}
@@ -165,42 +167,29 @@ function AnalyticsPage() {
           )}
         >
           <Suspense fallback={<p className="text-on-surface-variant">Loading your numbers…</p>}>
-            <AnalyticsContent shopId={selected.id} days={days} />
+            <AnalyticsContent shopId={selected.id} timeZone={selected.timezone} period={period} />
           </Suspense>
         </CatchBoundary>
+        <ClientReturn key={`return-${selected.id}`} shopId={selected.id} />
       </main>
     </div>
   );
 }
 
-function RangeButtons({ days, onChoose }: { days: number; onChoose: (days: number) => void }) {
-  return (
-    <div className="flex rounded-lg border border-border-subtle bg-surface overflow-hidden">
-      {ANALYTICS_RANGES.map((r) => (
-        <button
-          key={r}
-          type="button"
-          aria-pressed={days === r}
-          onClick={() => onChoose(r)}
-          className={`px-3 py-2 text-label-sm transition-colors ${
-            days === r
-              ? "bg-primary text-on-primary font-semibold"
-              : "text-on-surface-variant hover:text-on-surface"
-          }`}
-        >
-          {RANGE_LABELS[r]}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function AnalyticsContent({ shopId, days }: { shopId: string; days: number }) {
+function AnalyticsContent({
+  shopId,
+  timeZone,
+  period,
+}: {
+  shopId: string;
+  timeZone: string;
+  period: AnalyticsPeriod;
+}) {
   const { data } = useSuspenseQuery(
     queryOptions({
-      queryKey: ["owner", "analytics", shopId, days],
+      queryKey: ["owner", "analytics", shopId, period],
       queryFn: () =>
-        getShopAnalytics({ data: { shopId, days, environment: getStripeEnvironment() } }),
+        getShopAnalytics({ data: { shopId, ...period, environment: getStripeEnvironment() } }),
     }),
   );
 
@@ -208,11 +197,25 @@ function AnalyticsContent({ shopId, days }: { shopId: string; days: number }) {
     return <AnalyticsUpgradePanel shopId={shopId} />;
   }
 
-  const { kpis, series, services, providers, surveys, utilization, retention } = data;
+  const { kpis, series, services, products, providers, surveys, utilization, retention } = data;
 
   return (
     <>
-      <AnalyticsInsights shopId={shopId} days={days} />
+      <div className="self-start md:self-end">
+        <DownloadButton
+          label="Download these numbers"
+          fileName={analyticsFileName(data, timeZone)}
+          emptyMessage="There are no sales in these dates to download."
+          load={async () => analyticsCsv(data, timeZone)}
+        />
+      </div>
+      {"days" in period ? (
+        <AnalyticsInsights shopId={shopId} days={period.days} />
+      ) : (
+        <p className="text-label-sm text-on-surface-variant">
+          The AI briefing covers the set periods only, not dates you choose.
+        </p>
+      )}
 
       <section className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <KpiCard
@@ -263,7 +266,7 @@ function AnalyticsContent({ shopId, days }: { shopId: string; days: number }) {
         <RetentionPanel retention={retention} />
       </div>
 
-      <ServicePerformance services={services} />
+      <ServicePerformance services={services} products={products} />
       <ProviderPerformance providers={providers} />
 
       <div className="grid grid-cols-1 gap-gutter lg:grid-cols-2">
