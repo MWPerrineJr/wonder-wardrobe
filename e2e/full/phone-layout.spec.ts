@@ -176,6 +176,21 @@ test("the note under the capacity chart can be read in full on a phone", async (
   expect(box!.x + box!.width).toBeLessThanOrEqual(PHONE.width);
 });
 
+test("choosing dates for the numbers fits a phone", async ({ page }) => {
+  await openDashboard(page);
+  await page.goto("/owner/analytics");
+  await page.getByRole("button", { name: "Custom" }).click();
+  const show = page.getByRole("button", { name: "Show" });
+  await show.click();
+  await expect(page.getByText("The AI briefing covers the set periods only")).toBeVisible();
+  // The row of buttons hides what doesn't fit, so the page's own width wouldn't show it.
+  for (const button of [page.getByRole("button", { name: "Custom" }), show]) {
+    const box = await button.boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(PHONE.width);
+  }
+  await expectFitsPhone(page, "Analytics with chosen dates");
+});
+
 test("open hours and overdue clients with long names fit a phone", async ({ page }) => {
   const shop = await openDashboard(page);
   const customer = await createUser("customer");

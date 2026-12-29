@@ -2,7 +2,7 @@ import type { Granularity } from "./analytics-types.ts";
 import { addDays, formatShopTime, toShopDate } from "./booking-time.ts";
 
 /** 0 is Sunday, for a YYYY-MM-DD date. */
-function weekdayOf(date: string): number {
+export function weekdayOf(date: string): number {
   return new Date(`${date}T00:00:00Z`).getUTCDay();
 }
 

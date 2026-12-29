@@ -9,7 +9,7 @@ type Client = SupabaseClient<Database>;
 export type Receipt = { at: string; cents: number };
 
 /**
- * What the shop received between two moments: sales, voids and refunds at checkout, and
+ * What the shop received from one moment until just before another: sales, voids and refunds at checkout, and
  * online payments and refunds on the day each was made (R32). A deposit is counted once,
  * from its booking; a sale holds only what was paid at checkout.
  */
@@ -28,7 +28,7 @@ export async function loadReceipts(
         .select("at:created_at, cents:due_cents")
         .eq("shop_id", shopId)
         .gte("created_at", from)
-        .lte("created_at", until)
+        .lt("created_at", until)
         .order("id")
         .range(first, last),
     ),
@@ -38,7 +38,7 @@ export async function loadReceipts(
         .select("at:paid_at, cents:amount_paid_cents")
         .eq("shop_id", shopId)
         .gte("paid_at", from)
-        .lte("paid_at", until)
+        .lt("paid_at", until)
         .order("id")
         .range(first, last),
     ),
@@ -48,7 +48,7 @@ export async function loadReceipts(
         .select("at:refunded_at, cents:refunded_cents")
         .eq("shop_id", shopId)
         .gte("refunded_at", from)
-        .lte("refunded_at", until)
+        .lt("refunded_at", until)
         .order("id")
         .range(first, last),
     ),

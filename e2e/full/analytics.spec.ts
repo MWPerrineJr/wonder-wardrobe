@@ -12,6 +12,7 @@ import {
   createUser,
   expect,
   fillSignIn,
+  moveSale,
   runJob,
   test,
 } from "./helpers";
@@ -364,6 +365,108 @@ test("the AI briefing is written again when sales move between providers", async
   expect(briefingRequests(name)).toHaveLength(2);
 });
 
+const ANALYTICS = ["/src/lib/analytics.functions.ts", "getShopAnalytics"] as const;
+
+test("chosen dates count whole days on the shop's clock, and nothing outside them", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial({ timeZone: SHOP_ZONE });
+  const customer = await createUser("customer");
+  const today = toShopDate(new Date(), SHOP_ZONE);
+  const [from, to] = [addDays(today, -20), addDays(today, -11)];
+  const inside = [toInstant(from, "00:00", SHOP_ZONE), toInstant(to, "23:30", SHOP_ZONE)];
+  const outside = [
+    toInstant(addDays(from, -1), "23:30", SHOP_ZONE),
+    toInstant(addDays(to, 1), "00:00", SHOP_ZONE),
+  ];
+  const visits = [];
+  for (const startsAt of [...inside, ...outside]) {
+    visits.push(await addBooking(shop, customer.id, startsAt, { status: "confirmed" }));
+  }
+  const rated = [
+    ...inside.map((at) => ({ at, rating: 5 })),
+    ...outside.map((at) => ({ at, rating: 1 })),
+  ];
+  const saved = await Promise.all([
+    admin
+      .from("customer_feedback")
+      .insert(
+        rated.map((r) => ({ shop_id: shop.id, rating: r.rating, created_at: r.at.toISOString() })),
+      ),
+    admin.from("survey_invites").insert(
+      rated.map((r) => ({
+        shop_id: shop.id,
+        customer_email: customer.email,
+        sent_at: r.at.toISOString(),
+      })),
+    ),
+  ]);
+  for (const { error } of saved) expect(error).toBeNull();
+
+  await page.goto("/auth?next=/account");
+  await fillSignIn(page, shop.owner.email);
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  const call = async (path: string, name: string, data: object) => {
+    const outcome = await callServerFn(page, path, name, { shopId: shop.id, ...data });
+    expect(outcome).toMatch(/^returned/);
+    return JSON.parse(outcome.slice("returned ".length));
+  };
+  // Sold for $30 inside the dates, and voided today: after them.
+  const { saleId } = await call("/src/lib/checkout.functions.ts", "completeSale", {
+    bookingId: visits[0]!.id,
+    requestId: randomUUID(),
+    lines: [{ type: "booked", providerId: null }],
+    discountCents: 1000,
+    tipCents: 0,
+    tipProviderId: null,
+    payments: [{ method: "cash", amountCents: 3000 }],
+    expectedDueCents: 3000,
+  });
+  moveSale(saleId, inside[0]!);
+  await call("/src/lib/daily-totals.functions.ts", "voidSale", { saleId, requestId: randomUUID() });
+
+  const analytics: ShopAnalytics = await call(...ANALYTICS, { from, to });
+  expect(analytics.kpis.appointments).toEqual({ current: 2, previous: 1 });
+  expect(analytics.kpis.avgRating).toEqual({ current: 5, previous: 1 });
+  // The money came in on that day, and went back on another one.
+  expect(analytics.kpis.revenueCollectedCents.current).toBe(3000);
+  expect(analytics.series.map((day) => day.bucket)).toEqual(
+    Array.from({ length: 10 }, (_, i) => addDays(from, i)),
+  );
+  expect(analytics.surveys.invitesSent).toBe(2);
+  expect(analytics.surveys.ratingCounts).toContainEqual({ rating: 5, count: 2 });
+  expect(analytics.surveys.ratingCounts).toContainEqual({ rating: 1, count: 0 });
+  // The voided sale never happened, so both appointments count once, at their list price.
+  expect(analytics.services.map((s) => [s.name, s.bookings, s.revenueCents])).toEqual([
+    ["Test Cut", 2, 8000],
+  ]);
+  expect(analytics.utilization.openMinutes).toBe(10 * 9 * 60);
+
+  const refused = (data: object) => callServerFn(page, ...ANALYTICS, { shopId: shop.id, ...data });
+  expect(await refused({ from: today, to: addDays(today, 1) })).toBe(
+    "threw Dates can't be after today.",
+  );
+  expect(await refused({ from })).toMatch(/^threw .*both dates/s);
+
+  await page.goto("/owner/analytics");
+  await expect(page.getByRole("button", { name: "30 days" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "Custom" }).click();
+  await page.getByLabel("From").fill(from);
+  await page.getByLabel("To", { exact: true }).fill(to);
+  await page.getByRole("button", { name: "Show" }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Test Cut" })).toContainText("$80");
+  await expect(page.getByText("The AI briefing covers the set periods only")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Custom" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "7 days" }).click();
+  await expect(page.getByLabel("From")).toHaveCount(0);
+});
+
 const FILL_WEEK = ["/src/lib/fill-week.functions.ts", "getFillWeek"] as const;
 
 test("the page opens with the month's money, open hours and overdue clients", async ({ page }) => {
@@ -444,7 +547,9 @@ test("the page opens with the month's money, open hours and overdue clients", as
   await expect(rows.filter({ hasText: /^Profit\$/ })).toHaveText("Profit$30.00");
 });
 
-test("open hours and overdue clients are only for the owner, with a plan", async ({ page }) => {
+test("the numbers, open hours and overdue clients are only for the owner, with a plan", async ({
+  page,
+}) => {
   const shop = await createShopOnTrial();
   const other = await createShopOnTrial();
   const ended = await createShopOnTrial();
@@ -456,11 +561,19 @@ test("open hours and overdue clients are only for the owner, with a plan", async
   await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
   expect(await callServerFn(page, ...FILL_WEEK, { shopId: shop.id })).toContain('"locked":false');
   expect(await callServerFn(page, ...FILL_WEEK, { shopId: other.id })).toBe("threw Not your shop");
+  const yesterday = addDays(toShopDate(new Date(), "America/Chicago"), -1);
+  const dates = { from: yesterday, to: yesterday };
+  expect(await callServerFn(page, ...ANALYTICS, { shopId: other.id, ...dates })).toBe(
+    "threw Not your shop",
+  );
 
   const moved = await admin.from("shops").update({ owner_id: shop.owner.id }).eq("id", ended.id);
   expect(moved.error).toBeNull();
   expect(await callServerFn(page, ...FILL_WEEK, { shopId: ended.id })).toBe(
     'returned {"locked":true}',
+  );
+  expect(await callServerFn(page, ...ANALYTICS, { shopId: ended.id, ...dates })).toContain(
+    '"locked":true',
   );
 });
 

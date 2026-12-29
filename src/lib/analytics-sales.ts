@@ -78,7 +78,7 @@ export function salesLines(
   return [...atListPrice, ...withoutVoided(sales).flatMap(ticketLines)];
 }
 
-/** A voided sale never happened. Its void is always later, so it's always in the list too. */
+/** A voided sale never happened. The list must hold its void, also when that came after the range. */
 function withoutVoided(sales: readonly SaleEntry[]): SaleEntry[] {
   const voids = sales.filter((entry) => entry.kind === "void");
   const voidedIds = new Set(voids.map((entry) => entry.corrects_sale_id));

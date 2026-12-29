@@ -66,12 +66,13 @@ async function loadInsights(
   if (!gate.data) return { state: "locked" };
 
   const { buildShopAnalytics } = await import("@/lib/analytics.server");
+  const { analyticsRange } = await import("@/lib/analytics-range");
   const { buildInsightFacts, generateBriefing } = await import("@/lib/analytics-insights.server");
   const { FEEDBACK_MODEL, classifyGatewayError } = await import("@/lib/ai.server");
 
   const analytics = await buildShopAnalytics(supabase, {
     shopId: data.shopId,
-    days: data.days,
+    range: analyticsRange({ days: data.days }, shopRes.data.timezone, new Date()),
     timeZone: shopRes.data.timezone,
   });
   const facts = buildInsightFacts(analytics);

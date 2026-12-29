@@ -46,8 +46,8 @@ November                  9   2 of 4 so far, 5 too early to tell
    counting back from this moment.
 9. **No AI briefing for custom dates.** Briefings are saved per range length, so custom dates would
    overwrite the others, and each new choice would be a paid AI call.
-10. **Capacity counts the real days in the dates chosen**, instead of an average week. For the four
-    buttons the figure can move slightly.
+10. **Capacity counts the real days in the dates chosen**, instead of an average week. The four
+    buttons keep the average week (see the deviations log).
 11. **The download is one simple table**: one row for each service, product and provider, with a
     column saying which it is. The dates are in it too. Sales, refunds and tips one by one are
     already in Sales → Download sales.
@@ -78,7 +78,7 @@ November                  9   2 of 4 so far, 5 too early to tell
 
 ## Order of work
 
-### Phase 1: custom dates — to do
+### Phase 1: custom dates — done
 
 First, because every other figure uses the dates. The range module, an end for every query, sales
 voided later, real days for capacity, then the date fields. No briefing for custom dates.
@@ -128,6 +128,17 @@ The file, phone layout, screenshots in light and dark, the spec, a speed test, a
 
 ## Deviations log
 
-| Date | What changed from the plan | Why |
-| ---- | -------------------------- | --- |
-|      |                            |     |
+| Date       | What changed from the plan                                                                                                        | Why                                                                                                                              |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-29 | The four buttons keep an average week for capacity. Only chosen dates count their own weekdays                                    | Real days would change the figure from day to day, and that figure decides when a briefing is written again: extra paid AI calls |
+| 2026-12-29 | More files: `received-money.server.ts` (its end is no longer included), `analytics-buckets.ts`, `analytics-insights.functions.ts` | Money received at midnight would count on both days                                                                              |
+| 2026-12-29 | More files: `e2e/full/helpers.ts` can move a sale to another day, in the test database only                                       | A saved sale can't be changed, so a void after the dates couldn't be tested                                                      |
+
+## Review decisions
+
+2026-12-29, phase 1 (Claude against `REVIEW.md`, and Codex):
+
+| Finding                                                                              | From                | Decision                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------ | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chosen dates load every later void of the shop, not only those of sales in the range | Codex               | Kept. Voids correct mistakes, so there are few, and only three short fields of each are loaded. The page already reads every earlier appointment. Asking by sale would need a second round of requests. The speed test in phase 4 includes it |
+| The "Your numbers" heading sits halfway down beside the date fields                  | Claude, screenshots | Fixed                                                                                                                                                                                                                                         |
