@@ -19,8 +19,10 @@ import { AnalyticsInsights } from "@/components/analytics/insights";
 import { RangePicker } from "@/components/analytics/range-picker";
 import { KpiCard, money, pct } from "@/components/analytics/shared";
 import { ThisWeek } from "@/components/analytics/this-week";
+import { DownloadButton } from "@/components/download-button";
 import { PaymentTestModeBanner } from "@/components/payment-test-banner";
 import { getShopAnalytics } from "@/lib/analytics.functions";
+import { analyticsCsv, analyticsFileName } from "@/lib/analytics-csv";
 import type { AnalyticsPeriod } from "@/lib/analytics-range";
 import { toShopDate } from "@/lib/booking-time";
 import { getMyShops } from "@/lib/shops.functions";
@@ -165,7 +167,7 @@ function AnalyticsPage() {
           )}
         >
           <Suspense fallback={<p className="text-on-surface-variant">Loading your numbers…</p>}>
-            <AnalyticsContent shopId={selected.id} period={period} />
+            <AnalyticsContent shopId={selected.id} timeZone={selected.timezone} period={period} />
           </Suspense>
         </CatchBoundary>
         <ClientReturn key={`return-${selected.id}`} shopId={selected.id} />
@@ -174,7 +176,15 @@ function AnalyticsPage() {
   );
 }
 
-function AnalyticsContent({ shopId, period }: { shopId: string; period: AnalyticsPeriod }) {
+function AnalyticsContent({
+  shopId,
+  timeZone,
+  period,
+}: {
+  shopId: string;
+  timeZone: string;
+  period: AnalyticsPeriod;
+}) {
   const { data } = useSuspenseQuery(
     queryOptions({
       queryKey: ["owner", "analytics", shopId, period],
@@ -191,6 +201,14 @@ function AnalyticsContent({ shopId, period }: { shopId: string; period: Analytic
 
   return (
     <>
+      <div className="self-start md:self-end">
+        <DownloadButton
+          label="Download these numbers"
+          fileName={analyticsFileName(data, timeZone)}
+          emptyMessage="There are no sales in these dates to download."
+          load={async () => analyticsCsv(data, timeZone)}
+        />
+      </div>
       {"days" in period ? (
         <AnalyticsInsights shopId={shopId} days={period.days} />
       ) : (

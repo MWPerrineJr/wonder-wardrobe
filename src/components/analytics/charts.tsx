@@ -17,6 +17,7 @@ import {
   YAxis,
 } from "recharts";
 
+import { PRODUCTS_ROW_ID } from "@/lib/analytics-sales";
 import type {
   BookedTime,
   ProductRow,
@@ -341,7 +342,7 @@ export function ServicePerformance({
                       </td>
                       <HoursCell time={row.time} />
                     </tr>
-                    {row.id === "products" && <ProductRows products={products} />}
+                    {row.id === PRODUCTS_ROW_ID && <ProductRows products={products} />}
                   </Fragment>
                 ))}
               </tbody>

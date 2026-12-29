@@ -273,6 +273,21 @@ test("sales by service and provider are what the tickets charged, each counted o
     "$184",
     "1.5",
   ]);
+
+  // The file holds the same figures, and nobody's name but the provider's.
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download these numbers" }).click();
+  const file = await download;
+  const today = toShopDate(new Date(), "America/Chicago");
+  const dates = `${addDays(today, -30)},${today}`;
+  expect(file.suggestedFilename()).toBe(`analytics-${dates.replace(",", "-to-")}.csv`);
+  let csv = "";
+  for await (const chunk of await file.createReadStream()) csv += chunk;
+  expect(csv.trimEnd().split("\r\n").slice(1)).toEqual([
+    `${dates},Service,Test Cut,4,152.00,38.00,1.50,74.67`,
+    `${dates},Product,Oil,4,32.00,8.00,,`,
+    `${dates},Provider,Test Provider,4,184.00,46.00,1.50,74.67`,
+  ]);
 });
 
 test("the AI briefing is sent no client's name, and replaces one written before that", async ({
@@ -481,6 +496,14 @@ test("chosen dates count whole days on the shop's clock, and nothing outside the
     "aria-pressed",
     "true",
   );
+  // The browser refuses dates in the wrong order, so the numbers stay.
+  await page.getByLabel("To", { exact: true }).fill(addDays(from, -1));
+  await page.getByRole("button", { name: "Show" }).click();
+  expect(await page.getByLabel("From").evaluate((e: HTMLInputElement) => e.validity.valid)).toBe(
+    false,
+  );
+  await expect(page.getByRole("row").filter({ hasText: "Test Cut" })).toContainText("$80");
+  await expect(page.getByText(/couldn't load/)).toHaveCount(0);
   await page.getByRole("button", { name: "7 days" }).click();
   await expect(page.getByLabel("From")).toHaveCount(0);
 });

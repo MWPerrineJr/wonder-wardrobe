@@ -127,6 +127,9 @@ or explicitly accepted before Build. -->
   Extras on a ticket count for the appointment's own service and provider. A ticket without an
   appointment has no time, so it isn't in it, and the page says so.
   Booked revenue and the overall average ticket stay at list prices.
+  The owner can download these figures as a CSV file: a row for each service, product and provider,
+  with the dates in it. It's made from what the page shows, so the two can't differ. It has no
+  client names, and text a spreadsheet would run as a formula is kept as text.
   Last, for the past 12 months whatever dates are chosen, the page shows how many clients had their
   first visit in each month and how many were back on a later day within 60 days. The share counts
   only clients whose 60 days are over; the others are too early to tell. Deleted accounts are left

@@ -3,6 +3,7 @@ import { isCheckedOut } from "./checked-out.ts";
 
 const BOOKED_STATUSES = new Set(["completed", "confirmed"]);
 const PRODUCTS = "Products";
+export const PRODUCTS_ROW_ID = "products";
 
 /** Not a cancellation or no-show, and not still waiting for a payment. */
 export const isBooked = (booking: { status: string }): boolean =>
@@ -109,7 +110,7 @@ export const serviceRow = (name: string) => ({ id: `service:${name}`, name });
 export function salesByService(lines: readonly SalesLine[]): SalesRow[] {
   return salesRows(
     lines,
-    (line) => (line.isProduct ? { id: "products", name: PRODUCTS } : serviceRow(line.name)),
+    (line) => (line.isProduct ? { id: PRODUCTS_ROW_ID, name: PRODUCTS } : serviceRow(line.name)),
     unitsSold,
   );
 }

@@ -87,7 +87,7 @@ voided later, real days for capacity, then the date fields. No briefing for cust
 
 ### Phase 3: do new clients come back — done
 
-### Phase 4: download, and finish — to do
+### Phase 4: download, and finish — done; the preview check is Michael's
 
 The file, phone layout, screenshots in light and dark, the spec, a speed test, all checks, reviews.
 
@@ -102,6 +102,8 @@ The file, phone layout, screenshots in light and dark, the spec, a speed test, a
 - **Small numbers:** one long appointment can decide a service's figure. The hours are shown beside it.
 - **Slower:** the return table reads every visit. It loads apart from the charts. Measured with 5,000
   appointments before release.
+  Measured 2026-12-29 on the local test stack, with 5,000 sales and 500 voids: 1.7 seconds for 12
+  months, 1.4 for 366 older dates, 0.2 for the return table. The limit from change 1 is 3 seconds.
 
 ## Alternatives considered and rejected
 
@@ -136,6 +138,7 @@ The file, phone layout, screenshots in light and dark, the spec, a speed test, a
 | 2026-12-29 | Hours whose sale was on a day outside the dates get a row with nothing sold. After a service is renamed, its older hours show under the new name | They would be missing otherwise. A ticket keeps the old name, and an appointment follows the menu                                |
 | 2026-12-29 | "Per hour" is the first column, and "Hours" the last                                                                                             | On a phone the last columns are off the edge until the table is swiped                                                           |
 | 2026-12-29 | The hours and money per hour aren't in the AI briefing                                                                                           | It would rewrite every saved briefing, which is paid                                                                             |
+| 2026-12-29 | The file is made in the browser from the figures on the page, not by a server function                                                           | It can't differ from the page, and the server already checked the owner and the plan for those figures                           |
 
 ## Review decisions
 
@@ -154,3 +157,11 @@ The file, phone layout, screenshots in light and dark, the spec, a speed test, a
 | On a phone the columns of both tables ran into each other                    | Claude, screenshots | Fixed: more space between them, and the table scrolls sideways |
 | Hours were missing for a service with no sales in the dates                  | Codex, third run    | Agreed and fixed, with a test in `analytics-hourly.test.ts`    |
 | On a phone, a long service name pushed "Per hour" off the edge               | Claude              | Fixed: names wrap, with a test in `phone-layout.spec.ts`       |
+
+2026-12-29, phase 3, phase 4 and the whole branch against `origin/main`:
+
+| Finding                                          | From                | Decision                                                                                                                                                                                 |
+| ------------------------------------------------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Phases 3 and 4                                   | Codex               | Nothing found                                                                                                                                                                            |
+| An end date before the start date can be sent    | Codex, whole branch | Disagreed. The start date can't be later than the end date, so the browser refuses the form. Now tested in `analytics.spec.ts`                                                           |
+| Chosen dates stay when switching to another shop | Codex, whole branch | Kept: it lets an owner compare shops over the same dates. Only around midnight, for shops in different time zones, can a date be after the other shop's today, and the page then says so |
