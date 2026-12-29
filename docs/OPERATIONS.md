@@ -42,7 +42,7 @@ Alert on:
 - Any log line with `"level":"error"`.
 - `"event":"job.alert"` (paused circuit breaker or repeated failures).
 - `GET /api/public/ready` leaving 200 for more than a few minutes.
-- Owner diagnostics showing webhook rows stuck in `processing` or `failed`,
+- `/owner/diagnostics` showing webhook rows stuck in `processing` or `failed`,
   or `calendarOutboxPending` growing.
 
 SSR crashes that h3 would otherwise swallow as `{"unhandled":true}` are
@@ -50,7 +50,8 @@ rewritten to the HTML error page in `src/server.ts`.
 
 ## Webhook and job dashboard
 
-Shop owners can open `/owner/diagnostics` to see:
+Accounts with the `admin` role can open `/owner/diagnostics`. Shop owners without
+it only see a note that there's nothing there for their shop. The page shows:
 
 - Payments environment and missing config.
 - Stripe webhook counts: processing, failed, completed in the last 24 hours.
@@ -111,8 +112,8 @@ Run against the live origin after every production deploy:
 - [ ] `GET /api/public/health` returns 200.
 - [ ] `GET /api/public/ready` returns 200.
 - [ ] `/` and `/auth` render (not the HTML 500 page).
-- [ ] Owner diagnostics (`/owner/diagnostics`) shows the expected
-      `PAYMENTS_ENV` (sandbox vs live).
+- [ ] Signed in with the `admin` role, diagnostics (`/owner/diagnostics`) shows
+      the expected `PAYMENTS_ENV` (sandbox vs live).
 - [ ] Create a sandbox Checkout session from a test shop (or confirm the last
       webhook in Stripe Dashboard is `completed` on diagnostics).
 - [ ] Sign-in with Google still reaches `/account` or `/owner`.
