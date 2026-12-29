@@ -139,7 +139,8 @@ gate `shop_has_active_analytics(shop_id, env)` is called with the request's
 mode (below). Surveys (`pending_survey_targets`) only ever consider live
 subscriptions.
 
-Owners can confirm the mode at `/owner/diagnostics`. Its "Address the server
+Accounts with the `admin` role can confirm the mode at `/owner/diagnostics`; shop
+owners without it can't see it. Its "Address the server
 sees" row must not be `localhost` on the live site: only a `localhost` request
 has its address taken from the `x-forwarded-host` header (the Lovable sandbox,
 where the preview runs).
