@@ -3,8 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 import { allPages } from "@/lib/all-pages";
-import { latestContacts } from "@/lib/client-contacts";
-import { summarizeClients, type ClientSummary } from "@/lib/clients";
+import { clientsWithContacts } from "@/lib/client-contacts";
+import type { ClientSummary } from "@/lib/clients";
 
 /**
  * Highest spending first, with when each was last contacted, but without emails. Also what they
@@ -15,10 +15,7 @@ export async function loadClients(supabase: SupabaseClient<Database>, shopId: st
     loadBookings(supabase, shopId),
     loadContacts(supabase, shopId),
   ]);
-  const clients = summarizeClients(bookings, new Date());
-  const latest = latestContacts(bookings, contacts);
-  for (const client of clients) client.last_contact = latest.get(client.key) ?? null;
-  return { clients, bookings, contacts };
+  return { clients: clientsWithContacts(bookings, contacts, new Date()), bookings, contacts };
 }
 
 function loadBookings(supabase: SupabaseClient<Database>, shopId: string) {

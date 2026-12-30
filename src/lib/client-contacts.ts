@@ -1,6 +1,13 @@
 /** Who a shop contacted, and when (R11). Shared by server and UI. */
 import { addDays, toShopDate } from "./booking-time.ts";
-import { clientKey, isVisit, type ClientBooking, type LastContact } from "./clients.ts";
+import {
+  clientKey,
+  isVisit,
+  summarizeClients,
+  type ClientBooking,
+  type ClientSummary,
+  type LastContact,
+} from "./clients.ts";
 
 /** How long a contacted client is left alone before they're listed as overdue again. */
 export const CONTACTED_DAYS = 14;
@@ -9,9 +16,9 @@ const BOOKING_DAYS = 30;
 /** How far back the results go. */
 const RESULTS_DAYS = 90;
 
-type ContactRow = { id: string; booking_id: string; contacted_on: string };
+export type ContactRow = { id: string; booking_id: string; contacted_on: string };
 
-type ResultBooking = ClientBooking & {
+export type ResultBooking = ClientBooking & {
   id: string;
   created_at: string;
   status: string;
@@ -40,6 +47,19 @@ export function latestContacts(
     if (key && !latest.has(key)) latest.set(key, { id, contactedOn: contacted_on });
   }
   return latest;
+}
+
+/** Highest spending first, with when each was last contacted. The contacts must be newest first. */
+export function clientsWithContacts(
+  bookings: readonly (ResultBooking & { starts_at: string })[],
+  contacts: readonly ContactRow[],
+  now: Date,
+): ClientSummary[] {
+  const latest = latestContacts(bookings, contacts);
+  return summarizeClients([...bookings], now).map((client) => ({
+    ...client,
+    last_contact: latest.get(client.key) ?? null,
+  }));
 }
 
 /** Both are dates on the shop's clock. */
