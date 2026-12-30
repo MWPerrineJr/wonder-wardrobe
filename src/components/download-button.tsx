@@ -1,6 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+/** A browser may still read the file after the click, as Chrome on an iPhone might (not proven). */
+const KEEP_FILE_MS = 60_000;
+
 /** Asks the server for a CSV file and saves it on the owner's device. */
 export function DownloadButton({
   label,
@@ -21,6 +24,8 @@ export function DownloadButton({
         return;
       }
       saveFile(csv, fileName);
+      // Some browsers save without a sign, or ask where in a window that's easy to miss.
+      toast.success(`Your file is ready: ${fileName}`);
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -31,7 +36,11 @@ export function DownloadButton({
       disabled={download.isPending}
       className="bg-surface border border-border-subtle text-on-surface rounded-lg px-4 py-2 hover:border-primary transition-colors font-label-md disabled:opacity-60"
     >
-      {download.isPending ? "Preparing…" : label}
+      {/* Both take up room, so the buttons beside it never move under a second click. */}
+      <span className="grid text-center *:[grid-area:1/1]">
+        <span className={download.isPending ? "invisible" : ""}>{label}</span>
+        <span className={download.isPending ? "" : "invisible"}>Preparing…</span>
+      </span>
     </button>
   );
 }
@@ -43,5 +52,5 @@ function saveFile(text: string, name: string) {
   link.href = url;
   link.download = name;
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), KEEP_FILE_MS);
 }
