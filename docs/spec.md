@@ -328,7 +328,8 @@ or explicitly accepted before Build. -->
   all of it for their accountant, even while the shop is offline: one row, by date on the
   shop's clock, for each sale, void, refund, online payment, processing fee and expense, with
   sales tax and tips in their own columns. A month's rows add up to its profit. The file has no
-  client names, and downloading it first adds the repeating expenses that are due.
+  client names, and downloading it first adds the repeating expenses that are due. Every download says
+  when its file is ready, or why there's none.
   Deleting the shop, by any route, deletes its expenses, and the delete dialogs say to
   download the records first.
 
