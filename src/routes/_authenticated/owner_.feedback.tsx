@@ -6,7 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { setFeedbackQuarantine } from "@/lib/clients.functions";
 import { hasHiddenText } from "@/lib/feedback-moderation";
 
-import { AccountNav } from "@/components/account-nav";
+import { OwnerHeader } from "@/components/owner-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -106,30 +106,7 @@ function FeedbackPage() {
   return (
     <div className="bg-background text-on-background font-body-md min-h-screen">
       <PaymentTestModeBanner />
-      <header className="border-b border-border-subtle bg-surface">
-        <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
-            <Link to="/" className="font-headline-md text-headline-md text-primary tracking-tight">
-              The Standing Chair
-            </Link>
-            <nav className="hidden md:flex items-center gap-4 text-label-md">
-              <Link to="/owner" className="text-on-surface-variant hover:text-on-surface">
-                Dashboard
-              </Link>
-              <Link to="/owner/feedback" className="text-primary font-semibold">
-                Feedback
-              </Link>
-              <Link to="/owner/support" className="text-on-surface-variant hover:text-on-surface">
-                Support
-              </Link>
-              <Link to="/owner/subscribe" className="text-on-surface-variant hover:text-on-surface">
-                Billing
-              </Link>
-            </nav>
-          </div>
-          <AccountNav />
-        </div>
-      </header>
+      <OwnerHeader />
 
       <main className="max-w-container-max mx-auto p-margin-mobile md:p-margin-desktop flex flex-col gap-6">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">

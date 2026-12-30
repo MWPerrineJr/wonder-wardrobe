@@ -1,7 +1,7 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
-import { AccountNav } from "@/components/account-nav";
+import { OwnerHeader } from "@/components/owner-header";
 import { AnalyticsUpgradePanel } from "@/components/analytics-upgrade-panel";
 import { PaymentTestModeBanner } from "@/components/payment-test-banner";
 import { PlanAfterPayment } from "@/components/plan-after-payment";
@@ -80,14 +80,7 @@ function SubscribePage() {
   return (
     <div className="bg-background text-on-background font-body-md min-h-screen">
       <PaymentTestModeBanner />
-      <header className="border-b border-border-subtle bg-surface">
-        <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-4 flex items-center justify-between gap-4">
-          <Link to="/" className="font-headline-md text-headline-md text-primary tracking-tight">
-            The Standing Chair
-          </Link>
-          <AccountNav />
-        </div>
-      </header>
+      <OwnerHeader />
 
       <main className="max-w-container-max mx-auto p-margin-mobile md:p-margin-desktop flex flex-col gap-6">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">

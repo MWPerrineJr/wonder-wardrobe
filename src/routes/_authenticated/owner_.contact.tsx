@@ -2,7 +2,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { AccountNav } from "@/components/account-nav";
+import { OwnerHeader } from "@/components/owner-header";
 import { OWNER_CONTACT_EMAIL, OWNER_CONTACT_MAILTO } from "@/lib/support";
 import { getMyShops } from "@/lib/shops.functions";
 
@@ -56,36 +56,7 @@ function ContactPage() {
 
   return (
     <div className="bg-background text-on-background font-body-md min-h-screen">
-      <header className="border-b border-border-subtle bg-surface">
-        <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
-            <Link to="/" className="font-headline-md text-headline-md text-primary tracking-tight">
-              The Standing Chair
-            </Link>
-            <nav className="hidden md:flex items-center gap-4 text-label-md">
-              <Link to="/owner" className="text-on-surface-variant hover:text-on-surface">
-                Dashboard
-              </Link>
-              <Link to="/owner/analytics" className="text-on-surface-variant hover:text-on-surface">
-                Analytics
-              </Link>
-              <Link to="/owner/feedback" className="text-on-surface-variant hover:text-on-surface">
-                Feedback
-              </Link>
-              <Link to="/owner/support" className="text-on-surface-variant hover:text-on-surface">
-                Support
-              </Link>
-              <Link to="/owner/subscribe" className="text-on-surface-variant hover:text-on-surface">
-                Billing
-              </Link>
-              <Link to="/owner/contact" className="text-primary font-semibold">
-                Contact
-              </Link>
-            </nav>
-          </div>
-          <AccountNav />
-        </div>
-      </header>
+      <OwnerHeader />
 
       <main className="max-w-container-max mx-auto p-margin-mobile md:p-margin-desktop">
         <div className="max-w-2xl mx-auto">

@@ -1,7 +1,7 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { AccountNav } from "@/components/account-nav";
+import { OwnerHeader } from "@/components/owner-header";
 import { getPaymentsDiagnostics } from "@/lib/payments-diagnostics.functions";
 
 const diagnosticsQuery = queryOptions({
@@ -54,14 +54,7 @@ function DiagnosticsPage() {
   if (data.access === "denied") {
     return (
       <div className="bg-background text-on-background font-body-md min-h-screen">
-        <header className="border-b border-border-subtle bg-surface">
-          <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-4 flex items-center justify-between gap-4">
-            <Link to="/" className="font-headline-md text-headline-md text-primary tracking-tight">
-              The Standing Chair
-            </Link>
-            <AccountNav />
-          </div>
-        </header>
+        <OwnerHeader />
         <main className="max-w-xl mx-auto p-margin-mobile md:p-margin-desktop flex flex-col gap-4">
           <h1 className="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">
             Platform status
@@ -81,14 +74,7 @@ function DiagnosticsPage() {
 
   return (
     <div className="bg-background text-on-background font-body-md min-h-screen">
-      <header className="border-b border-border-subtle bg-surface">
-        <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-4 flex items-center justify-between gap-4">
-          <Link to="/" className="font-headline-md text-headline-md text-primary tracking-tight">
-            The Standing Chair
-          </Link>
-          <AccountNav />
-        </div>
-      </header>
+      <OwnerHeader />
 
       <main className="max-w-xl mx-auto p-margin-mobile md:p-margin-desktop flex flex-col gap-6">
         <div>

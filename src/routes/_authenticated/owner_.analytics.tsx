@@ -2,7 +2,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { CatchBoundary, createFileRoute, Link } from "@tanstack/react-router";
 import { Suspense, useState } from "react";
 
-import { AccountNav } from "@/components/account-nav";
+import { OwnerHeader } from "@/components/owner-header";
 import { AnalyticsUpgradePanel, ManageBillingButton } from "@/components/analytics-upgrade-panel";
 import { analyticsQuery } from "@/components/analytics/analytics-query";
 import { ClientReturn } from "@/components/analytics/client-return";
@@ -87,33 +87,7 @@ function AnalyticsPage() {
   return (
     <div className="bg-background text-on-background font-body-md min-h-screen">
       <PaymentTestModeBanner />
-      <header className="border-b border-border-subtle bg-surface">
-        <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-4 flex items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-6">
-            <Link to="/" className="font-headline-md text-headline-md text-primary tracking-tight">
-              The Standing Chair
-            </Link>
-            <nav className="hidden md:flex flex-wrap items-center gap-x-4 gap-y-2 text-label-md">
-              <Link to="/owner" className="text-on-surface-variant hover:text-on-surface">
-                Dashboard
-              </Link>
-              <Link to="/owner/analytics" className="text-primary font-semibold">
-                Analytics
-              </Link>
-              <Link to="/owner/feedback" className="text-on-surface-variant hover:text-on-surface">
-                Feedback
-              </Link>
-              <Link to="/owner/support" className="text-on-surface-variant hover:text-on-surface">
-                Support
-              </Link>
-              <Link to="/owner/subscribe" className="text-on-surface-variant hover:text-on-surface">
-                Billing
-              </Link>
-            </nav>
-          </div>
-          <AccountNav />
-        </div>
-      </header>
+      <OwnerHeader />
 
       <main className="max-w-container-max mx-auto p-margin-mobile md:p-margin-desktop flex flex-col gap-6">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
