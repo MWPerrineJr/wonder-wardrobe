@@ -147,6 +147,11 @@
   --container-container-max: 1280px;
 }
 
+/* The browser's own controls, such as the calendar icon in date fields. */
+:root {
+  color-scheme: dark;
+}
+
 /*
  * Light theme: the same tokens on warm paper, with a deeper rust so it stays
  * readable. src/lib/theme-contrast.test.ts checks the contrast.

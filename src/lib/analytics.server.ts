@@ -355,10 +355,6 @@ export async function buildShopAnalytics(
       });
     }
   }
-  const busiestCell = cells.reduce<HeatmapCell | null>(
-    (best, cell) => (cell.count > 0 && (!best || cell.count > best.count) ? cell : best),
-    null,
-  );
   const bookedMinutes = sum(
     current
       .filter(isBooked)
@@ -428,9 +424,6 @@ export async function buildShopAnalytics(
       bookedMinutes: Math.round(bookedMinutes),
       openMinutes,
       capacityUsedPct,
-      busiest: busiestCell
-        ? { weekday: busiestCell.weekday, hour: busiestCell.hour, count: busiestCell.count }
-        : null,
     },
     retention: clientMix(current, priorVisits),
   };

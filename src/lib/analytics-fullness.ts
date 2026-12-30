@@ -49,6 +49,7 @@ export function hourFullness(input: {
         weekday,
         hour,
         fullPct: Math.min((bookedMinutes / openMinutes) * 100, 100),
+        openMinutes,
       })),
   );
   return { hours, outsideMinutes: Math.round(outsideMinutes) };

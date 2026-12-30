@@ -40,7 +40,7 @@ const REVIEWS = [
   "My colour came out exactly as I asked.",
 ];
 
-test("the busiest hour is the hour on the shop's clock", async ({ page }) => {
+test("how full an hour is shows at the hour on the shop's clock", async ({ page }) => {
   const shop = await createShopOnTrial({ timeZone: SHOP_ZONE });
   const customer = await createUser("customer");
   const date = addDays(toShopDate(new Date(), SHOP_ZONE), -2);
@@ -48,13 +48,18 @@ test("the busiest hour is the hour on the shop's clock", async ({ page }) => {
     status: "completed",
   });
   const weekday = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
-    weekday: "short",
+    weekday: "long",
     timeZone: "UTC",
   });
 
   await page.goto("/auth?next=/owner/analytics");
   await fillSignIn(page, shop.owner.email);
-  await expect(page.getByText(`Busiest slot: ${weekday} at 9a`)).toBeVisible();
+  // Half an hour, out of an hour a day for a weekday that comes 30/7 times.
+  await expect(page.getByTitle(`${weekday} at 9 am: 12% full`)).toBeVisible();
+  await expect(page.getByTitle(/: [1-9]\d*% full/)).toHaveCount(1);
+  await expect(
+    page.getByText("It takes 10 appointments to say which hours are empty."),
+  ).toBeVisible();
 });
 
 test("the daily AI reports reach a shop behind others with nothing new", async () => {
@@ -168,7 +173,9 @@ test("walk-ins, a second provider and cancellations are counted right on the pag
   await page.goto("/auth?next=/owner/analytics");
   await fillSignIn(page, shop.owner.email);
   // Ava came back and Liam is new. The cancellation is nobody's visit.
-  await expect(page.getByText("50% of customers in this period had visited before.")).toBeVisible();
+  await expect(
+    page.getByText("Of 2 clients in these 30 days, 1 was new and 1 had visited before."),
+  ).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Ava Walker" })).toContainText(
     "2 visits",
   );
@@ -329,6 +336,12 @@ test("the sales tables sort by any column, with the keyboard too", async ({ page
   await page.keyboard.press("Enter");
   await expect(order).toHaveText(["Color", "Test Cut"]);
   await expect(perHour).toHaveAttribute("aria-sort", "ascending");
+
+  const service = table.getByRole("columnheader", { name: "Service" }).getByRole("button");
+  await service.click();
+  await expect(order).toHaveText(["Color", "Test Cut"]);
+  await service.click();
+  await expect(order).toHaveText(["Test Cut", "Color"]);
 });
 
 test("the AI briefing is sent no client's name, and replaces one written before that", async ({
@@ -543,11 +556,14 @@ test("an hour is as full as the time booked in it, not the appointments that sta
   const { utilization }: ShopAnalytics = JSON.parse(outcome.slice("returned ".length));
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
   expect(utilization.fullness.filter((hour) => hour.fullPct > 0)).toEqual([
-    { weekday, hour: 13, fullPct: 50 },
-    { weekday, hour: 14, fullPct: 100 },
+    { weekday, hour: 13, fullPct: 50, openMinutes: 60 },
+    { weekday, hour: 14, fullPct: 100, openMinutes: 60 },
   ]);
   expect(utilization.outsideMinutes).toBe(30);
   expect(utilization.bookedMinutes).toBe(120);
+
+  await page.goto("/owner/analytics");
+  await expect(page.getByText("0.5h were booked outside your opening hours")).toBeVisible();
 });
 
 test("chosen dates count whole days on the shop's clock, and nothing outside them", async ({
@@ -686,6 +702,8 @@ test("the page shows how many new clients came back, whatever dates are chosen",
     await expect(cells(1).nth(2)).toHaveText("Too early to tell");
     await expect(cells(2).nth(1)).toHaveText("2");
     await expect(cells(2).nth(2)).toHaveText("1 (50%)");
+    await expect(panel).toContainText(/1 of \w+'s 2 new clients was back within 60 days\./);
+    await expect(panel).toContainText(/Your only client in these (30|7) days was new\./);
   };
   await showsBoth();
   await page.getByRole("button", { name: "7 days" }).click();
@@ -830,6 +848,12 @@ for (const [broken, stillThere] of [
     await expect(page.getByRole("heading", { name: stillThere })).toBeVisible({ timeout: 25_000 });
     await expect(page.getByRole("heading", { name: "Something went wrong" })).toHaveCount(0);
     await expect(page.getByText(/couldn't load/)).toBeVisible({ timeout: 25_000 });
+    // New and returning clients come from two requests, and each shows without the other.
+    const clients = page.locator("section").filter({ hasText: "Do new clients come back?" });
+    await expect(clients.getByText(/Your only client in these 30 days was new/)).toHaveCount(
+      broken === "getShopAnalytics" ? 0 : 1,
+    );
+    await expect(clients.getByRole("table")).toHaveCount(broken === "getClientReturn" ? 0 : 1);
   });
 }
 

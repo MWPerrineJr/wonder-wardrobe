@@ -577,6 +577,10 @@ editor.
   (unit); the fee on a real checkout call, a shop without a current acceptance,
   who may accept, connecting payouts, and refunds (browser, full); who can read
   and write acceptances (database).
+- **Analytics charts (R9):** how full each hour is, sorting, and every sentence with too little data, one
+  item and ties (unit); lost appointments, the bars by day, sorting by mouse and keyboard, hours on the
+  shop's clock, and new and returning clients when one request fails (browser, full); the columns on a
+  phone, upright and sideways (browser, full).
 - **Contacted clients (R9, R11):** the 14, 30 and 90 days, what counts as a booking afterwards,
   walk-ins, and the wording (unit); saving from both pages, Undo, the next client moving up, another
   owner refused, a failed save and unreadable contacts (browser, full); who can read and write them,

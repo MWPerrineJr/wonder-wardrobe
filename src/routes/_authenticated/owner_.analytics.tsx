@@ -4,23 +4,23 @@ import { Suspense, useState } from "react";
 
 import { AccountNav } from "@/components/account-nav";
 import { AnalyticsUpgradePanel, ManageBillingButton } from "@/components/analytics-upgrade-panel";
-import { RetentionPanel, SurveyPanel, UtilizationHeatmap } from "@/components/analytics/charts";
+import { analyticsQuery } from "@/components/analytics/analytics-query";
 import { ClientReturn } from "@/components/analytics/client-return";
+import { HoursChart } from "@/components/analytics/hours-chart";
 import { AnalyticsInsights } from "@/components/analytics/insights";
 import { KeptLostChart } from "@/components/analytics/kept-lost-chart";
 import { MoneyChart } from "@/components/analytics/money-chart";
 import { RangePicker } from "@/components/analytics/range-picker";
+import { RatingsPanel } from "@/components/analytics/ratings";
 import { ProviderPerformance, ServicePerformance } from "@/components/analytics/sales-tables";
 import { KpiCard, money, pct } from "@/components/analytics/shared";
 import { ThisWeek } from "@/components/analytics/this-week";
 import { DownloadButton } from "@/components/download-button";
 import { PaymentTestModeBanner } from "@/components/payment-test-banner";
-import { getShopAnalytics } from "@/lib/analytics.functions";
 import { analyticsCsv, analyticsFileName } from "@/lib/analytics-csv";
 import type { AnalyticsPeriod } from "@/lib/analytics-range";
 import { toShopDate } from "@/lib/booking-time";
 import { getMyShops } from "@/lib/shops.functions";
-import { getStripeEnvironment } from "@/lib/stripe";
 
 const myShopsQuery = queryOptions({
   queryKey: ["owner", "shops"],
@@ -164,7 +164,7 @@ function AnalyticsPage() {
             <AnalyticsContent shopId={selected.id} timeZone={selected.timezone} period={period} />
           </Suspense>
         </CatchBoundary>
-        <ClientReturn key={`return-${selected.id}`} shopId={selected.id} />
+        <ClientReturn key={`return-${selected.id}`} shopId={selected.id} period={period} />
       </main>
     </div>
   );
@@ -179,20 +179,14 @@ function AnalyticsContent({
   timeZone: string;
   period: AnalyticsPeriod;
 }) {
-  const { data } = useSuspenseQuery(
-    queryOptions({
-      queryKey: ["owner", "analytics", shopId, period],
-      queryFn: () =>
-        getShopAnalytics({ data: { shopId, ...period, environment: getStripeEnvironment() } }),
-    }),
-  );
+  const { data } = useSuspenseQuery(analyticsQuery(shopId, period));
 
   if (data.locked) {
     return <AnalyticsUpgradePanel shopId={shopId} />;
   }
 
-  const { kpis, series, lost, services, products, providers, surveys, utilization, retention } =
-    data;
+  const { kpis, series, lost, services, products, providers, surveys, utilization } = data;
+  const keptAppointments = series.reduce((sum, day) => sum + day.completed + day.confirmed, 0);
 
   return (
     <>
@@ -256,14 +250,12 @@ function AnalyticsContent({
       <MoneyChart series={series} range={data.range} received={kpis.revenueCollectedCents} />
       <KeptLostChart series={series} lost={lost} />
 
-      <RetentionPanel retention={retention} />
-
       <ServicePerformance services={services} products={products} />
       <ProviderPerformance providers={providers} />
 
       <div className="grid grid-cols-1 gap-gutter lg:grid-cols-2">
-        <SurveyPanel surveys={surveys} />
-        <UtilizationHeatmap utilization={utilization} />
+        <HoursChart utilization={utilization} keptAppointments={keptAppointments} />
+        <RatingsPanel surveys={surveys} />
       </div>
 
       <div className="flex justify-end">

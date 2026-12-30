@@ -71,7 +71,7 @@ Each phase ends with every check passing and both reviews.
 1. One table for services and one for providers, with a bar in each row, sorting, and the phone columns.
    Products stay together under their line, however the table is sorted.
 
-### Phase 4: hours, ratings and clients — to do
+### Phase 4: hours, ratings and clients — built
 
 1. The hours chart with percentages, and the emptiest one outlined.
 2. Ratings without the sentiment list.
@@ -134,6 +134,8 @@ note under the capacity chart, "Per hour" without swiping, and the page's own ch
 | 2026-12-30 | The two charts by day aren't animated                                                                | Better for people who prefer less motion, and the bars are there at once                                                                                               |
 | 2026-12-30 | The provider table keeps "Avg ticket", which the mockup didn't show. The service table loses "Share" | Nothing else on the page shows a provider's average ticket. The bars show the share                                                                                    |
 | 2026-12-30 | This page's menu links wrap when there's no room                                                     | Between 768 and 843 px they pushed the page too wide, and the tables now ask people to turn their phone. The other four owner pages have the same menu: a separate fix |
+| 2026-12-30 | The sentence about new clients gives counts ("12 of October's 21"), not a percentage                 | A share of a few clients sounds surer than it is                                                                                                                       |
+| 2026-12-30 | Hour colors stop at 60% of the bar color                                                             | The figures on them stay readable in light and dark                                                                                                                    |
 
 ## Review decisions
 
@@ -141,3 +143,5 @@ note under the capacity chart, "Per hour" without swiping, and the page's own ch
 - Phase 2, 2026-12-30: Codex found nothing. Claude, from the screenshots: date labels touched on a phone, and
   "Kept" and "Not confirmed" looked alike. Both fixed.
 - Phase 3, 2026-12-30: Codex found nothing. Claude's new phone test found the menu overflow above. Fixed.
+- Phase 4, 2026-12-30: Claude, from the screenshots: "6 of October's 6 new clients" now reads "All 6 of October's new clients".
+  Codex: with only one open hour, "none much emptier than the rest" compared nothing. Agreed, and it was also wrong when the emptiest hours tie. The sentence now gives the total and the fullest hour.

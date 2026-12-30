@@ -19,7 +19,7 @@ const DASHBOARD_TABS = [
 ];
 const PAGES = [
   { path: "/owner/feedback", content: "Total feedback" },
-  { path: "/owner/analytics", content: "Capacity & peak hours" },
+  { path: "/owner/analytics", content: "How full each hour is" },
   { path: "/owner/subscribe", content: "Your subscription" },
   { path: "/onboarding/owner", content: "Lowercase letters, numbers, and hyphens only." },
 ];

@@ -52,8 +52,8 @@ describe("hourFullness", () => {
   it("has a row for each opening hour, also those with nothing booked", () => {
     const { hours } = fullness({});
     assert.deepEqual(
-      hours.map((h) => [h.weekday, h.hour, h.fullPct]),
-      [9, 10, 11, 12, 13, 14, 15, 16].map((hour) => [2, hour, 0]),
+      hours.map((h) => [h.weekday, h.hour, h.fullPct, h.openMinutes]),
+      [9, 10, 11, 12, 13, 14, 15, 16].map((hour) => [2, hour, 0, 60]),
     );
   });
 

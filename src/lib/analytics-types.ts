@@ -72,7 +72,13 @@ export type SurveyStats = {
 export type HeatmapCell = { weekday: number; hour: number; count: number; open: boolean };
 
 /** Only hours the shop is open. 0 is Sunday. */
-export type HourFullness = { weekday: number; hour: number; fullPct: number };
+export type HourFullness = {
+  weekday: number;
+  hour: number;
+  fullPct: number;
+  /** For all chairs together, in the whole range. */
+  openMinutes: number;
+};
 
 export type Utilization = {
   cells: HeatmapCell[];
@@ -83,7 +89,6 @@ export type Utilization = {
   bookedMinutes: number;
   openMinutes: number;
   capacityUsedPct: number;
-  busiest: { weekday: number; hour: number; count: number } | null;
 };
 
 export type Retention = {
@@ -171,7 +176,6 @@ export function emptyAnalytics(days: number): ShopAnalytics {
       bookedMinutes: 0,
       openMinutes: 0,
       capacityUsedPct: 0,
-      busiest: null,
     },
     retention: {
       newCustomers: 0,

@@ -37,14 +37,6 @@ function changePct(trend: TrendValue): number | null {
   return ((trend.current - trend.previous) / Math.abs(trend.previous)) * 100;
 }
 
-export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-
-export function hourLabel(hour: number): string {
-  const suffix = hour >= 12 ? "p" : "a";
-  const h = hour % 12 === 0 ? 12 : hour % 12;
-  return `${h}${suffix}`;
-}
-
 export function Panel({
   title,
   subtitle,
