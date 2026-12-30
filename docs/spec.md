@@ -487,6 +487,10 @@ Each needs a test.
   has its own color, lighter than rust buttons in dark; a shop's banner photo stays
   dark in both. Emails and Stripe's payment form don't follow
   the choice.
+- **R34 Chrome on an iPhone held sideways.** That browser hides the top of our pages behind its address
+  bar. There, and only there, the content scrolls inside the page, so the top bar can be reached. Pages
+  still open at their top, and going back returns to the same place. Turning the phone can lose the
+  place on the page.
 
 ## Architecture and deliverables
 
@@ -589,6 +593,8 @@ editor.
   walk-ins, and the wording (unit); saving from both pages, Undo, the next client moving up, another
   owner refused, a failed save and unreadable contacts (browser, full); who can read and write them,
   one a day, and a deleted account or shop (database).
+- **Chrome on an iPhone (R34):** what scrolls sideways, upright and in Safari, opening a page, going back
+  and dialogs (browser, full). Whether the address bar still hides the top can only be seen on a phone.
 - **Light and dark (R30):** the rule, the page-head script against that rule,
   blocked storage, the contrast of the light colors, and no fixed red or faint
   example text (unit); a new visitor, a saved choice after a reload, System

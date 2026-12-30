@@ -16,6 +16,8 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    // In Chrome on an iPhone held sideways, the body scrolls instead of the page (styles.css).
+    scrollToTopSelectors: ["body"],
     defaultPreloadStaleTime: 0,
   });
 

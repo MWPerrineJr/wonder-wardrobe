@@ -15,6 +15,7 @@ import { captureCampaign } from "../lib/campaign";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/hooks/use-auth";
 import { useSavedTheme } from "@/hooks/use-saved-theme";
+import { CHROME_IPHONE_SCRIPT } from "@/lib/chrome-iphone";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -139,10 +140,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    // The head script sets data-theme before React runs, so the server never has it.
+    // The head scripts set data-theme and data-chrome-iphone before React runs, so the server never
+    // has them.
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: CHROME_IPHONE_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
