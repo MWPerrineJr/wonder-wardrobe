@@ -256,6 +256,22 @@
   }
 }
 
+/*
+ * Chrome on an iPhone held sideways hides the top of a page behind its address bar, and scrolling
+ * can't bring it back. When the body scrolls instead of the page, there's nothing to hide.
+ * src/lib/chrome-iphone.ts sets the attribute.
+ */
+@media (orientation: landscape) {
+  html[data-chrome-iphone],
+  html[data-chrome-iphone] body {
+    height: 100%;
+    overflow: hidden;
+  }
+  html[data-chrome-iphone] body {
+    overflow-y: auto;
+  }
+}
+
 /* Shared component styles */
 .glass-panel {
   background: color-mix(in srgb, var(--color-surface) 90%, transparent);
