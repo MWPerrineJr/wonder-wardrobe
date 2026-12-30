@@ -7,11 +7,11 @@ import { createCheckoutSession } from "@/lib/billing.functions";
 import { POLICIES_LAST_UPDATED, renewalDisclosure, type BillingCycle } from "@/lib/legal";
 import {
   PLAN_TIERS,
-  getStripe,
   getStripeEnvironment,
   tierForPriceId,
   type AnalyticsPriceId,
 } from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe-loader";
 
 /** The renewal terms, then the card form once the owner has agreed to them. */
 export function PlanCheckout({

@@ -35,6 +35,7 @@ export function MoneyChart({
   const before = periodBefore(days);
   return (
     <Panel
+      id="money"
       title="Money received"
       says={moneySentence({ received, days, granularity, series })}
       subtitle="Online and at checkout, with tax and tips."
@@ -109,8 +110,11 @@ function TotalBar(props: { label: string; cents: number; highest: number; color:
   return (
     <div className="grid grid-cols-[1fr_auto] gap-y-1.5">
       <span className="text-on-surface-variant">{label}</span>
-      <span className="text-on-surface font-semibold">{money(cents)}</span>
+      <span data-figure className="text-on-surface font-semibold">
+        {money(cents)}
+      </span>
       <div
+        data-bar
         className="col-span-2 h-3 rounded-sm"
         style={{ width: `${(Math.max(cents, 0) / highest) * 100}%`, backgroundColor: color }}
       />

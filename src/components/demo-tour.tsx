@@ -40,25 +40,13 @@ const DEMO_STEPS = [
   },
 ] as const;
 
-/** Guided product tour, reused by /demo and the chrome-free /demo/embed view. */
-export function DemoTour({
-  sampleSlug,
-  compact = false,
-}: {
-  sampleSlug?: string | null;
-  compact?: boolean;
-}) {
+/** What the app does, without the sample shop: for the /demo/embed view on other websites. */
+export function DemoTour() {
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-3">
         <p className="text-label-md text-primary uppercase tracking-wide">Product tour</p>
-        <h1
-          className={
-            compact
-              ? "font-headline-md text-headline-md text-on-surface"
-              : "font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface"
-          }
-        >
+        <h1 className="font-headline-md text-headline-md text-on-surface">
           Everything your shop needs, in one link
         </h1>
         <p className="text-body-md text-on-surface-variant max-w-2xl">
@@ -73,26 +61,25 @@ export function DemoTour({
           >
             Start your free trial
           </Link>
-          {sampleSlug ? (
-            <Link
-              to="/shop/$slug"
-              params={{ slug: sampleSlug }}
-              className="border border-border-subtle text-on-surface font-label-md text-label-md px-6 py-3 rounded-lg hover:border-primary hover:text-primary"
-            >
-              Try a live booking page
-            </Link>
-          ) : (
-            <Link
-              to="/shop"
-              className="border border-border-subtle text-on-surface font-label-md text-label-md px-6 py-3 rounded-lg hover:border-primary hover:text-primary"
-            >
-              Browse live shops
-            </Link>
-          )}
+          <Link
+            to="/demo"
+            target="_blank"
+            className="border border-border-subtle text-on-surface font-label-md text-label-md px-6 py-3 rounded-lg hover:border-primary hover:text-primary"
+          >
+            See a sample shop
+          </Link>
         </div>
       </section>
+      <DemoSteps />
+    </div>
+  );
+}
 
-      <h2 className="font-headline-md text-headline-md text-on-surface">How the demo works</h2>
+/** How the app works in six steps, and what it costs. */
+export function DemoSteps() {
+  return (
+    <div className="flex flex-col gap-8">
+      <h2 className="font-headline-md text-headline-md text-on-surface">How it works</h2>
 
       <ol className="grid md:grid-cols-2 gap-gutter">
         {DEMO_STEPS.map((step, index) => (

@@ -1,14 +1,12 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { MouseEvent } from "react";
 import { toast } from "sonner";
 
-import { recordClientContact, undoClientContact } from "@/lib/client-contacts.functions";
+import { useShopData, type ShopData } from "@/hooks/use-shop-data";
 import { recallMessage } from "@/lib/clients";
 
 const LINK_STYLE =
   "text-label-sm border border-border-subtle rounded px-2 py-1 hover:border-primary hover:text-primary";
-
-/** A phone may pause the page when it opens the text app; this lets the save finish anyway. */
-const fetchInBackground: typeof fetch = (input, init) => fetch(input, { ...init, keepalive: true });
 
 /** The analytics page and the Clients tab both show who was contacted. */
 function refreshContacts(queryClient: QueryClient, shopId: string) {
@@ -17,8 +15,14 @@ function refreshContacts(queryClient: QueryClient, shopId: string) {
 }
 
 /** Doesn't hold up the link: the email or text app opens whether or not this works. */
-function saveContact(queryClient: QueryClient, shopId: string, clientKey: string) {
-  recordClientContact({ data: { shopId, clientKey }, fetch: fetchInBackground })
+function saveContact(
+  shopData: ShopData,
+  queryClient: QueryClient,
+  shopId: string,
+  clientKey: string,
+) {
+  shopData
+    .recordContact(shopId, clientKey)
     .catch(() => toast.error("This contact may not have been saved."))
     // Also after an error: the save may have worked, and the list then shows it.
     .finally(() => refreshContacts(queryClient, shopId));
@@ -38,13 +42,20 @@ export function RecallButtons({
 }) {
   const msg = recallMessage(client.name, shopName, bookUrl);
   const queryClient = useQueryClient();
-  const save = () => saveContact(queryClient, shopId, client.key);
+  const shopData = useShopData();
+  const contact = (event: MouseEvent) => {
+    if (shopData.isSample) {
+      event.preventDefault();
+      toast("This is a demo, so no message was opened or sent.");
+    }
+    saveContact(shopData, queryClient, shopId, client.key);
+  };
   return (
     <div className="flex gap-2 justify-end">
       {client.email && (
         <a
           className={LINK_STYLE}
-          onClick={save}
+          onClick={contact}
           href={`mailto:${client.email}?subject=${encodeURIComponent(`We miss you at ${shopName}`)}&body=${encodeURIComponent(msg)}`}
         >
           Email
@@ -53,7 +64,7 @@ export function RecallButtons({
       {client.phone && (
         <a
           className={LINK_STYLE}
-          onClick={save}
+          onClick={contact}
           href={`sms:${client.phone}?&body=${encodeURIComponent(msg)}`}
         >
           Text
@@ -67,8 +78,9 @@ export function RecallButtons({
 export function UndoContact(props: { shopId: string; contactId: string; name: string }) {
   const { shopId, contactId, name } = props;
   const queryClient = useQueryClient();
+  const shopData = useShopData();
   const undo = useMutation({
-    mutationFn: () => undoClientContact({ data: { shopId, contactId } }),
+    mutationFn: () => shopData.undoContact(shopId, contactId),
     onSuccess: () => refreshContacts(queryClient, shopId),
     onError: (error) => toast.error(error.message),
   });

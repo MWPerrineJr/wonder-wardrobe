@@ -50,6 +50,7 @@ export function ServicePerformance(props: { services: ServiceRow[]; products: Pr
   const { services, products } = props;
   return (
     <Panel
+      id="services"
       title="Sales by service"
       says={salesSentence(
         services.map((row) => ({
@@ -75,6 +76,7 @@ export function ServicePerformance(props: { services: ServiceRow[]; products: Pr
 export function ProviderPerformance({ providers }: { providers: ProviderRow[] }) {
   return (
     <Panel
+      id="providers"
       title="Sales by provider"
       says={salesSentence(
         providers.map((row) => ({
@@ -188,6 +190,7 @@ function Heading(props: {
 function SalesBar({ share }: { share: number }) {
   return (
     <span
+      data-bar
       aria-hidden="true"
       className="mt-2 block h-2 rounded-sm"
       style={{ width: `${Math.max(share, 0) * 100}%`, backgroundColor: CHART_COLORS[0] }}

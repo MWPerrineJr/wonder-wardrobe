@@ -1,6 +1,5 @@
-import { Link } from "@tanstack/react-router";
-
 import { money } from "@/components/analytics/shared";
+import { OwnerLink } from "@/components/owner-link";
 import { RecallButtons, UndoContact } from "@/components/recall-buttons";
 import { CONTACTED_DAYS, contactedLabel, contactResultsText } from "@/lib/client-contacts";
 import { LAPSED_DAYS } from "@/lib/clients";
@@ -45,9 +44,9 @@ function OpenHours(props: { days: OpenHoursDay[]; activeProviders: number; shopI
           <p className="text-on-surface-variant">
             Nobody on your team is taking bookings, so there are no open hours.
           </p>
-          <Link to="/owner" search={{ tab: "team", shop: shopId }} className={LINK}>
+          <OwnerLink search={{ tab: "team", shop: shopId }} opens="your team" className={LINK}>
             Set up your team
-          </Link>
+          </OwnerLink>
         </>
       ) : (
         <>
@@ -78,7 +77,7 @@ function DayRow({ day, name }: { day: OpenHoursDay; name: string }) {
           aria-hidden
           className="col-span-2 h-2 rounded-full bg-surface-container overflow-hidden"
         >
-          <span className="block h-full bg-primary" style={{ width: `${bookedPct}%` }} />
+          <span data-bar className="block h-full bg-primary" style={{ width: `${bookedPct}%` }} />
         </span>
       )}
     </li>
@@ -88,7 +87,7 @@ function DayRow({ day, name }: { day: OpenHoursDay; name: string }) {
 function OverdueClients({ overdue, shop }: { overdue: Overdue; shop: Shop }) {
   const bookUrl = `${window.location.origin}/shop/${shop.slug}`;
   return (
-    <section aria-label="Overdue clients" className={CARD}>
+    <section id="overdue" aria-label="Overdue clients" className={CARD}>
       <div>
         <h2 className="font-headline-md text-headline-md text-on-surface">Overdue clients</h2>
         <p className="text-on-surface-variant mt-1">
@@ -108,9 +107,13 @@ function OverdueClients({ overdue, shop }: { overdue: Overdue; shop: Shop }) {
               ))}
             </ul>
           )}
-          <Link to="/owner" search={{ tab: "clients", shop: shop.id }} className={LINK}>
+          <OwnerLink
+            search={{ tab: "clients", shop: shop.id }}
+            opens="your clients"
+            className={LINK}
+          >
             See all in Clients ({overdue.count})
-          </Link>
+          </OwnerLink>
         </>
       )}
       {overdue.contacted.count > 0 && <Contacted overdue={overdue} shopId={shop.id} />}
