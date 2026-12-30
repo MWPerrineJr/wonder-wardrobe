@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { allPages } from "@/lib/all-pages";
 import { toShopDate } from "@/lib/booking-time";
-import { isRecentContact } from "@/lib/client-contacts";
+import { contactResults, isRecentContact } from "@/lib/client-contacts";
 import type { ClientSummary } from "@/lib/clients";
 import { addEmails, loadClients } from "@/lib/clients.server";
 import { dbError } from "@/lib/db-error";
@@ -83,7 +83,7 @@ async function loadOpenHours(
 /** The clients "Needs a recall" lists on the Clients tab, and the first few who can be reached. */
 async function loadOverdue(supabase: Client, shopId: string, timeZone: string): Promise<Overdue> {
   const today = toShopDate(new Date(), timeZone);
-  const clients = await loadClients(supabase, shopId);
+  const { clients, bookings, contacts } = await loadClients(supabase, shopId);
   const lapsed = clients.filter((c) => c.lapsed);
   const contacted = recentlyContacted(clients, today);
   const contactedKeys = new Set(contacted.map((c) => c.key));
@@ -104,6 +104,7 @@ async function loadOverdue(supabase: Client, shopId: string, timeZone: string): 
         daysSinceLastVisit: c.days_since_last_visit ?? 0,
       })),
     contacted: { count: contacted.length, latest: contacted.slice(0, SHOWN_CLIENTS) },
+    results: contactResults(bookings, contacts, { today, timeZone }),
     today,
   };
 }

@@ -78,7 +78,7 @@ overdue list, the Clients tab, the spec and the Privacy Policy.
 
 ## Open questions
 
-The wording of the privacy line (plan.md, choice 7): Michael approves it before the merge.
+None. Michael approved the wording of the privacy line (plan.md, choice 7) on 2026-12-30.
 
 ## Decisions
 

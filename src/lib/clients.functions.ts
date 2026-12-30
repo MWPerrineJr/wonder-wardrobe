@@ -26,7 +26,7 @@ export const listClients = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     await assertShopOwner(context.supabase, data.shopId, context.userId);
     const { addEmails, loadClients } = await import("@/lib/clients.server");
-    const clients = await loadClients(context.supabase, data.shopId);
+    const { clients } = await loadClients(context.supabase, data.shopId);
     await addEmails(clients.slice(0, 500));
     return clients;
   });

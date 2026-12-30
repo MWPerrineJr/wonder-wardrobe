@@ -872,6 +872,9 @@ test("a contacted client makes room for the next overdue one, until Undo or day 
   await expectNames(contacted, ["One", "Day Fourteen"]);
   await expect(contacted.first()).toContainText("Contacted today");
   await expect(region.getByText("Contacted in the last 14 days (2)")).toBeVisible();
+  await expect(region).toContainText(
+    "you contacted 3 clients. No bookings within 30 days after that yet. 3 still have time.",
+  );
   // The Clients tab lists everyone who is overdue, contacted or not.
   await expect(region.getByRole("link", { name: "See all in Clients (8)" })).toBeVisible();
 
@@ -890,6 +893,17 @@ test("a contacted client makes room for the next overdue one, until Undo or day 
   await expect(region.getByText("And 2 more in Clients.")).toBeVisible();
   await tap(page, toContact.first().getByRole("link", { name: "Text" }));
   await expect(region.getByText("Nobody else to contact right now.")).toBeVisible();
+
+  await addBooking(shop, shop.owner.id, new Date(Date.now() + 3 * DAY_MS), {
+    customer_name: "One Walker",
+    customer_phone: "+1 (210) 555-1010",
+    source: "walk_in",
+    status: "confirmed",
+  });
+  await page.reload();
+  await expect(region).toContainText(
+    "1 booked within 30 days after that, worth $40 at list prices. 7 more still have time.",
+  );
 });
 
 test("the overdue list and the Clients tab still show when contacts can't be read", async ({

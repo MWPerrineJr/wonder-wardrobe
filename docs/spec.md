@@ -98,7 +98,14 @@ or explicitly accepted before Build. -->
   confirmed appointments, by booking's own rules. Today counts from now, and a chair is only counted
   while the shop is open. Time blocked in Google Calendar isn't taken off, and the page says so. With
   nobody taking bookings, nothing is open. Beside it, the clients the Clients tab lists under "Needs a
-  recall": the first five by spending who have an email or phone number, with recall links (R11).
+  recall" and who weren't contacted in the last 14 days: the first five by spending who have an email
+  or phone number, with recall links (R11). Below them are the clients contacted in the last 14 days,
+  the newest five by name with Undo, also those who weren't overdue or have booked since. Then, for the
+  last 90 days, how many clients were contacted and how many booked within 30 days after that. Each
+  client counts once, at the list price of the first booking they made after a contact. A booking that
+  was cancelled, was a no-show or still waits for payment doesn't count. The page says "after", never
+  "because of": some would have come back anyway. If the contacts can't be read, the overdue clients
+  still show, without them.
   Each part loads on its own, so one can fail without the others. Without the Analytics plan
   the page shows none of these parts, the month included. The server checks the plan for open hours
   and overdue clients; the month's figures are also in the Sales tab, which doesn't need it. Links open
@@ -144,7 +151,13 @@ or explicitly accepted before Build. -->
   `AI_MODERATION_ENFORCE=true`. Shop reports are written daily, longest-waiting
   shops first, at most five per run.
 - **R11 Clients.** Owners keep notes on clients and see each client's history.
-  Recall uses mailto and sms links the owner sends, never app email.
+  Recall uses mailto and sms links the owner sends, never app email. Tapping one saves that the client
+  was contacted: their latest booking and the date at the shop, once a day at most, and never a name, a
+  number or the message. The app can't see whether a message was sent, so it says "Contacted" and has
+  Undo. The link opens whether or not the save works, and the owner is told when it may not have. The
+  Clients tab shows the last contact. This doesn't need the Analytics plan. Only the shop's owner can
+  save, undo or see a contact, and only the server writes them (`client_contacts`). After "Delete my
+  account" a contact leads to nobody, because the booking no longer says whose it was.
 - **R12 Billing and end of term.** Owners start a trial, choose a plan, redeem
   comp codes, turn auto-renew off and on and open Stripe's portal, all on the Billing
   page (`/owner/subscribe`; `?shop=` picks one of several shops). Every owner page links to
@@ -551,6 +564,10 @@ editor.
   (unit); the fee on a real checkout call, a shop without a current acceptance,
   who may accept, connecting payouts, and refunds (browser, full); who can read
   and write acceptances (database).
+- **Contacted clients (R9, R11):** the 14, 30 and 90 days, what counts as a booking afterwards,
+  walk-ins, and the wording (unit); saving from both pages, Undo, the next client moving up, another
+  owner refused, a failed save and unreadable contacts (browser, full); who can read and write them,
+  one a day, and a deleted account or shop (database).
 - **Light and dark (R30):** the rule, the page-head script against that rule,
   blocked storage, the contrast of the light colors, and no fixed red or faint
   example text (unit); a new visitor, a saved choice after a reload, System

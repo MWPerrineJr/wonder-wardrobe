@@ -52,7 +52,7 @@ bookings, and the contact then leads to nobody, with no change to the deletion c
 - `src/lib/client-contacts.functions.ts` (new): record and undo
 - `src/lib/clients.server.ts`, `clients.ts`, `fill-week.server.ts`, `fill-week.functions.ts`
 - `src/components/recall-buttons.tsx`, `clients-panel.tsx`, `analytics/fill-week.tsx`
-- `src/routes/privacy.tsx`, `docs/spec.md` R9 and R11
+- `src/routes/privacy.tsx`, `src/lib/legal.ts`, `docs/spec.md` R9 and R11
 - `supabase/tests/`: a new file for the table, and `60_account_deletion.sql`
 - `e2e/full/analytics.spec.ts`, `test-shops.spec.ts`, `phone-layout.spec.ts`
 
@@ -83,7 +83,7 @@ database first.
 
 Contacted clients move out of the overdue five, with Undo. The Clients tab shows the date.
 
-### Phase 3: what came of it — to do
+### Phase 3: what came of it — built
 
 The results line, the spec, the privacy line, phone layout, screenshots in light and dark, all
 checks, reviews.
@@ -133,6 +133,9 @@ checks, reviews.
 | 2026-12-30 | When the save fails, the page says "This contact may not have been saved."                                                                        | The plan didn't say what the owner sees. "May not", because a phone can lose the answer after the server saved it    |
 | 2026-12-30 | "Contacted in the last 14 days" names the newest five, then "And 2 more in Clients." It also has clients who weren't overdue or have booked since | A busy fortnight would make the card very long. Undo is for a tap just made, and the heading says everyone contacted |
 | 2026-12-30 | When everyone overdue was contacted, the list says "Nobody else to contact right now." "See all in Clients" still counts everyone overdue         | The plan didn't say. The link opens the Clients tab, whose "Needs a recall" lists them all                           |
+| 2026-12-30 | The results line says "5 booked within 30 days after that, worth $310 at list prices"                                                             | The mock-up's wording didn't say "after", which the intent asks for, or what the amount is                           |
+| 2026-12-30 | A booking that still waits for its online payment doesn't count as booked                                                                         | It may never be finished                                                                                             |
+| 2026-12-30 | The policies' "last updated" date is December 30, 2026                                                                                            | The Privacy Policy changed                                                                                           |
 
 ## Review decisions
 
@@ -140,3 +143,5 @@ checks, reviews.
   the privacy line must be in, because the buttons already save the contact. Both are in phase 3.
 - Phase 2, 2026-12-30: Codex found nothing. Claude's one nit, left as it is: the next client moves up
   as soon as a contact is saved, so a quick second tap could land on them. Undo covers it.
+- Phase 3, 2026-12-30: Codex and Claude found nothing to fix. Checked in light and dark, on a phone's
+  width and a computer's.

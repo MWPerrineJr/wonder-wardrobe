@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { ContactResults } from "@/lib/client-contacts";
 import type { OpenHoursDay } from "@/lib/open-hours";
 
 export type OverdueClient = {
@@ -23,6 +24,7 @@ export type Overdue = {
   first: OverdueClient[];
   /** The last few contacted lately, newest first, and how many there are in all. */
   contacted: { count: number; latest: ContactedClient[] };
+  results: ContactResults;
   /** The date at the shop. */
   today: string;
 };

@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import { money } from "@/components/analytics/shared";
 import { RecallButtons, UndoContact } from "@/components/recall-buttons";
-import { CONTACTED_DAYS, contactedLabel } from "@/lib/client-contacts";
+import { CONTACTED_DAYS, contactedLabel, contactResultsText } from "@/lib/client-contacts";
 import { LAPSED_DAYS } from "@/lib/clients";
 import type { FillWeek as FillWeekData, Overdue, OverdueClient } from "@/lib/fill-week.functions";
 import { dayName, hoursLabel, openText, type OpenHoursDay } from "@/lib/open-hours";
@@ -114,6 +114,11 @@ function OverdueClients({ overdue, shop }: { overdue: Overdue; shop: Shop }) {
         </>
       )}
       {overdue.contacted.count > 0 && <Contacted overdue={overdue} shopId={shop.id} />}
+      {overdue.results.clients > 0 && (
+        <p className="text-on-surface-variant border-t border-border-subtle pt-4">
+          {contactResultsText(overdue.results, money(overdue.results.worthCents))}
+        </p>
+      )}
     </section>
   );
 }
