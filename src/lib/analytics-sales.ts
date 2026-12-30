@@ -4,6 +4,8 @@ import { isCheckedOut } from "./checked-out.ts";
 const BOOKED_STATUSES = new Set(["completed", "confirmed"]);
 const PRODUCTS = "Products";
 export const PRODUCTS_ROW_ID = "products";
+/** Sales and appointments nobody is named for. */
+export const UNASSIGNED_ID = "unassigned";
 
 /** Not a cancellation or no-show, and not still waiting for a payment. */
 export const isBooked = (booking: { status: string }): boolean =>
@@ -136,7 +138,7 @@ function providerRow(
   if (id) return { id, name: names.get(id) ?? "Former provider" };
   return savedName
     ? { id: `removed:${savedName}`, name: savedName }
-    : { id: "unassigned", name: "Unassigned" };
+    : { id: UNASSIGNED_ID, name: "Unassigned" };
 }
 
 /** Which row of the providers an appointment belongs to. */

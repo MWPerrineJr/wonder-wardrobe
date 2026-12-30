@@ -197,6 +197,20 @@ test("sales per hour can be read on a phone without swiping, beside long names",
     });
     expect(hidden).toBeLessThanOrEqual(0);
   }
+  // The rest has no room, until the phone is held sideways.
+  const rest = page.getByRole("columnheader", {
+    name: /^(Sold|Avg price|Visits|Avg ticket|Rating)$/,
+  });
+  await expect(rest).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Sales" })).toHaveCount(2);
+  await expect(page.getByText("Turn your phone sideways").first()).toBeVisible();
+  await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+  await expect(rest).toHaveCount(5);
+  await expect(page.getByText("Turn your phone sideways").first()).toBeHidden();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 });
 
 test("choosing dates for the numbers fits a phone", async ({ page }) => {

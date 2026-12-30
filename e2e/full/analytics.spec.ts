@@ -261,29 +261,15 @@ test("sales by service and provider are what the tickets charged, each counted o
   await page.goto("/owner/analytics");
   const cells = (name: string) =>
     page.getByRole("row").filter({ hasText: name }).getByRole("cell").allTextContents();
-  await expect(page.getByRole("cell", { name: "Products" })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Products" })).toBeVisible();
   // List price twice (never checked out, and voided), $32 discounted, $40 from the old visit.
   // Per hour, the three visits of half an hour in these 30 days: $40, $32 and $40.
-  expect(await cells("Test Cut")).toEqual([
-    "Test Cut",
-    "$74.67",
-    "4",
-    "$38",
-    "$152",
-    "82.6%",
-    "1.5",
-  ]);
-  expect(await cells("Products")).toEqual(["Products", "—", "4", "$8", "$32", "17.4%", "—"]);
-  expect(await cells("Oil")).toEqual(["Oil", "", "4", "$8", "$32", "", ""]);
-  expect(await cells("Test Provider")).toEqual([
-    "Test Provider",
-    "$74.67",
-    "4",
-    "$46",
-    "—",
-    "$184",
-    "1.5",
-  ]);
+  expect(await cells("Test Cut")).toEqual(["$152", "$74.67", "4", "$38", "1.5"]);
+  expect(await cells("Products")).toEqual(["$32", "—", "4", "$8", "—"]);
+  expect(await cells("Oil")).toEqual(["$32", "—", "4", "$8", "—"]);
+  expect(await cells("Test Provider")).toEqual(["$184", "$74.67", "4", "$46", "—", "1.5"]);
+  await expect(page.getByText("Test Cut brought in the most, $152.")).toBeVisible();
+  await expect(page.getByText("Test Provider brought in all of it, $184.")).toBeVisible();
 
   // The file holds the same figures, and nobody's name but the provider's.
   const download = page.waitForEvent("download");
@@ -299,6 +285,50 @@ test("sales by service and provider are what the tickets charged, each counted o
     `${dates},Product,Oil,4,32.00,8.00,,`,
     `${dates},Provider,Test Provider,4,184.00,46.00,1.50,74.67`,
   ]);
+});
+
+test("the sales tables sort by any column, with the keyboard too", async ({ page }) => {
+  const shop = await createShopOnTrial();
+  const customer = await createUser("customer");
+  await addBooking(shop, customer.id, new Date(Date.now() - 3 * DAY_MS), { status: "completed" });
+  const startsAt = new Date(Date.now() - 2 * DAY_MS);
+  const long = await addBooking(shop, customer.id, startsAt, { status: "completed" });
+  const color = await admin
+    .from("services")
+    .insert({ shop_id: shop.id, name: "Color", duration_minutes: 120, price_cents: 14_500 })
+    .select("id")
+    .single();
+  if (color.error) throw color.error;
+  // $145 for two hours is less per hour than $40 for half an hour.
+  const changed = await admin
+    .from("bookings")
+    .update({
+      service_id: color.data.id,
+      price_cents: 14_500,
+      ends_at: new Date(startsAt.getTime() + 2 * 60 * 60 * 1000).toISOString(),
+    })
+    .eq("id", long.id);
+  expect(changed.error).toBeNull();
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  const table = page
+    .getByRole("table")
+    .filter({ has: page.getByRole("columnheader", { name: "Service" }) });
+  const order = table.getByRole("rowheader");
+  const sales = table.getByRole("columnheader", { name: "Sales" });
+  const perHour = table.getByRole("columnheader", { name: "Per hour" });
+  await expect(order).toHaveText(["Color", "Test Cut"]);
+  await expect(sales).toHaveAttribute("aria-sort", "descending");
+
+  await perHour.getByRole("button").focus();
+  await page.keyboard.press("Enter");
+  await expect(order).toHaveText(["Test Cut", "Color"]);
+  await expect(perHour).toHaveAttribute("aria-sort", "descending");
+  await expect(sales).not.toHaveAttribute("aria-sort");
+  await page.keyboard.press("Enter");
+  await expect(order).toHaveText(["Color", "Test Cut"]);
+  await expect(perHour).toHaveAttribute("aria-sort", "ascending");
 });
 
 test("the AI briefing is sent no client's name, and replaces one written before that", async ({

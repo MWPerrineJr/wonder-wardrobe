@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { keptLostSentence, moneySentence, type Sentence } from "./analytics-sentences.ts";
+import {
+  keptLostSentence,
+  moneySentence,
+  salesSentence,
+  type Sentence,
+} from "./analytics-sentences.ts";
 
 const text = (sentence: Sentence) => sentence.join("");
 
@@ -99,5 +104,65 @@ describe("keptLostSentence", () => {
     assert.equal(says(12, 0, 0, 0), "Nobody cancelled or missed any of your 12 appointments.");
     assert.equal(says(1, 0, 0, 0), "Your only appointment wasn't cancelled or missed.");
     assert.equal(says(0, 0, 0, 0), "No appointments.");
+  });
+});
+
+describe("salesSentence", () => {
+  const row = (name: string, dollars: number, sold: number, perHour: number | null = null) => ({
+    id: name,
+    name,
+    sold,
+    cents: dollars * 100,
+    centsPerHour: perHour === null ? null : perHour * 100,
+  });
+  const says = (...rows: ReturnType<typeof row>[]) => text(salesSentence(rows));
+
+  it("names who brought in the most, and who earned the most per hour", () => {
+    assert.equal(
+      says(row("Haircut", 2480, 62, 53), row("Beard trim", 775, 31, 75), row("Products", 294, 15)),
+      "Haircut brought in the most, $2,480. Beard trim earned the most for each booked hour, $75.",
+    );
+  });
+
+  it("says it once when that's the same one", () => {
+    assert.equal(
+      says(row("Color", 2000, 14, 80), row("Haircut", 900, 20, 50)),
+      "Color brought in the most, $2,000, and the most for each booked hour, $80.",
+    );
+  });
+
+  it("compares hours only between those sold a few times", () => {
+    const most = "Haircut brought in the most, $900.";
+    assert.equal(says(row("Haircut", 900, 20, 50), row("Color", 290, 2, 100)), most);
+    assert.equal(says(row("Haircut", 900, 20, 50), row("Products", 90, 9)), most);
+    // Fewer than ten sold in all.
+    assert.equal(says(row("Haircut", 900, 4, 50), row("Color", 290, 5, 100)), most);
+    // Two that tie.
+    assert.equal(says(row("Haircut", 900, 20, 50), row("Color", 290, 5, 50)), most);
+  });
+
+  it("fits one, a tie, and nothing sold", () => {
+    assert.equal(says(row("Haircut", 900, 20, 50)), "Haircut brought in all of it, $900.");
+    assert.equal(
+      says(row("Haircut", 900, 20), row("Color", 0, 0)),
+      "Haircut brought in all of it, $900.",
+    );
+    assert.equal(
+      says(row("Haircut", 400, 4), row("Color", 400, 4)),
+      "Together they brought in $800.",
+    );
+    assert.equal(says(row("Haircut", 0, 0)), "Nothing was sold.");
+    assert.equal(says(), "Nothing was sold.");
+    assert.equal(says(row("Haircut", -40, 0)), "$40 more was refunded than sold.");
+  });
+
+  it("never names the sales that nobody made", () => {
+    const unassigned = { ...row("Unassigned", 5000, 40, 90), id: "unassigned" };
+    assert.equal(
+      says(unassigned, row("Marcus", 900, 20, 50), row("Dana", 800, 20, 60)),
+      "Marcus brought in the most, $900. Dana earned the most for each booked hour, $60.",
+    );
+    assert.equal(says(unassigned, row("Marcus", 900, 20, 50)), "Marcus brought in $900 of $5,900.");
+    assert.equal(says(unassigned), "Together they brought in $5,000.");
   });
 });

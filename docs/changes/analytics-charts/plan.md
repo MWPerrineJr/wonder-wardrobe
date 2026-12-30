@@ -66,7 +66,7 @@ Each phase ends with every check passing and both reviews.
 
 1. The sentences for both, then the two charts. "Cancellations & no-shows" goes.
 
-### Phase 3: the tables — to do
+### Phase 3: the tables — built
 
 1. One table for services and one for providers, with a bar in each row, sorting, and the phone columns.
    Products stay together under their line, however the table is sorted.
@@ -128,13 +128,16 @@ note under the capacity chart, "Per hour" without swiping, and the page's own ch
 
 ## Deviations log
 
-| Date       | What changed from the plan                                               | Why                                                                                      |
-| ---------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| 2026-12-30 | The totals say "These 30 days" and "The 30 days before", not their dates | The sentence above uses the same words, and the last 30 days start partway through a day |
-| 2026-12-30 | The two charts by day aren't animated                                    | Better for people who prefer less motion, and the bars are there at once                 |
+| Date       | What changed from the plan                                                                           | Why                                                                                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-30 | The totals say "These 30 days" and "The 30 days before", not their dates                             | The sentence above uses the same words, and the last 30 days start partway through a day                                                                               |
+| 2026-12-30 | The two charts by day aren't animated                                                                | Better for people who prefer less motion, and the bars are there at once                                                                                               |
+| 2026-12-30 | The provider table keeps "Avg ticket", which the mockup didn't show. The service table loses "Share" | Nothing else on the page shows a provider's average ticket. The bars show the share                                                                                    |
+| 2026-12-30 | This page's menu links wrap when there's no room                                                     | Between 768 and 843 px they pushed the page too wide, and the tables now ask people to turn their phone. The other four owner pages have the same menu: a separate fix |
 
 ## Review decisions
 
 - Phase 1, 2026-12-30: Codex and Claude found nothing to fix.
 - Phase 2, 2026-12-30: Codex found nothing. Claude, from the screenshots: date labels touched on a phone, and
   "Kept" and "Not confirmed" looked alike. Both fixed.
+- Phase 3, 2026-12-30: Codex found nothing. Claude's new phone test found the menu overflow above. Fixed.

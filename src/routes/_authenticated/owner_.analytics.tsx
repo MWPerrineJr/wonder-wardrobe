@@ -4,18 +4,13 @@ import { Suspense, useState } from "react";
 
 import { AccountNav } from "@/components/account-nav";
 import { AnalyticsUpgradePanel, ManageBillingButton } from "@/components/analytics-upgrade-panel";
-import {
-  ProviderPerformance,
-  RetentionPanel,
-  ServicePerformance,
-  SurveyPanel,
-  UtilizationHeatmap,
-} from "@/components/analytics/charts";
+import { RetentionPanel, SurveyPanel, UtilizationHeatmap } from "@/components/analytics/charts";
 import { ClientReturn } from "@/components/analytics/client-return";
 import { AnalyticsInsights } from "@/components/analytics/insights";
 import { KeptLostChart } from "@/components/analytics/kept-lost-chart";
 import { MoneyChart } from "@/components/analytics/money-chart";
 import { RangePicker } from "@/components/analytics/range-picker";
+import { ProviderPerformance, ServicePerformance } from "@/components/analytics/sales-tables";
 import { KpiCard, money, pct } from "@/components/analytics/shared";
 import { ThisWeek } from "@/components/analytics/this-week";
 import { DownloadButton } from "@/components/download-button";
@@ -94,11 +89,11 @@ function AnalyticsPage() {
       <PaymentTestModeBanner />
       <header className="border-b border-border-subtle bg-surface">
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
+          <div className="flex min-w-0 items-center gap-6">
             <Link to="/" className="font-headline-md text-headline-md text-primary tracking-tight">
               The Standing Chair
             </Link>
-            <nav className="hidden md:flex items-center gap-4 text-label-md">
+            <nav className="hidden md:flex flex-wrap items-center gap-x-4 gap-y-2 text-label-md">
               <Link to="/owner" className="text-on-surface-variant hover:text-on-surface">
                 Dashboard
               </Link>

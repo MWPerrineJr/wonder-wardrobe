@@ -1,4 +1,5 @@
 /** The sentence above each chart, by fixed rules (spec R9). It says what happened, never why. */
+import { UNASSIGNED_ID } from "./analytics-sales.ts";
 import type { Granularity, LostAppointments, SeriesPoint, TrendValue } from "./analytics-types.ts";
 
 /** The second part is shown in bold. */
@@ -103,4 +104,48 @@ function howLost(cancelled: number, noShow: number): string {
   if (noShow === 0) return cancelled === 1 ? "it was cancelled" : "all were cancelled";
   if (cancelled === 0) return noShow === 1 ? "it was a no-show" : "all were no-shows";
   return `${cancelled} ${cancelled === 1 ? "was" : "were"} cancelled and ${noShow} didn't show up`;
+}
+
+/** Sold less often than this, one visit decides what an hour earned. */
+const ENOUGH_SOLD = 3;
+
+export type SalesLeader = {
+  id: string;
+  name: string;
+  sold: number;
+  cents: number;
+  centsPerHour: number | null;
+};
+
+/** For the table of services and the one of providers. */
+export function salesSentence(rows: readonly SalesLeader[]): Sentence {
+  const total = rows.reduce((sum, row) => sum + row.cents, 0);
+  const sellers = rows.filter((row) => row.cents > 0);
+  if (sellers.length === 0) {
+    return total < 0 ? ["", money(-total), " more was refunded than sold."] : ["Nothing was sold."];
+  }
+  const named = sellers.filter((row) => row.id !== UNASSIGNED_ID);
+  if (named.length === 1) {
+    const [{ name, cents }] = named as [SalesLeader];
+    return sellers.length === 1
+      ? ["", name, ` brought in all of it, ${money(cents)}.`]
+      : ["", name, ` brought in ${money(cents)} of ${money(total)}.`];
+  }
+  const top = onlyHighest(named, (row) => row.cents);
+  if (!top) return ["Together they brought in ", money(total), "."];
+  const most = ` brought in the most, ${money(top.cents)}`;
+  const perHour = bestPerHour(rows);
+  if (!perHour) return ["", top.name, `${most}.`];
+  const earned = `the most for each booked hour, ${money(perHour.centsPerHour ?? 0)}.`;
+  return perHour.id === top.id
+    ? ["", top.name, `${most}, and ${earned}`]
+    : ["", top.name, `${most}. ${perHour.name} earned ${earned}`];
+}
+
+function bestPerHour(rows: readonly SalesLeader[]): SalesLeader | null {
+  if (rows.reduce((sum, row) => sum + row.sold, 0) < ENOUGH_APPOINTMENTS) return null;
+  const timed = rows.filter(
+    (row) => row.centsPerHour !== null && row.sold >= ENOUGH_SOLD && row.id !== UNASSIGNED_ID,
+  );
+  return onlyHighest(timed, (row) => row.centsPerHour ?? 0);
 }
