@@ -336,6 +336,8 @@ export function injectFault(
     | "payout-lookup-fails"
     | "owner-has-no-email"
     | "plan-lookup-fails"
+    // As on a database that doesn't have the table yet.
+    | "contacts-lookup-fails"
     // The owner paid, but Stripe's message hasn't reached the app.
     | "plan-paid-in-stripe",
   id: string,

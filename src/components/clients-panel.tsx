@@ -10,7 +10,8 @@ import {
   listClients,
   type ClientSummary,
 } from "@/lib/clients.functions";
-import { formatShopTime } from "@/lib/booking-time";
+import { formatShopTime, toShopDate } from "@/lib/booking-time";
+import { contactedLabel } from "@/lib/client-contacts";
 import { RecallButtons } from "@/components/recall-buttons";
 import { LAPSED_DAYS } from "@/lib/clients";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -139,6 +140,14 @@ export function ClientsPanel({
                       <span className="ml-2 text-[11px] uppercase border border-error text-error rounded px-1.5 py-0.5">
                         Lapsed
                       </span>
+                    )}
+                    {c.last_contact && (
+                      <div className="text-label-sm text-text-muted">
+                        {contactedLabel(
+                          c.last_contact.contactedOn,
+                          toShopDate(new Date(), timeZone),
+                        )}
+                      </div>
                     )}
                   </td>
                   <td className="p-3">{day(c.next_visit, timeZone)}</td>

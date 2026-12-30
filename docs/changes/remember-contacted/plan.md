@@ -76,11 +76,10 @@ bookings, and the contact then leads to nobody, with no change to the deletion c
 The table, its access rules and database tests. Then record and undo, which check the owner on the
 server and find the client's latest booking there. The browser only says which client.
 
-The Email and Text buttons already save the contact. The page doesn't show it yet, and there's no Undo
-button: that's phase 2. **Still to do:** the try on a phone, which needs the table in the hosted
+The Email and Text buttons already save the contact. **Still to do:** the try on a phone, which needs the table in the hosted
 database first.
 
-### Phase 2: the list — to do
+### Phase 2: the list — built
 
 Contacted clients move out of the overdue five, with Undo. The Clients tab shows the date.
 
@@ -128,12 +127,16 @@ checks, reviews.
 
 ## Deviations log
 
-| Date       | What changed from the plan                                                                     | Why                                                                                                               |
-| ---------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| 2026-12-30 | Recording and undoing also refuse the other kind of shop (R28), proved in `test-shops.spec.ts` | The preview may use the same database as the live site, so a tap there must not write to a real shop              |
-| 2026-12-30 | When the save fails, the page says "This contact may not have been saved."                     | The plan didn't say what the owner sees. "May not", because a phone can lose the answer after the server saved it |
+| Date       | What changed from the plan                                                                                                                        | Why                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-30 | Recording and undoing also refuse the other kind of shop (R28), proved in `test-shops.spec.ts`                                                    | The preview may use the same database as the live site, so a tap there must not write to a real shop                 |
+| 2026-12-30 | When the save fails, the page says "This contact may not have been saved."                                                                        | The plan didn't say what the owner sees. "May not", because a phone can lose the answer after the server saved it    |
+| 2026-12-30 | "Contacted in the last 14 days" names the newest five, then "And 2 more in Clients." It also has clients who weren't overdue or have booked since | A busy fortnight would make the card very long. Undo is for a tap just made, and the heading says everyone contacted |
+| 2026-12-30 | When everyone overdue was contacted, the list says "Nobody else to contact right now." "See all in Clients" still counts everyone overdue         | The plan didn't say. The link opens the Clients tab, whose "Needs a recall" lists them all                           |
 
 ## Review decisions
 
 - Phase 1, 2026-12-30: Codex and Claude found nothing to fix. Before the merge, the spec (R9, R11) and
   the privacy line must be in, because the buttons already save the contact. Both are in phase 3.
+- Phase 2, 2026-12-30: Codex found nothing. Claude's one nit, left as it is: the next client moves up
+  as soon as a contact is saved, so a quick second tap could land on them. Undo covers it.

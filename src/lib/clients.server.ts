@@ -3,23 +3,55 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 import { allPages } from "@/lib/all-pages";
+import { latestContacts } from "@/lib/client-contacts";
 import { summarizeClients, type ClientSummary } from "@/lib/clients";
 
-/** Highest spending first, without emails. */
+/** Highest spending first, with when each was last contacted, but without emails. */
 export async function loadClients(
   supabase: SupabaseClient<Database>,
   shopId: string,
 ): Promise<ClientSummary[]> {
-  const rows = await allPages("clients", (from, to) =>
+  const [rows, contacts] = await Promise.all([
+    loadBookings(supabase, shopId),
+    loadContacts(supabase, shopId),
+  ]);
+  const clients = summarizeClients(rows, new Date());
+  const latest = latestContacts(rows, contacts);
+  for (const client of clients) client.last_contact = latest.get(client.key) ?? null;
+  return clients;
+}
+
+function loadBookings(supabase: SupabaseClient<Database>, shopId: string) {
+  return allPages("clients", (from, to) =>
     supabase
       .from("bookings")
-      .select("customer_id, customer_name, customer_phone, starts_at, status, price_cents, source")
+      .select(
+        "id, customer_id, customer_name, customer_phone, starts_at, status, price_cents, source",
+      )
       .eq("shop_id", shopId)
       .order("starts_at", { ascending: false })
       .order("id")
       .range(from, to),
   );
-  return summarizeClients(rows, new Date());
+}
+
+/** Newest first. The clients matter more than when they were contacted, so an error isn't passed on. */
+async function loadContacts(supabase: SupabaseClient<Database>, shopId: string) {
+  try {
+    return await allPages("client-contacts", (from, to) =>
+      supabase
+        .from("client_contacts")
+        .select("id, booking_id, contacted_on")
+        .eq("shop_id", shopId)
+        .order("contacted_on", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, to),
+    );
+  } catch {
+    // dbError has already logged it.
+    return [];
+  }
 }
 
 /**

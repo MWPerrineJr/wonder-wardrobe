@@ -14,6 +14,7 @@ import {
   createUser,
   expect,
   fillSignIn,
+  injectFault,
   moveSale,
   runJob,
   test,
@@ -739,14 +740,16 @@ test("tapping Email or Text records the client once a day, also a walk-in", asyn
   const overdue = page.getByRole("region", { name: "Overdue clients" });
   const row = overdue.getByRole("listitem").filter({ hasText: "Dana Overdue" });
   await tap(page, row.getByRole("link", { name: "Email" }));
-  await tap(page, row.getByRole("link", { name: "Text" }));
+  // The Clients tab has the same buttons, in the list and in a client's details.
+  await overdue.getByRole("link", { name: /See all in Clients/ }).click();
+  const danaRow = page.getByRole("row").filter({ hasText: "Dana Overdue" });
+  await expect(danaRow).toContainText("Contacted today");
+  await tap(page, danaRow.getByRole("link", { name: "Text" }));
   const [contact, ...more] = await contactsOf(shop.id);
   expect(more).toEqual([]);
   expect(contact.booking_id).toBe(danaLatest.id);
   expect([dayBefore, toShopDate(new Date(), SHOP_ZONE)]).toContain(contact.contacted_on);
 
-  // The Clients tab has the same buttons, in the list and in a client's details.
-  await overdue.getByRole("link", { name: /See all in Clients/ }).click();
   const ava = page.getByRole("row").filter({ hasText: "Ava Walker" });
   await tap(page, ava.getByRole("link", { name: "Text" }));
   await ava.getByText("Ava Walker").click();
@@ -821,4 +824,95 @@ test("the owner is told when a contact couldn't be saved, and the link still wor
   await email.click();
   await expect(page.locator("body")).toHaveAttribute("data-link-followed", "true");
   await expect(page.getByText("This contact may not have been saved")).toBeVisible();
+});
+
+test("a contacted client makes room for the next overdue one, until Undo or day 15", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial({ timeZone: SHOP_ZONE });
+  const today = toShopDate(new Date(), SHOP_ZONE);
+  // The highest spending is first in the list, so "One" is contacted first and "Six" waits.
+  const names = ["One", "Two", "Three", "Four", "Five", "Six", "Day Fourteen", "Day Fifteen"];
+  const visits = [];
+  for (const [i, name] of names.entries()) {
+    visits.push(
+      await addBooking(shop, shop.owner.id, new Date(Date.now() - (60 + i) * DAY_MS), {
+        customer_name: `${name} Walker`,
+        customer_phone: `210-555-10${10 + i}`,
+        price_cents: 20_000 - i * 1000,
+        source: "walk_in",
+        status: "completed",
+      }),
+    );
+  }
+  const contactedOn = (visit: { id: string }, daysAgo: number) => ({
+    shop_id: shop.id,
+    booking_id: visit.id,
+    contacted_on: addDays(today, -daysAgo),
+  });
+  const saved = await admin
+    .from("client_contacts")
+    .insert([contactedOn(visits[6], 14), contactedOn(visits[7], 15)]);
+  expect(saved.error).toBeNull();
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  const region = page.getByRole("region", { name: "Overdue clients" });
+  const toContact = region.getByRole("list", { name: "Clients to contact" }).getByRole("listitem");
+  const contacted = region.getByRole("list", { name: /^Contacted/ }).getByRole("listitem");
+  const expectNames = async (rows: Locator, expected: string[]) => {
+    await expect(rows).toHaveCount(expected.length);
+    for (const [i, name] of expected.entries()) await expect(rows.nth(i)).toContainText(name);
+  };
+  await expectNames(toContact, ["One", "Two", "Three", "Four", "Five"]);
+  await expectNames(contacted, ["Day Fourteen"]);
+
+  await tap(page, toContact.first().getByRole("link", { name: "Text" }));
+  await expectNames(toContact, ["Two", "Three", "Four", "Five", "Six"]);
+  await expectNames(contacted, ["One", "Day Fourteen"]);
+  await expect(contacted.first()).toContainText("Contacted today");
+  await expect(region.getByText("Contacted in the last 14 days (2)")).toBeVisible();
+  // The Clients tab lists everyone who is overdue, contacted or not.
+  await expect(region.getByRole("link", { name: "See all in Clients (8)" })).toBeVisible();
+
+  await contacted.first().getByRole("button", { name: "Undo contacting One Walker" }).click();
+  await expectNames(toContact, ["One", "Two", "Three", "Four", "Five"]);
+  await expectNames(contacted, ["Day Fourteen"]);
+
+  // Day fifteen is back among the ones to contact, after everyone who spent more.
+  for (const visit of visits.slice(0, 6)) {
+    const { error } = await admin.from("client_contacts").insert(contactedOn(visit, 1));
+    expect(error).toBeNull();
+  }
+  await page.reload();
+  await expectNames(toContact, ["Day Fifteen"]);
+  await expect(contacted).toHaveCount(5);
+  await expect(region.getByText("And 2 more in Clients.")).toBeVisible();
+  await tap(page, toContact.first().getByRole("link", { name: "Text" }));
+  await expect(region.getByText("Nobody else to contact right now.")).toBeVisible();
+});
+
+test("the overdue list and the Clients tab still show when contacts can't be read", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const customer = await createUser("customer");
+  const visit = await addBooking(shop, customer.id, new Date(Date.now() - 60 * DAY_MS), {
+    customer_name: "Dana Overdue",
+    status: "completed",
+  });
+  const saved = await admin
+    .from("client_contacts")
+    .insert({ shop_id: shop.id, booking_id: visit.id, contacted_on: "2026-01-05" });
+  expect(saved.error).toBeNull();
+  injectFault("contacts-lookup-fails", shop.id);
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  const region = page.getByRole("region", { name: "Overdue clients" });
+  await expect(region).toContainText("Dana Overdue");
+  await region.getByRole("link", { name: /See all in Clients/ }).click();
+  const row = page.getByRole("row").filter({ hasText: "Dana Overdue" });
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText("Contacted");
 });

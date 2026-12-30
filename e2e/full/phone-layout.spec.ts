@@ -222,7 +222,21 @@ test("open hours and overdue clients with long names fit a phone", async ({ page
     customer_phone: "210-555-1001",
     status: "completed",
   });
+  const contacted = await addBooking(shop, shop.owner.id, new Date(Date.now() - 70 * DAY_MS), {
+    customer_name: "Anotherveryverylongclientnamewithoutanyspaces Cholmondeley-Warner",
+    customer_phone: "210-555-1002",
+    source: "walk_in",
+    status: "completed",
+  });
+  const { error } = await admin.from("client_contacts").insert({
+    shop_id: shop.id,
+    booking_id: contacted.id,
+    contacted_on: new Date(Date.now() - DAY_MS).toISOString().slice(0, 10),
+  });
+  expect(error).toBeNull();
   await page.goto("/owner/analytics");
-  await expect(page.getByRole("region", { name: "Overdue clients" })).toContainText("Montgomery");
+  const overdue = page.getByRole("region", { name: "Overdue clients" });
+  await expect(overdue).toContainText("Montgomery");
+  await expect(overdue.getByRole("button", { name: /^Undo/ })).toBeVisible();
   await expectFitsPhone(page, "Analytics with an overdue client");
 });
