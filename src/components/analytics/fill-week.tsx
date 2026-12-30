@@ -98,7 +98,7 @@ function OverdueClients({ overdue, shop }: { overdue: Week["overdue"]; shop: Sho
         <>
           <ul className="flex flex-col divide-y divide-border-subtle">
             {overdue.first.map((client) => (
-              <OverdueRow key={client.key} client={client} shopName={shop.name} bookUrl={bookUrl} />
+              <OverdueRow key={client.key} client={client} shop={shop} bookUrl={bookUrl} />
             ))}
           </ul>
           <Link to="/owner" search={{ tab: "clients", shop: shop.id }} className={LINK}>
@@ -110,8 +110,8 @@ function OverdueClients({ overdue, shop }: { overdue: Week["overdue"]; shop: Sho
   );
 }
 
-function OverdueRow(props: { client: OverdueClient; shopName: string; bookUrl: string }) {
-  const { client, shopName, bookUrl } = props;
+function OverdueRow(props: { client: OverdueClient; shop: Shop; bookUrl: string }) {
+  const { client, shop, bookUrl } = props;
   return (
     <li className="py-3 first:pt-0 flex items-center justify-between gap-3">
       <div className="min-w-0">
@@ -121,7 +121,7 @@ function OverdueRow(props: { client: OverdueClient; shopName: string; bookUrl: s
           {client.visits === 1 ? "visit" : "visits"} · {money(client.spentCents)}
         </p>
       </div>
-      <RecallButtons client={client} shopName={shopName} bookUrl={bookUrl} />
+      <RecallButtons client={client} shopId={shop.id} shopName={shop.name} bookUrl={bookUrl} />
     </li>
   );
 }

@@ -48,6 +48,8 @@ BEGIN
 
   INSERT INTO public.client_notes (shop_id, customer_id, author_id, body)
   VALUES (shop, leaving, owner, 'Prefers mornings');
+  INSERT INTO public.client_contacts (shop_id, booking_id, contacted_on)
+  VALUES (shop, old_booking, '2026-01-05');
 
   -- With no active provider, an update that re-ran the slot checks would fail.
   UPDATE public.providers SET is_active = false WHERE shop_id = shop;
@@ -77,6 +79,13 @@ BEGIN
   PERFORM tests.assert(
     NOT EXISTS (SELECT 1 FROM public.client_notes WHERE customer_id = leaving),
     'the owner''s notes about the customer are deleted'
+  );
+  -- A contact points to a booking, never to a person, so it now leads to nobody.
+  PERFORM tests.assert(
+    (SELECT count(*) = 1 AND bool_and(b.customer_id IS NULL AND b.customer_name IS NULL AND b.customer_phone IS NULL)
+     FROM public.client_contacts c JOIN public.bookings b ON b.id = c.booking_id
+     WHERE c.booking_id = old_booking),
+    'a contact record no longer leads to the person'
   );
 
   -- The shop can still update an anonymized booking.

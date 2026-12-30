@@ -143,7 +143,12 @@ export function ClientsPanel({
                   </td>
                   <td className="p-3">{day(c.next_visit, timeZone)}</td>
                   <td className="p-3">
-                    <RecallButtons client={c} shopName={shopName} bookUrl={bookUrl} />
+                    <RecallButtons
+                      client={c}
+                      shopId={shopId}
+                      shopName={shopName}
+                      bookUrl={bookUrl}
+                    />
                   </td>
                 </tr>
               ))}
@@ -227,7 +232,7 @@ function ClientDetail({
           {money(client.total_spent_cents)} spent
         </span>
       </div>
-      <RecallButtons client={client} shopName={shopName} bookUrl={bookUrl} />
+      <RecallButtons client={client} shopId={shopId} shopName={shopName} bookUrl={bookUrl} />
 
       {client.walk_in ? (
         <p className="text-label-sm text-text-muted">

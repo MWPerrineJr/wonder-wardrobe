@@ -48,13 +48,13 @@ bookings, and the contact then leads to nobody, with no change to the deletion c
 ## Files that change
 
 - `drizzle/migrations/0027_client_contacts.sql`, with its journal entry; `integrations/supabase/types.ts`
-- `src/lib/client-contacts.ts` (new, with a test): who was contacted when, and what came of it
+- `src/lib/client-contacts.ts` (new in phase 2, with a test): who was contacted when, and what came of it
 - `src/lib/client-contacts.functions.ts` (new): record and undo
 - `src/lib/clients.server.ts`, `clients.ts`, `fill-week.server.ts`, `fill-week.functions.ts`
 - `src/components/recall-buttons.tsx`, `clients-panel.tsx`, `analytics/fill-week.tsx`
 - `src/routes/privacy.tsx`, `docs/spec.md` R9 and R11
 - `supabase/tests/`: a new file for the table, and `60_account_deletion.sql`
-- `e2e/full/analytics.spec.ts`, `phone-layout.spec.ts`
+- `e2e/full/analytics.spec.ts`, `test-shops.spec.ts`, `phone-layout.spec.ts`
 
 ## Places that read or change these records (R2)
 
@@ -71,10 +71,14 @@ bookings, and the contact then leads to nobody, with no change to the deletion c
 
 ## Order of work
 
-### Phase 1: the record — to do
+### Phase 1: the record — built, except the try on a phone
 
 The table, its access rules and database tests. Then record and undo, which check the owner on the
 server and find the client's latest booking there. The browser only says which client.
+
+The Email and Text buttons already save the contact. The page doesn't show it yet, and there's no Undo
+button: that's phase 2. **Still to do:** the try on a phone, which needs the table in the hosted
+database first.
 
 ### Phase 2: the list — to do
 
@@ -124,9 +128,12 @@ checks, reviews.
 
 ## Deviations log
 
-| Date | What changed from the plan | Why |
-| ---- | -------------------------- | --- |
+| Date       | What changed from the plan                                                                     | Why                                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 2026-12-30 | Recording and undoing also refuse the other kind of shop (R28), proved in `test-shops.spec.ts` | The preview may use the same database as the live site, so a tap there must not write to a real shop              |
+| 2026-12-30 | When the save fails, the page says "This contact may not have been saved."                     | The plan didn't say what the owner sees. "May not", because a phone can lose the answer after the server saved it |
 
 ## Review decisions
 
-None yet.
+- Phase 1, 2026-12-30: Codex and Claude found nothing to fix. Before the merge, the spec (R9, R11) and
+  the privacy line must be in, because the buttons already save the contact. Both are in phase 3.
