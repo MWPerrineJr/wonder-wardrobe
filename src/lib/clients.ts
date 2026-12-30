@@ -2,6 +2,9 @@
 
 export const LAPSED_DAYS = 45;
 
+/** The day is a date on the shop's clock. */
+export type LastContact = { id: string; contactedOn: string };
+
 export type ClientSummary = {
   /** Unique row key: the account id, or `walkin:<phone>` for walk-ins. */
   key: string;
@@ -21,6 +24,8 @@ export type ClientSummary = {
   total_spent_cents: number;
   days_since_last_visit: number | null;
   lapsed: boolean;
+  /** Null also when the contacts couldn't be read. */
+  last_contact: LastContact | null;
 };
 
 export type ClientBooking = {
@@ -76,6 +81,7 @@ export function summarizeClients(rows: BookingRow[], now: Date): ClientSummary[]
         total_spent_cents: 0,
         days_since_last_visit: null,
         lapsed: false,
+        last_contact: null,
       };
       map.set(key, c);
     }

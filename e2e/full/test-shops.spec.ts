@@ -77,6 +77,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
       const expenses = await load("/src/lib/expenses.functions.ts");
       const month = await load("/src/lib/month-totals.functions.ts");
       const accountant = await load("/src/lib/accountant-file.functions.ts");
+      const contacts = await load("/src/lib/client-contacts.functions.ts");
       const requestId = crypto.randomUUID();
       const expense = { shopId, amountCents: 100, category: "rent", supplier: "" };
       const expenseId = crypto.randomUUID();
@@ -131,6 +132,10 @@ test("on a live address, payment and booking actions refuse a test shop", async 
           expenses.changeRepeatingExpense({ data: { ...expense, repeatingId, dayOfMonth: 1 } }),
         stopRepeatingExpense: () =>
           expenses.stopRepeatingExpense({ data: { shopId, repeatingId } }),
+        recordClientContact: () =>
+          contacts.recordClientContact({ data: { shopId, clientKey: crypto.randomUUID() } }),
+        undoClientContact: () =>
+          contacts.undoClientContact({ data: { shopId, contactId: crypto.randomUUID() } }),
         createBooking: () =>
           booking.createBooking({ data: { ...visit, customerPhone: "(555) 010-0101" } }),
         createWalkInBooking: () =>
@@ -172,6 +177,8 @@ test("on a live address, payment and booking actions refuse a test shop", async 
     addRepeatingExpense: `threw ${REFUSED}`,
     changeRepeatingExpense: `threw ${REFUSED}`,
     stopRepeatingExpense: `threw ${REFUSED}`,
+    recordClientContact: `threw ${REFUSED}`,
+    undoClientContact: `threw ${REFUSED}`,
     createBooking: "threw Shop not found",
     createWalkInBooking: "threw Shop not found",
   });

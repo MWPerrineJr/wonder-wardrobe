@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { ContactResults } from "@/lib/client-contacts";
 import type { OpenHoursDay } from "@/lib/open-hours";
 
 export type OverdueClient = {
@@ -14,13 +15,27 @@ export type OverdueClient = {
   daysSinceLastVisit: number;
 };
 
+export type ContactedClient = { key: string; name: string; contactId: string; contactedOn: string };
+
+export type Overdue = {
+  /** Everyone overdue, contacted or not, as the Clients tab counts them. */
+  count: number;
+  /** The first few to contact. */
+  first: OverdueClient[];
+  /** The last few contacted lately, newest first, and how many there are in all. */
+  contacted: { count: number; latest: ContactedClient[] };
+  results: ContactResults;
+  /** The date at the shop. */
+  today: string;
+};
+
 export type FillWeek =
   | { locked: true }
   | {
       locked: false;
       days: OpenHoursDay[];
       activeProviders: number;
-      overdue: { count: number; first: OverdueClient[] };
+      overdue: Overdue;
     };
 
 /** Open hours in the coming days, and who could fill them (R9). */

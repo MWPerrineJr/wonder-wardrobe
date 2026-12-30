@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import type { Locator, Page } from "@playwright/test";
+
 import { addDays, toInstant, toShopDate } from "../../src/lib/booking-time";
 import type { ClientSummary } from "../../src/lib/clients";
 import type { ShopAnalytics } from "../../src/lib/analytics-types";
@@ -12,10 +14,19 @@ import {
   createUser,
   expect,
   fillSignIn,
+  injectFault,
   moveSale,
   runJob,
   test,
 } from "./helpers";
+
+/** The dev server puts the function's name in its address, base64 encoded. */
+const calls = (url: string, name: string): boolean => {
+  const { pathname } = new URL(url);
+  if (!pathname.includes("/_serverFn/")) return false;
+  const id = pathname.split("/").pop() ?? "";
+  return Buffer.from(decodeURIComponent(id), "base64url").toString().includes(name);
+};
 
 const SHOP_ZONE = "America/Los_Angeles";
 /** More shops than the daily job writes reports for in one run. */
@@ -672,12 +683,9 @@ for (const [broken, stillThere] of [
     const shop = await createShopOnTrial();
     const customer = await createUser("customer");
     await addBooking(shop, customer.id, new Date(Date.now() - DAY_MS), { status: "completed" });
-    // The dev server puts the function's name in its address, base64 encoded.
-    await page.route(/\/_serverFn\//, (route) => {
-      const id = new URL(route.request().url()).pathname.split("/").pop() ?? "";
-      const name = Buffer.from(decodeURIComponent(id), "base64url").toString();
-      return name.includes(broken) ? route.abort() : route.continue();
-    });
+    await page.route(/\/_serverFn\//, (route) =>
+      calls(route.request().url(), broken) ? route.abort() : route.continue(),
+    );
     await page.goto("/auth?next=/owner/analytics");
     await fillSignIn(page, shop.owner.email);
     await expect(page.getByRole("heading", { name: stillThere })).toBeVisible({ timeout: 25_000 });
@@ -685,3 +693,240 @@ for (const [broken, stillThere] of [
     await expect(page.getByText(/couldn't load/)).toBeVisible({ timeout: 25_000 });
   });
 }
+
+const CONTACTS = "/src/lib/client-contacts.functions.ts";
+
+const contactsOf = async (shopId: string) => {
+  const { data, error } = await admin
+    .from("client_contacts")
+    .select("id, booking_id, contacted_on")
+    .eq("shop_id", shopId);
+  expect(error).toBeNull();
+  return data ?? [];
+};
+
+/** Waits for the save a tap starts, which the page itself doesn't wait for. */
+const tap = async (page: Page, link: Locator) => {
+  const saved = page.waitForResponse((response) => calls(response.url(), "recordClientContact"));
+  await link.click();
+  expect((await saved).ok()).toBe(true);
+};
+
+test("tapping Email or Text records the client once a day, also a walk-in", async ({ page }) => {
+  const shop = await createShopOnTrial({ timeZone: SHOP_ZONE });
+  const customer = await createUser("customer");
+  const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS);
+  const dana = { customer_name: "Dana Overdue", customer_phone: "210-555-1001" };
+  await addBooking(shop, customer.id, daysAgo(90), { ...dana, status: "completed" });
+  const danaLatest = await addBooking(shop, customer.id, daysAgo(60), {
+    ...dana,
+    status: "completed",
+  });
+  // Both walk-ins are held by the owner's account, so only the phone number tells them apart.
+  const walkIn = (name: string, phone: string, days: number) =>
+    addBooking(shop, shop.owner.id, daysAgo(days), {
+      customer_name: name,
+      customer_phone: phone,
+      source: "walk_in",
+      status: "completed",
+    });
+  await walkIn("Ava Walker", "(210) 555-1002", 80);
+  const avaLatest = await walkIn("Ava Walker", "+1 210 555 1002", 70);
+  await walkIn("Liam Walker", "210-555-1003", 50);
+
+  const dayBefore = toShopDate(new Date(), SHOP_ZONE);
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  const overdue = page.getByRole("region", { name: "Overdue clients" });
+  const row = overdue.getByRole("listitem").filter({ hasText: "Dana Overdue" });
+  await tap(page, row.getByRole("link", { name: "Email" }));
+  // The Clients tab has the same buttons, in the list and in a client's details.
+  await overdue.getByRole("link", { name: /See all in Clients/ }).click();
+  const danaRow = page.getByRole("row").filter({ hasText: "Dana Overdue" });
+  await expect(danaRow).toContainText("Contacted today");
+  await tap(page, danaRow.getByRole("link", { name: "Text" }));
+  const [contact, ...more] = await contactsOf(shop.id);
+  expect(more).toEqual([]);
+  expect(contact.booking_id).toBe(danaLatest.id);
+  expect([dayBefore, toShopDate(new Date(), SHOP_ZONE)]).toContain(contact.contacted_on);
+
+  const ava = page.getByRole("row").filter({ hasText: "Ava Walker" });
+  await tap(page, ava.getByRole("link", { name: "Text" }));
+  await ava.getByText("Ava Walker").click();
+  await tap(page, page.getByRole("dialog").getByRole("link", { name: "Text" }));
+  const booked = (await contactsOf(shop.id)).map((saved) => saved.booking_id);
+  expect(booked.sort()).toEqual([danaLatest.id, avaLatest.id].sort());
+
+  // Undo removes only that record, and asking twice does no harm.
+  for (let i = 0; i < 2; i += 1) {
+    const undone = await callServerFn(page, CONTACTS, "undoClientContact", {
+      shopId: shop.id,
+      contactId: contact.id,
+    });
+    expect(undone).toMatch(/^returned/);
+  }
+  expect((await contactsOf(shop.id)).map((saved) => saved.booking_id)).toEqual([avaLatest.id]);
+});
+
+test("only the shop's owner can record or undo a contact", async ({ page }) => {
+  const shop = await createShopOnTrial();
+  const other = await createShopOnTrial();
+  const customer = await createUser("customer");
+  const visit = await addBooking(shop, customer.id, new Date(Date.now() - 60 * DAY_MS), {
+    status: "completed",
+  });
+  const saved = await admin
+    .from("client_contacts")
+    .insert({ shop_id: shop.id, booking_id: visit.id, contacted_on: "2026-01-05" })
+    .select("id")
+    .single();
+  expect(saved.error).toBeNull();
+  const contactId = saved.data?.id;
+
+  await page.goto("/auth?next=/account");
+  await fillSignIn(page, other.owner.email);
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  const record = (shopId: string) =>
+    callServerFn(page, CONTACTS, "recordClientContact", { shopId, clientKey: customer.id });
+  const undo = (shopId: string) =>
+    callServerFn(page, CONTACTS, "undoClientContact", { shopId, contactId });
+  expect(await record(shop.id)).toBe("threw You don't own this shop.");
+  expect(await undo(shop.id)).toBe("threw You don't own this shop.");
+  // Naming their own shop doesn't reach the other one's client or record either.
+  expect(await record(other.id)).toBe("threw Client not found");
+  await undo(other.id);
+  expect(await contactsOf(shop.id)).toHaveLength(1);
+  expect(await contactsOf(other.id)).toHaveLength(0);
+});
+
+test("the owner is told when a contact couldn't be saved, and the link still works", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const customer = await createUser("customer");
+  await addBooking(shop, customer.id, new Date(Date.now() - 60 * DAY_MS), { status: "completed" });
+  await page.route(/\/_serverFn\//, (route) =>
+    calls(route.request().url(), "recordClientContact") ? route.abort() : route.continue(),
+  );
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  const email = page
+    .getByRole("region", { name: "Overdue clients" })
+    .getByRole("link", { name: "Email" });
+  // True when nothing stopped the browser from opening the owner's email app.
+  await email.evaluate((link) =>
+    window.addEventListener("click", (event) => {
+      if (link.contains(event.target as Node)) {
+        document.body.dataset["linkFollowed"] = String(!event.defaultPrevented);
+      }
+    }),
+  );
+  await email.click();
+  await expect(page.locator("body")).toHaveAttribute("data-link-followed", "true");
+  await expect(page.getByText("This contact may not have been saved")).toBeVisible();
+});
+
+test("a contacted client makes room for the next overdue one, until Undo or day 15", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial({ timeZone: SHOP_ZONE });
+  const today = toShopDate(new Date(), SHOP_ZONE);
+  // The highest spending is first in the list, so "One" is contacted first and "Six" waits.
+  const names = ["One", "Two", "Three", "Four", "Five", "Six", "Day Fourteen", "Day Fifteen"];
+  const visits = [];
+  for (const [i, name] of names.entries()) {
+    visits.push(
+      await addBooking(shop, shop.owner.id, new Date(Date.now() - (60 + i) * DAY_MS), {
+        customer_name: `${name} Walker`,
+        customer_phone: `210-555-10${10 + i}`,
+        price_cents: 20_000 - i * 1000,
+        source: "walk_in",
+        status: "completed",
+      }),
+    );
+  }
+  const contactedOn = (visit: { id: string }, daysAgo: number) => ({
+    shop_id: shop.id,
+    booking_id: visit.id,
+    contacted_on: addDays(today, -daysAgo),
+  });
+  const saved = await admin
+    .from("client_contacts")
+    .insert([contactedOn(visits[6], 14), contactedOn(visits[7], 15)]);
+  expect(saved.error).toBeNull();
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  const region = page.getByRole("region", { name: "Overdue clients" });
+  const toContact = region.getByRole("list", { name: "Clients to contact" }).getByRole("listitem");
+  const contacted = region.getByRole("list", { name: /^Contacted/ }).getByRole("listitem");
+  const expectNames = async (rows: Locator, expected: string[]) => {
+    await expect(rows).toHaveCount(expected.length);
+    for (const [i, name] of expected.entries()) await expect(rows.nth(i)).toContainText(name);
+  };
+  await expectNames(toContact, ["One", "Two", "Three", "Four", "Five"]);
+  await expectNames(contacted, ["Day Fourteen"]);
+
+  await tap(page, toContact.first().getByRole("link", { name: "Text" }));
+  await expectNames(toContact, ["Two", "Three", "Four", "Five", "Six"]);
+  await expectNames(contacted, ["One", "Day Fourteen"]);
+  await expect(contacted.first()).toContainText("Contacted today");
+  await expect(region.getByText("Contacted in the last 14 days (2)")).toBeVisible();
+  await expect(region).toContainText(
+    "you contacted 3 clients. No bookings within 30 days after that yet. 3 still have time.",
+  );
+  // The Clients tab lists everyone who is overdue, contacted or not.
+  await expect(region.getByRole("link", { name: "See all in Clients (8)" })).toBeVisible();
+
+  await contacted.first().getByRole("button", { name: "Undo contacting One Walker" }).click();
+  await expectNames(toContact, ["One", "Two", "Three", "Four", "Five"]);
+  await expectNames(contacted, ["Day Fourteen"]);
+
+  // Day fifteen is back among the ones to contact, after everyone who spent more.
+  for (const visit of visits.slice(0, 6)) {
+    const { error } = await admin.from("client_contacts").insert(contactedOn(visit, 1));
+    expect(error).toBeNull();
+  }
+  await page.reload();
+  await expectNames(toContact, ["Day Fifteen"]);
+  await expect(contacted).toHaveCount(5);
+  await expect(region.getByText("And 2 more in Clients.")).toBeVisible();
+  await tap(page, toContact.first().getByRole("link", { name: "Text" }));
+  await expect(region.getByText("Nobody else to contact right now.")).toBeVisible();
+
+  await addBooking(shop, shop.owner.id, new Date(Date.now() + 3 * DAY_MS), {
+    customer_name: "One Walker",
+    customer_phone: "+1 (210) 555-1010",
+    source: "walk_in",
+    status: "confirmed",
+  });
+  await page.reload();
+  await expect(region).toContainText(
+    "1 booked within 30 days after that, worth $40 at list prices. 7 more still have time.",
+  );
+});
+
+test("the overdue list and the Clients tab still show when contacts can't be read", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const customer = await createUser("customer");
+  const visit = await addBooking(shop, customer.id, new Date(Date.now() - 60 * DAY_MS), {
+    customer_name: "Dana Overdue",
+    status: "completed",
+  });
+  const saved = await admin
+    .from("client_contacts")
+    .insert({ shop_id: shop.id, booking_id: visit.id, contacted_on: "2026-01-05" });
+  expect(saved.error).toBeNull();
+  injectFault("contacts-lookup-fails", shop.id);
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  const region = page.getByRole("region", { name: "Overdue clients" });
+  await expect(region).toContainText("Dana Overdue");
+  await region.getByRole("link", { name: /See all in Clients/ }).click();
+  const row = page.getByRole("row").filter({ hasText: "Dana Overdue" });
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText("Contacted");
+});

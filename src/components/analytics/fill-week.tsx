@@ -1,15 +1,18 @@
 import { Link } from "@tanstack/react-router";
 
 import { money } from "@/components/analytics/shared";
-import { RecallButtons } from "@/components/recall-buttons";
+import { RecallButtons, UndoContact } from "@/components/recall-buttons";
+import { CONTACTED_DAYS, contactedLabel, contactResultsText } from "@/lib/client-contacts";
 import { LAPSED_DAYS } from "@/lib/clients";
-import type { FillWeek as FillWeekData, OverdueClient } from "@/lib/fill-week.functions";
+import type { FillWeek as FillWeekData, Overdue, OverdueClient } from "@/lib/fill-week.functions";
 import { dayName, hoursLabel, openText, type OpenHoursDay } from "@/lib/open-hours";
 
 type Week = Extract<FillWeekData, { locked: false }>;
 type Shop = { id: string; name: string; slug: string };
 
 const CARD = "bg-surface border border-border-subtle rounded-xl p-5 shadow-sm flex flex-col gap-4";
+const ROWS = "flex flex-col divide-y divide-border-subtle";
+const ROW = "py-3 first:pt-0 flex items-center justify-between gap-3";
 const LINK = "text-label-md text-primary underline self-start";
 
 const sumOf = (days: readonly OpenHoursDay[], field: "freeMinutes" | "totalMinutes"): number =>
@@ -82,7 +85,7 @@ function DayRow({ day, name }: { day: OpenHoursDay; name: string }) {
   );
 }
 
-function OverdueClients({ overdue, shop }: { overdue: Week["overdue"]; shop: Shop }) {
+function OverdueClients({ overdue, shop }: { overdue: Overdue; shop: Shop }) {
   const bookUrl = `${window.location.origin}/shop/${shop.slug}`;
   return (
     <section aria-label="Overdue clients" className={CARD}>
@@ -96,24 +99,62 @@ function OverdueClients({ overdue, shop }: { overdue: Week["overdue"]; shop: Sho
         <p className="text-on-surface-variant">Nobody is overdue.</p>
       ) : (
         <>
-          <ul className="flex flex-col divide-y divide-border-subtle">
-            {overdue.first.map((client) => (
-              <OverdueRow key={client.key} client={client} shopName={shop.name} bookUrl={bookUrl} />
-            ))}
-          </ul>
+          {overdue.first.length === 0 ? (
+            <p className="text-on-surface-variant">Nobody else to contact right now.</p>
+          ) : (
+            <ul aria-label="Clients to contact" className={ROWS}>
+              {overdue.first.map((client) => (
+                <OverdueRow key={client.key} client={client} shop={shop} bookUrl={bookUrl} />
+              ))}
+            </ul>
+          )}
           <Link to="/owner" search={{ tab: "clients", shop: shop.id }} className={LINK}>
             See all in Clients ({overdue.count})
           </Link>
         </>
       )}
+      {overdue.contacted.count > 0 && <Contacted overdue={overdue} shopId={shop.id} />}
+      {overdue.results.clients > 0 && (
+        <p className="text-on-surface-variant border-t border-border-subtle pt-4">
+          {contactResultsText(overdue.results, money(overdue.results.worthCents))}
+        </p>
+      )}
     </section>
   );
 }
 
-function OverdueRow(props: { client: OverdueClient; shopName: string; bookUrl: string }) {
-  const { client, shopName, bookUrl } = props;
+function Contacted({ overdue, shopId }: { overdue: Overdue; shopId: string }) {
+  const { count, latest } = overdue.contacted;
+  const title = `Contacted in the last ${CONTACTED_DAYS} days (${count})`;
   return (
-    <li className="py-3 first:pt-0 flex items-center justify-between gap-3">
+    <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
+      <h3 className="text-on-surface font-semibold">{title}</h3>
+      <ul aria-label={title} className={ROWS}>
+        {latest.map((client) => (
+          <li key={client.key} className={ROW}>
+            <div className="min-w-0">
+              <p className="text-on-surface break-words">{client.name}</p>
+              <p className="text-label-sm text-on-surface-variant">
+                {contactedLabel(client.contactedOn, overdue.today)}
+              </p>
+            </div>
+            <UndoContact shopId={shopId} contactId={client.contactId} name={client.name} />
+          </li>
+        ))}
+      </ul>
+      {count > latest.length && (
+        <p className="text-label-sm text-text-muted">
+          And {count - latest.length} more in Clients.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function OverdueRow(props: { client: OverdueClient; shop: Shop; bookUrl: string }) {
+  const { client, shop, bookUrl } = props;
+  return (
+    <li className={ROW}>
       <div className="min-w-0">
         <p className="text-on-surface font-semibold break-words">{client.name}</p>
         <p className="text-label-sm text-on-surface-variant">
@@ -121,7 +162,7 @@ function OverdueRow(props: { client: OverdueClient; shopName: string; bookUrl: s
           {client.visits === 1 ? "visit" : "visits"} · {money(client.spentCents)}
         </p>
       </div>
-      <RecallButtons client={client} shopName={shopName} bookUrl={bookUrl} />
+      <RecallButtons client={client} shopId={shop.id} shopName={shop.name} bookUrl={bookUrl} />
     </li>
   );
 }

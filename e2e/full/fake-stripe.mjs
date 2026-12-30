@@ -144,6 +144,12 @@ async function localResponse(input, init, method, url) {
       return Response.json({ message: "Test fault: lookup failed" }, { status: 500 });
     }
   }
+  if (method === "GET" && url.pathname === "/rest/v1/client_contacts") {
+    const shopId = url.searchParams.get("shop_id")?.replace("eq.", "");
+    if (hasFault("contacts-lookup-fails", shopId)) {
+      return Response.json({ message: "Test fault: lookup failed" }, { status: 500 });
+    }
+  }
   const response = await realFetch(input, init);
   if (method === "GET" && url.pathname === "/auth/v1/user" && response.ok) {
     const user = await response.clone().json();
