@@ -146,3 +146,56 @@ test("only the owner can download a shop's records", async ({ page }) => {
     await page.evaluate(() => localStorage.clear());
   }
 });
+
+test("a download says when its file is ready, and keeps it long enough for a slow browser", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial({ timeZone: ZONE });
+  await addRecords(shop);
+  // Chrome on an iPhone may still need the file after the click.
+  await page.addInitScript(() => {
+    const removeAddress = URL.revokeObjectURL.bind(URL);
+    URL.revokeObjectURL = (address) => {
+      document.documentElement.dataset.fileRemoved = "yes";
+      removeAddress(address);
+    };
+  });
+  await page.clock.install();
+  await signIn(page, shop.owner.email);
+  await page.goto("/owner");
+  await page.getByRole("button", { name: "Skip tour" }).click();
+  await page.getByRole("tab", { name: "Overview" }).click();
+  expect(await downloadFile(page)).toContain("Landlord");
+  await expect(page.getByText("Your file is ready: accountant-records.csv")).toBeVisible();
+  const root = page.locator("html");
+  await page.clock.runFor(30_000);
+  await expect(root).not.toHaveAttribute("data-file-removed");
+  await page.clock.runFor(60_000);
+  await expect(root).toHaveAttribute("data-file-removed", "yes");
+});
+
+test("the buttons stay where they are while a file is prepared", async ({ page }) => {
+  // At this width "Delete shop" would move up beside a narrower button.
+  await page.setViewportSize({ width: 1147, height: 800 });
+  const shop = await createShopOnTrial();
+  await signIn(page, shop.owner.email);
+  await page.goto("/owner");
+  await page.getByRole("button", { name: "Skip tour" }).click();
+  await page.getByRole("tab", { name: "Overview" }).click();
+  let letAnswer = () => {};
+  const answer = new Promise<void>((resolve) => (letAnswer = resolve));
+  await page.route("**/_serverFn/**", async (route) => {
+    if (route.request().method() === "POST") await answer;
+    await route.fallback();
+  });
+  const download = page.getByRole("button", { name: "Download for your accountant" });
+  const deleteShop = page.getByRole("button", { name: "Delete shop" });
+  await download.scrollIntoViewIfNeeded();
+  const before = await deleteShop.boundingBox();
+  await download.click();
+  await expect(page.getByRole("button", { name: "Preparing…" })).toBeDisabled();
+  expect(await deleteShop.boundingBox()).toEqual(before);
+  letAnswer();
+  await expect(page.getByText("There are no records to download yet.")).toBeVisible();
+  await expect(download).toBeEnabled();
+});
