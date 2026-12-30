@@ -190,6 +190,13 @@
       "when": 1798336141844,
       "tag": "0026_apply_pending_0025",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798632246850,
+      "tag": "0027_client_contacts",
+      "breakpoints": true
     }
   ]
 }
