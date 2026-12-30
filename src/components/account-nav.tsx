@@ -11,24 +11,42 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/use-auth";
+import { useOwnerLinks } from "@/hooks/use-owner-links";
 import { lovable } from "@/integrations/lovable/index";
 import { ConfirmSignOutDialog } from "@/components/confirm-sign-out";
 import { ThemeMenu } from "@/components/theme-menu";
 
 const Icon = ({ name, className = "" }: { name: string; className?: string }) => (
-  <span className={`material-symbols-outlined ${className}`}>{name}</span>
+  <span aria-hidden="true" className={`material-symbols-outlined ${className}`}>
+    {name}
+  </span>
 );
 
-export function AccountNav() {
+/** With `ownerPages`, a phone also lists the links that the top bar has no room for. */
+export function AccountNav({ ownerPages = false }: { ownerPages?: boolean }) {
   return (
     <div className="flex items-center gap-1">
       <ThemeMenu />
-      <AccountMenu />
+      <AccountMenu ownerPages={ownerPages} />
     </div>
   );
 }
 
-function AccountMenu() {
+/** The menu always has these two, under its own names. */
+const ALREADY_IN_MENU: readonly string[] = ["/owner", "/owner/subscribe"];
+
+function OwnerPageItems() {
+  const links = useOwnerLinks().filter(({ to }) => !ALREADY_IN_MENU.includes(to));
+  return links.map(({ to, label, icon }) => (
+    <DropdownMenuItem key={to} asChild className="md:hidden">
+      <Link to={to} className="cursor-pointer">
+        <Icon name={icon} className="text-[18px] mr-2" /> {label}
+      </Link>
+    </DropdownMenuItem>
+  ));
+}
+
+function AccountMenu({ ownerPages }: { ownerPages: boolean }) {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -168,6 +186,7 @@ function AccountMenu() {
               <Icon name="dashboard" className="text-[18px] mr-2" /> Owner dashboard
             </Link>
           </DropdownMenuItem>
+          {ownerPages && <OwnerPageItems />}
           <DropdownMenuItem asChild>
             <Link to="/owner/subscribe" className="cursor-pointer">
               <Icon name="credit_card" className="text-[18px] mr-2" /> Shop billing

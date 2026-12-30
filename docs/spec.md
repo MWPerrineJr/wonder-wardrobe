@@ -174,7 +174,9 @@ or explicitly accepted before Build. -->
 - **R12 Billing and end of term.** Owners start a trial, choose a plan, redeem
   comp codes, turn auto-renew off and on and open Stripe's portal, all on the Billing
   page (`/owner/subscribe`; `?shop=` picks one of several shops). Every owner page links to
-  it, and so does the account menu, which is the way there on a phone. The Payments tab
+  it, and so does the account menu, which is the way there on a phone. The owner pages share one top
+  bar: Dashboard, Analytics, Feedback, Billing and Contact, and for platform staff Support and
+  Diagnostics. Below 768 px these links are in the account menu instead. The Payments tab
   shows the shop's plan and links to Billing. Both have the auto-renew switch while a plan is
   running; turning it off asks first, and the change shows at once, without waiting for Stripe's
   message. Choosing a plan opens
@@ -581,6 +583,8 @@ editor.
   item and ties (unit); lost appointments, the bars by day, sorting by mouse and keyboard, hours on the
   shop's clock, and new and returning clients when one request fails (browser, full); the columns on a
   phone, upright and sideways (browser, full).
+- **Owner menu (R12):** the links on each page, on a phone and a computer, which ones only staff see,
+  and that the bar fits a phone held sideways (browser, full).
 - **Contacted clients (R9, R11):** the 14, 30 and 90 days, what counts as a booking afterwards,
   walk-ins, and the wording (unit); saving from both pages, Undo, the next client moving up, another
   owner refused, a failed save and unreadable contacts (browser, full); who can read and write them,

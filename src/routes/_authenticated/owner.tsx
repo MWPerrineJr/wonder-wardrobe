@@ -11,7 +11,7 @@ import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { AccountantDownload } from "@/components/accountant-download";
-import { AccountNav } from "@/components/account-nav";
+import { OwnerHeader } from "@/components/owner-header";
 import { PublicLinkCard } from "@/components/public-link-card";
 import { PaymentsPanel } from "@/components/payments-panel";
 import { CalendarPanel } from "@/components/calendar-panel";
@@ -185,17 +185,6 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
 
   const tour = useSetupTour(selected?.id ?? "none", !link.tab);
   const steps = buildTourSteps(selected);
-  // Support inbox and diagnostics are platform-staff tools; hide them from shop owners.
-  const staffQuery = useQuery({
-    queryKey: ["is-platform-staff"],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("is_admin");
-      if (error) return false;
-      return data === true;
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-  const isStaff = staffQuery.data === true;
 
   useEffect(() => {
     if (tour.active) setTab(steps[Math.min(tour.step, steps.length - 1)].tab);
@@ -203,46 +192,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
 
   return (
     <div className="bg-background text-on-background font-body-md min-h-screen">
-      <header className="border-b border-border-subtle bg-surface">
-        <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
-            <Link to="/" className="font-headline-md text-headline-md text-primary tracking-tight">
-              The Standing Chair
-            </Link>
-            <nav className="hidden md:flex items-center gap-4 text-label-md">
-              <Link to="/owner" className="text-primary font-semibold">
-                Dashboard
-              </Link>
-              <Link to="/owner/analytics" className="text-on-surface-variant hover:text-on-surface">
-                Analytics
-              </Link>
-              <Link to="/owner/feedback" className="text-on-surface-variant hover:text-on-surface">
-                Feedback
-              </Link>
-              {isStaff && (
-                <Link to="/owner/support" className="text-on-surface-variant hover:text-on-surface">
-                  Support
-                </Link>
-              )}
-              <Link to="/owner/subscribe" className="text-on-surface-variant hover:text-on-surface">
-                Billing
-              </Link>
-              <Link to="/owner/contact" className="text-on-surface-variant hover:text-on-surface">
-                Contact
-              </Link>
-              {isStaff && (
-                <Link
-                  to="/owner/diagnostics"
-                  className="text-on-surface-variant hover:text-on-surface"
-                >
-                  Diagnostics
-                </Link>
-              )}
-            </nav>
-          </div>
-          <AccountNav />
-        </div>
-      </header>
+      <OwnerHeader />
 
       <main className="max-w-container-max mx-auto p-margin-mobile md:p-margin-desktop flex flex-col gap-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
