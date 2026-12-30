@@ -338,6 +338,46 @@ export type Database = {
           },
         ]
       }
+      client_contacts: {
+        Row: {
+          booking_id: string
+          contacted_on: string
+          created_at: string
+          id: string
+          shop_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          booking_id: string
+          contacted_on: string
+          created_at?: string
+          id?: string
+          shop_id: string
+        }
+        Update: {
+          booking_id?: string
+          contacted_on?: string
+          created_at?: string
+          id?: string
+          shop_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_contacts_booking_id_shop_id_fkey"
+            columns: ["booking_id", "shop_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id", "shop_id"]
+          },
+          {
+            foreignKeyName: "client_contacts_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_notes: {
         Row: {
           author_id: string
