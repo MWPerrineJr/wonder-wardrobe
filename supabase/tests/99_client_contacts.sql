@@ -26,6 +26,10 @@ BEGIN
   PERFORM tests.throws(format(
     'INSERT INTO public.client_contacts (shop_id, booking_id, contacted_on) VALUES (%L, %L, ''2026-01-05'')',
     shop, visit), '%duplicate key%');
+  -- Whoever writes it, a record can't put one shop's booking under another shop.
+  PERFORM tests.throws(format(
+    'INSERT INTO public.client_contacts (shop_id, booking_id, contacted_on) VALUES (%L, %L, ''2026-01-08'')',
+    tests.uid('shop_b'), visit), '%foreign key constraint%');
   SET LOCAL ROLE service_role;
   DELETE FROM public.client_contacts WHERE booking_id = visit AND contacted_on = '2026-01-06';
   RESET ROLE;

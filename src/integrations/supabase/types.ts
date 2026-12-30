@@ -363,11 +363,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "client_contacts_booking_id_fkey"
-            columns: ["booking_id"]
+            foreignKeyName: "client_contacts_booking_id_shop_id_fkey"
+            columns: ["booking_id", "shop_id"]
             isOneToOne: false
             referencedRelation: "bookings"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "shop_id"]
           },
           {
             foreignKeyName: "client_contacts_shop_id_fkey"

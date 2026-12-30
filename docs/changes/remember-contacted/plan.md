@@ -136,6 +136,8 @@ checks, reviews.
 | 2026-12-30 | The results line says "5 booked within 30 days after that, worth $310 at list prices"                                                             | The mock-up's wording didn't say "after", which the intent asks for, or what the amount is                           |
 | 2026-12-30 | A booking that still waits for its online payment doesn't count as booked                                                                         | It may never be finished                                                                                             |
 | 2026-12-30 | The policies' "last updated" date is December 30, 2026                                                                                            | The Privacy Policy changed                                                                                           |
+| 2026-12-30 | The table goes in first, in its own pull request (branch `client-contacts-database`)                                                              | The hosted database needs it before the code that uses it is published                                               |
+| 2026-12-30 | The database also checks that a contact's booking is the shop's own, with a unique index on `bookings (id, shop_id)`                              | Codex's finding: a wrong pair would show a record to another owner. Michael chose to fix it now                      |
 
 ## Review decisions
 
@@ -145,3 +147,5 @@ checks, reviews.
   as soon as a contact is saved, so a quick second tap could land on them. Undo covers it.
 - Phase 3, 2026-12-30: Codex and Claude found nothing to fix. Checked in light and dark, on a phone's
   width and a computer's.
+- The table's pull request, 2026-12-30: Codex asked for the shop-and-booking rule (added), then for it to
+  be a new migration. Claude disagreed: `0027` had only run in the local test database.
