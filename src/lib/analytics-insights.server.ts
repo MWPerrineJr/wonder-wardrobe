@@ -53,8 +53,6 @@ export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
   );
 
   const lostCount = totals.cancelled + totals.noShow;
-  const avgTicket = kpis.avgTicketCents.current;
-  const lostValueCents = lostCount * avgTicket;
 
   const half = Math.floor(series.length / 2);
   const firstHalf = series.slice(0, half);
@@ -92,7 +90,7 @@ export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
       "",
       "Lost bookings:",
       `- ${totals.cancelled} cancellations and ${totals.noShow} no-shows out of ${totals.total} appointments (${pct(totals.total === 0 ? 0 : (lostCount / totals.total) * 100)} lost)`,
-      `- Estimated value of lost slots at the current average ticket: ${cents(lostValueCents)}`,
+      `- Lost appointments at list prices: ${cents(a.lost.cents)}`,
       "",
       "Services and products (charged at checkout after discounts and refunds, before tax and tips; list price if not checked out):",
       ...(services.length === 0

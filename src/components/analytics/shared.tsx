@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 
+import { money, type Sentence } from "@/lib/analytics-sentences";
 import type { TrendValue } from "@/lib/analytics-types";
+
+export { money };
 
 export const CHART_COLORS = [
   "var(--color-chart-1)",
@@ -10,14 +13,6 @@ export const CHART_COLORS = [
   "var(--color-chart-5)",
   "var(--color-chart-6)",
 ] as const;
-
-export function money(cents: number): string {
-  return (cents / 100).toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
-  });
-}
 
 /** Compact currency for chart axes: $0, $850, $1.2k, $14k. */
 export function moneyAxis(cents: number): string {
@@ -42,23 +37,18 @@ function changePct(trend: TrendValue): number | null {
   return ((trend.current - trend.previous) / Math.abs(trend.previous)) * 100;
 }
 
-export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-
-export function hourLabel(hour: number): string {
-  const suffix = hour >= 12 ? "p" : "a";
-  const h = hour % 12 === 0 ? 12 : hour % 12;
-  return `${h}${suffix}`;
-}
-
 export function Panel({
   title,
   subtitle,
+  says,
   action,
   children,
   className = "",
 }: {
   title: string;
   subtitle?: string;
+  /** What the chart shows, in one sentence. */
+  says?: Sentence;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -72,6 +62,13 @@ export function Panel({
           <h2 className="font-headline-md text-headline-md text-on-surface leading-tight">
             {title}
           </h2>
+          {says && (
+            <p className="text-body-md text-on-surface mt-1 max-w-[68ch]">
+              {says[0]}
+              <strong className="font-semibold">{says[1]}</strong>
+              {says[2]}
+            </p>
+          )}
           {subtitle && <p className="text-label-sm text-on-surface-variant mt-1">{subtitle}</p>}
         </div>
         {action}
@@ -126,6 +123,27 @@ export function KpiCard({
         </p>
       )}
     </div>
+  );
+}
+
+export const AXIS = {
+  stroke: "var(--color-outline)",
+  tick: { fill: "var(--color-on-surface-variant)", fontSize: 11 },
+};
+
+/** As many evenly spaced labels as fit without touching, on a phone too. */
+export const X_LABELS = { interval: "equidistantPreserveStart", minTickGap: 12 } as const;
+
+export function ChartLegend({ items }: { items: { name: string; color: string }[] }) {
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-label-sm text-on-surface-variant">
+      {items.map(({ name, color }) => (
+        <li key={name} className="flex items-center gap-2">
+          <span className="w-3 h-3 shrink-0 rounded-sm" style={{ backgroundColor: color }} />
+          {name}
+        </li>
+      ))}
+    </ul>
   );
 }
 

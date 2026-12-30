@@ -4,29 +4,23 @@ import { Suspense, useState } from "react";
 
 import { AccountNav } from "@/components/account-nav";
 import { AnalyticsUpgradePanel, ManageBillingButton } from "@/components/analytics-upgrade-panel";
-import {
-  BookingsTrend,
-  LostBookingsTrend,
-  ProviderPerformance,
-  RetentionPanel,
-  RevenueTrend,
-  ServicePerformance,
-  SurveyPanel,
-  UtilizationHeatmap,
-} from "@/components/analytics/charts";
+import { analyticsQuery } from "@/components/analytics/analytics-query";
 import { ClientReturn } from "@/components/analytics/client-return";
+import { HoursChart } from "@/components/analytics/hours-chart";
 import { AnalyticsInsights } from "@/components/analytics/insights";
+import { KeptLostChart } from "@/components/analytics/kept-lost-chart";
+import { MoneyChart } from "@/components/analytics/money-chart";
 import { RangePicker } from "@/components/analytics/range-picker";
+import { RatingsPanel } from "@/components/analytics/ratings";
+import { ProviderPerformance, ServicePerformance } from "@/components/analytics/sales-tables";
 import { KpiCard, money, pct } from "@/components/analytics/shared";
 import { ThisWeek } from "@/components/analytics/this-week";
 import { DownloadButton } from "@/components/download-button";
 import { PaymentTestModeBanner } from "@/components/payment-test-banner";
-import { getShopAnalytics } from "@/lib/analytics.functions";
 import { analyticsCsv, analyticsFileName } from "@/lib/analytics-csv";
 import type { AnalyticsPeriod } from "@/lib/analytics-range";
 import { toShopDate } from "@/lib/booking-time";
 import { getMyShops } from "@/lib/shops.functions";
-import { getStripeEnvironment } from "@/lib/stripe";
 
 const myShopsQuery = queryOptions({
   queryKey: ["owner", "shops"],
@@ -95,11 +89,11 @@ function AnalyticsPage() {
       <PaymentTestModeBanner />
       <header className="border-b border-border-subtle bg-surface">
         <div className="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
+          <div className="flex min-w-0 items-center gap-6">
             <Link to="/" className="font-headline-md text-headline-md text-primary tracking-tight">
               The Standing Chair
             </Link>
-            <nav className="hidden md:flex items-center gap-4 text-label-md">
+            <nav className="hidden md:flex flex-wrap items-center gap-x-4 gap-y-2 text-label-md">
               <Link to="/owner" className="text-on-surface-variant hover:text-on-surface">
                 Dashboard
               </Link>
@@ -170,7 +164,7 @@ function AnalyticsPage() {
             <AnalyticsContent shopId={selected.id} timeZone={selected.timezone} period={period} />
           </Suspense>
         </CatchBoundary>
-        <ClientReturn key={`return-${selected.id}`} shopId={selected.id} />
+        <ClientReturn key={`return-${selected.id}`} shopId={selected.id} period={period} />
       </main>
     </div>
   );
@@ -185,19 +179,14 @@ function AnalyticsContent({
   timeZone: string;
   period: AnalyticsPeriod;
 }) {
-  const { data } = useSuspenseQuery(
-    queryOptions({
-      queryKey: ["owner", "analytics", shopId, period],
-      queryFn: () =>
-        getShopAnalytics({ data: { shopId, ...period, environment: getStripeEnvironment() } }),
-    }),
-  );
+  const { data } = useSuspenseQuery(analyticsQuery(shopId, period));
 
   if (data.locked) {
     return <AnalyticsUpgradePanel shopId={shopId} />;
   }
 
-  const { kpis, series, services, products, providers, surveys, utilization, retention } = data;
+  const { kpis, series, lost, services, products, providers, surveys, utilization } = data;
+  const keptAppointments = series.reduce((sum, day) => sum + day.completed + day.confirmed, 0);
 
   return (
     <>
@@ -258,20 +247,15 @@ function AnalyticsContent({
         />
       </section>
 
-      <RevenueTrend series={series} />
-      <BookingsTrend series={series} />
-
-      <div className="grid grid-cols-1 gap-gutter lg:grid-cols-2">
-        <LostBookingsTrend series={series} />
-        <RetentionPanel retention={retention} />
-      </div>
+      <MoneyChart series={series} range={data.range} received={kpis.revenueCollectedCents} />
+      <KeptLostChart series={series} lost={lost} />
 
       <ServicePerformance services={services} products={products} />
       <ProviderPerformance providers={providers} />
 
       <div className="grid grid-cols-1 gap-gutter lg:grid-cols-2">
-        <SurveyPanel surveys={surveys} />
-        <UtilizationHeatmap utilization={utilization} />
+        <HoursChart utilization={utilization} keptAppointments={keptAppointments} />
+        <RatingsPanel surveys={surveys} />
       </div>
 
       <div className="flex justify-end">

@@ -24,7 +24,6 @@ export type SeriesPoint = {
   pending: number;
   cancelled: number;
   noShow: number;
-  lostRatePct: number;
   returningSharePct: number | null;
 };
 
@@ -72,13 +71,24 @@ export type SurveyStats = {
 
 export type HeatmapCell = { weekday: number; hour: number; count: number; open: boolean };
 
+/** Only hours the shop is open. 0 is Sunday. */
+export type HourFullness = {
+  weekday: number;
+  hour: number;
+  fullPct: number;
+  /** For all chairs together, in the whole range. */
+  openMinutes: number;
+};
+
 export type Utilization = {
   cells: HeatmapCell[];
+  fullness: HourFullness[];
+  /** Booked outside opening hours: in `bookedMinutes`, but in no hour of `fullness`. */
+  outsideMinutes: number;
   openHours: { weekday: number; openHour: number; closeHour: number; closed: boolean }[];
   bookedMinutes: number;
   openMinutes: number;
   capacityUsedPct: number;
-  busiest: { weekday: number; hour: number; count: number } | null;
 };
 
 export type Retention = {
@@ -89,6 +99,9 @@ export type Retention = {
   repeatCustomers: number;
   topRepeat: { name: string; visits: number; revenueCents: number }[];
 };
+
+/** Cancelled appointments and no-shows, at list prices. */
+export type LostAppointments = { cancelled: number; noShow: number; cents: number };
 
 export type ReturnMonth = {
   /** YYYY-MM, of the first visit. */
@@ -105,6 +118,7 @@ export type ShopAnalytics = {
   range: { start: string; end: string; days: number; granularity: Granularity };
   kpis: AnalyticsKpis;
   series: SeriesPoint[];
+  lost: LostAppointments;
   services: ServiceRow[];
   products: ProductRow[];
   providers: ProviderRow[];
@@ -142,6 +156,7 @@ export function emptyAnalytics(days: number): ShopAnalytics {
       avgRating: zero,
     },
     series: [],
+    lost: { cancelled: 0, noShow: 0, cents: 0 },
     services: [],
     products: [],
     providers: [],
@@ -155,11 +170,12 @@ export function emptyAnalytics(days: number): ShopAnalytics {
     },
     utilization: {
       cells: [],
+      fullness: [],
+      outsideMinutes: 0,
       openHours: [],
       bookedMinutes: 0,
       openMinutes: 0,
       capacityUsedPct: 0,
-      busiest: null,
     },
     retention: {
       newCustomers: 0,

@@ -87,6 +87,16 @@ for (const [theme, mutedText] of [
   });
 }
 
+for (const theme of ["light", "dark"] as const) {
+  test(`the browser's own controls, such as the calendar icon, follow the ${theme} theme`, async ({
+    page,
+  }) => {
+    await page.addInitScript((saved) => localStorage.setItem("tsc_theme", saved), theme);
+    await page.goto("/auth");
+    await expect(page.locator("html")).toHaveCSS("color-scheme", theme);
+  });
+}
+
 test("in dark, rust text is lighter than rust buttons", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("tsc_theme", "dark"));
   await page.goto("/auth");

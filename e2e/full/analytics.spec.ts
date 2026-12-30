@@ -40,7 +40,7 @@ const REVIEWS = [
   "My colour came out exactly as I asked.",
 ];
 
-test("the busiest hour is the hour on the shop's clock", async ({ page }) => {
+test("how full an hour is shows at the hour on the shop's clock", async ({ page }) => {
   const shop = await createShopOnTrial({ timeZone: SHOP_ZONE });
   const customer = await createUser("customer");
   const date = addDays(toShopDate(new Date(), SHOP_ZONE), -2);
@@ -48,13 +48,18 @@ test("the busiest hour is the hour on the shop's clock", async ({ page }) => {
     status: "completed",
   });
   const weekday = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
-    weekday: "short",
+    weekday: "long",
     timeZone: "UTC",
   });
 
   await page.goto("/auth?next=/owner/analytics");
   await fillSignIn(page, shop.owner.email);
-  await expect(page.getByText(`Busiest slot: ${weekday} at 9a`)).toBeVisible();
+  // Half an hour, out of an hour a day for a weekday that comes 30/7 times.
+  await expect(page.getByTitle(`${weekday} at 9 am: 12% full`)).toBeVisible();
+  await expect(page.getByTitle(/: [1-9]\d*% full/)).toHaveCount(1);
+  await expect(
+    page.getByText("It takes 10 appointments to say which hours are empty."),
+  ).toBeVisible();
 });
 
 test("the daily AI reports reach a shop behind others with nothing new", async () => {
@@ -79,10 +84,10 @@ test("chart labels use the page's text color, not the color of their bar", async
   });
   await page.goto("/auth?next=/owner/analytics");
   await fillSignIn(page, shop.owner.email);
-  const heading = page.getByText("Stacked by status, with lost-booking rate overlaid.");
-  const textColor = await heading.evaluate((text) => getComputedStyle(text).color);
-  for (const label of ["Booked", "Pending", "Cancelled"]) {
-    const name = page.locator(".recharts-legend-item-text").getByText(label, { exact: true });
+  const note = page.getByText("Online and at checkout, with tax and tips.");
+  const textColor = await note.evaluate((text) => getComputedStyle(text).color);
+  for (const label of ["Kept", "Cancelled or no-show"]) {
+    const name = page.getByRole("listitem").getByText(label, { exact: true });
     await expect(name).toHaveCSS("color", textColor);
   }
 });
@@ -168,7 +173,9 @@ test("walk-ins, a second provider and cancellations are counted right on the pag
   await page.goto("/auth?next=/owner/analytics");
   await fillSignIn(page, shop.owner.email);
   // Ava came back and Liam is new. The cancellation is nobody's visit.
-  await expect(page.getByText("50% of customers in this period had visited before.")).toBeVisible();
+  await expect(
+    page.getByText("Of 2 clients in these 30 days, 1 was new and 1 had visited before."),
+  ).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Ava Walker" })).toContainText(
     "2 visits",
   );
@@ -261,29 +268,15 @@ test("sales by service and provider are what the tickets charged, each counted o
   await page.goto("/owner/analytics");
   const cells = (name: string) =>
     page.getByRole("row").filter({ hasText: name }).getByRole("cell").allTextContents();
-  await expect(page.getByRole("cell", { name: "Products" })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Products" })).toBeVisible();
   // List price twice (never checked out, and voided), $32 discounted, $40 from the old visit.
   // Per hour, the three visits of half an hour in these 30 days: $40, $32 and $40.
-  expect(await cells("Test Cut")).toEqual([
-    "Test Cut",
-    "$74.67",
-    "4",
-    "$38",
-    "$152",
-    "82.6%",
-    "1.5",
-  ]);
-  expect(await cells("Products")).toEqual(["Products", "—", "4", "$8", "$32", "17.4%", "—"]);
-  expect(await cells("Oil")).toEqual(["Oil", "", "4", "$8", "$32", "", ""]);
-  expect(await cells("Test Provider")).toEqual([
-    "Test Provider",
-    "$74.67",
-    "4",
-    "$46",
-    "—",
-    "$184",
-    "1.5",
-  ]);
+  expect(await cells("Test Cut")).toEqual(["$152", "$74.67", "4", "$38", "1.5"]);
+  expect(await cells("Products")).toEqual(["$32", "—", "4", "$8", "—"]);
+  expect(await cells("Oil")).toEqual(["$32", "—", "4", "$8", "—"]);
+  expect(await cells("Test Provider")).toEqual(["$184", "$74.67", "4", "$46", "—", "1.5"]);
+  await expect(page.getByText("Test Cut brought in the most, $152.")).toBeVisible();
+  await expect(page.getByText("Test Provider brought in all of it, $184.")).toBeVisible();
 
   // The file holds the same figures, and nobody's name but the provider's.
   const download = page.waitForEvent("download");
@@ -299,6 +292,56 @@ test("sales by service and provider are what the tickets charged, each counted o
     `${dates},Product,Oil,4,32.00,8.00,,`,
     `${dates},Provider,Test Provider,4,184.00,46.00,1.50,74.67`,
   ]);
+});
+
+test("the sales tables sort by any column, with the keyboard too", async ({ page }) => {
+  const shop = await createShopOnTrial();
+  const customer = await createUser("customer");
+  await addBooking(shop, customer.id, new Date(Date.now() - 3 * DAY_MS), { status: "completed" });
+  const startsAt = new Date(Date.now() - 2 * DAY_MS);
+  const long = await addBooking(shop, customer.id, startsAt, { status: "completed" });
+  const color = await admin
+    .from("services")
+    .insert({ shop_id: shop.id, name: "Color", duration_minutes: 120, price_cents: 14_500 })
+    .select("id")
+    .single();
+  if (color.error) throw color.error;
+  // $145 for two hours is less per hour than $40 for half an hour.
+  const changed = await admin
+    .from("bookings")
+    .update({
+      service_id: color.data.id,
+      price_cents: 14_500,
+      ends_at: new Date(startsAt.getTime() + 2 * 60 * 60 * 1000).toISOString(),
+    })
+    .eq("id", long.id);
+  expect(changed.error).toBeNull();
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  const table = page
+    .getByRole("table")
+    .filter({ has: page.getByRole("columnheader", { name: "Service" }) });
+  const order = table.getByRole("rowheader");
+  const sales = table.getByRole("columnheader", { name: "Sales" });
+  const perHour = table.getByRole("columnheader", { name: "Per hour" });
+  await expect(order).toHaveText(["Color", "Test Cut"]);
+  await expect(sales).toHaveAttribute("aria-sort", "descending");
+
+  await perHour.getByRole("button").focus();
+  await page.keyboard.press("Enter");
+  await expect(order).toHaveText(["Test Cut", "Color"]);
+  await expect(perHour).toHaveAttribute("aria-sort", "descending");
+  await expect(sales).not.toHaveAttribute("aria-sort");
+  await page.keyboard.press("Enter");
+  await expect(order).toHaveText(["Color", "Test Cut"]);
+  await expect(perHour).toHaveAttribute("aria-sort", "ascending");
+
+  const service = table.getByRole("columnheader", { name: "Service" }).getByRole("button");
+  await service.click();
+  await expect(order).toHaveText(["Color", "Test Cut"]);
+  await service.click();
+  await expect(order).toHaveText(["Test Cut", "Color"]);
 });
 
 test("the AI briefing is sent no client's name, and replaces one written before that", async ({
@@ -410,6 +453,118 @@ test("the AI briefing is written again when sales move between providers", async
 });
 
 const ANALYTICS = ["/src/lib/analytics.functions.ts", "getShopAnalytics"] as const;
+
+test("lost appointments are what was cancelled or missed, not a booking left at payment", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const providerName = `Provider ${randomUUID()}`;
+  const renamed = await admin
+    .from("providers")
+    .update({ display_name: providerName })
+    .eq("shop_id", shop.id);
+  expect(renamed.error).toBeNull();
+  const customer = await createUser("customer");
+  const book = (daysAgo: number, details: Parameters<typeof addBooking>[3]) =>
+    addBooking(shop, customer.id, new Date(Date.now() - daysAgo * DAY_MS), details);
+  await book(6, { status: "completed" });
+  await book(5, { status: "cancelled" });
+  await book(4, { status: "no_show", price_cents: 6000 });
+  // Paid, then cancelled by the shop: a real appointment that was lost.
+  await book(3, { status: "cancelled", payment_status: "refunded", price_cents: 5000 });
+  // Never booked: the client left at the payment page, before and after the app gave up on it.
+  await book(2, { status: "cancelled", payment_status: "failed", price_cents: 90_000 });
+  await book(1, { status: "pending", payment_status: "awaiting_payment", price_cents: 90_000 });
+  await book(40, { status: "cancelled", payment_status: "failed", price_cents: 90_000 });
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  await expect(page.getByText("Haircuts lead your sales.")).toBeVisible();
+  const outcome = await callServerFn(page, ...ANALYTICS, { shopId: shop.id, days: 30 });
+  const analytics: ShopAnalytics = JSON.parse(outcome.slice("returned ".length));
+  expect(analytics.lost).toEqual({ cancelled: 2, noShow: 1, cents: 15_000 });
+  expect(analytics.kpis.appointments).toEqual({ current: 4, previous: 0 });
+  expect(analytics.series.reduce((total, day) => total + day.total, 0)).toBe(4);
+
+  await expect(
+    page.getByText(
+      "You lost 3 of 4 appointments, worth $150 at list prices: 2 were cancelled and 1 didn't show up.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText("Not confirmed")).toHaveCount(0);
+
+  const [request] = briefingRequests(providerName);
+  expect(request).toContain("2 cancellations and 1 no-shows out of 4 appointments");
+  expect(request).toContain("Lost appointments at list prices: $150");
+});
+
+test("money received has a bar for each day it came in, and the total of the period before", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const customer = await createUser("customer");
+  const paid = (daysAgo: number, cents: number, status: "completed" | "pending" = "completed") => {
+    const at = new Date(Date.now() - daysAgo * DAY_MS);
+    return addBooking(shop, customer.id, at, {
+      status,
+      payment_status: "paid",
+      paid_at: at.toISOString(),
+      amount_paid_cents: cents,
+    });
+  };
+  await paid(2, 5000);
+  await paid(4, 2500);
+  await paid(40, 6000);
+  // Its time has passed and nobody confirmed it: neither kept nor lost.
+  await paid(5, 0, "pending");
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  const panel = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Money received", exact: true }) })
+    .last();
+  await expect(panel).toContainText(
+    /You received \$75, \$15 more than in the 30 days before\. Your best day was \w+day, \w+ \d+\./,
+  );
+  await expect(panel).toContainText(/These 30 days\$75The 30 days before\$60/);
+  await expect(panel.locator(".recharts-bar-rectangle path")).toHaveCount(2);
+  await expect(
+    page.getByText("Nobody cancelled or missed any of your 3 appointments."),
+  ).toBeVisible();
+  await expect(page.getByText("Not confirmed")).toBeVisible();
+});
+
+test("an hour is as full as the time booked in it, not the appointments that start in it", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial({ timeZone: SHOP_ZONE });
+  const customer = await createUser("customer");
+  const date = addDays(toShopDate(new Date(), SHOP_ZONE), -2);
+  const startsAt = toInstant(date, "13:30", SHOP_ZONE);
+  const ninetyMinutes = new Date(startsAt.getTime() + 90 * 60 * 1000).toISOString();
+  await addBooking(shop, customer.id, startsAt, { status: "completed", ends_at: ninetyMinutes });
+  // Cancelled, so its time was free again.
+  await addBooking(shop, customer.id, toInstant(date, "10:00", SHOP_ZONE), { status: "cancelled" });
+  // Before the shop opens.
+  await addBooking(shop, customer.id, toInstant(date, "07:00", SHOP_ZONE), { status: "completed" });
+
+  await page.goto("/auth?next=/account");
+  await fillSignIn(page, shop.owner.email);
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  const outcome = await callServerFn(page, ...ANALYTICS, { shopId: shop.id, from: date, to: date });
+  const { utilization }: ShopAnalytics = JSON.parse(outcome.slice("returned ".length));
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+  expect(utilization.fullness.filter((hour) => hour.fullPct > 0)).toEqual([
+    { weekday, hour: 13, fullPct: 50, openMinutes: 60 },
+    { weekday, hour: 14, fullPct: 100, openMinutes: 60 },
+  ]);
+  expect(utilization.outsideMinutes).toBe(30);
+  expect(utilization.bookedMinutes).toBe(120);
+
+  await page.goto("/owner/analytics");
+  await expect(page.getByText("0.5h were booked outside your opening hours")).toBeVisible();
+});
 
 test("chosen dates count whole days on the shop's clock, and nothing outside them", async ({
   page,
@@ -547,6 +702,8 @@ test("the page shows how many new clients came back, whatever dates are chosen",
     await expect(cells(1).nth(2)).toHaveText("Too early to tell");
     await expect(cells(2).nth(1)).toHaveText("2");
     await expect(cells(2).nth(2)).toHaveText("1 (50%)");
+    await expect(panel).toContainText(/1 of \w+'s 2 new clients was back within 60 days\./);
+    await expect(panel).toContainText(/Your only client in these (30|7) days was new\./);
   };
   await showsBoth();
   await page.getByRole("button", { name: "7 days" }).click();
@@ -691,6 +848,12 @@ for (const [broken, stillThere] of [
     await expect(page.getByRole("heading", { name: stillThere })).toBeVisible({ timeout: 25_000 });
     await expect(page.getByRole("heading", { name: "Something went wrong" })).toHaveCount(0);
     await expect(page.getByText(/couldn't load/)).toBeVisible({ timeout: 25_000 });
+    // New and returning clients come from two requests, and each shows without the other.
+    const clients = page.locator("section").filter({ hasText: "Do new clients come back?" });
+    await expect(clients.getByText(/Your only client in these 30 days was new/)).toHaveCount(
+      broken === "getShopAnalytics" ? 0 : 1,
+    );
+    await expect(clients.getByRole("table")).toHaveCount(broken === "getClientReturn" ? 0 : 1);
   });
 }
 
