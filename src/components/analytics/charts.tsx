@@ -1,14 +1,9 @@
 import { Fragment } from "react";
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
-  Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -23,12 +18,12 @@ import type {
   ProductRow,
   ProviderRow,
   Retention,
-  SeriesPoint,
   ServiceRow,
   SurveyStats,
   Utilization,
 } from "@/lib/analytics-types";
 import {
+  AXIS,
   CHART_COLORS,
   ChartTooltip,
   countAxis,
@@ -40,195 +35,6 @@ import {
   pct,
   WEEKDAYS,
 } from "@/components/analytics/shared";
-
-const AXIS = {
-  stroke: "var(--color-outline)",
-  tick: { fill: "var(--color-on-surface-variant)", fontSize: 11 },
-};
-
-/** Show fewer x labels on dense ranges so they never overlap. */
-function tickInterval(count: number): number {
-  if (count <= 10) return 0;
-  return Math.ceil(count / 10) - 1;
-}
-
-/** Without this, Recharts writes each label in its bar's color, which can be too faint to read. */
-function legendLabel(name: string) {
-  return <span className="text-on-surface-variant">{name}</span>;
-}
-
-export function RevenueTrend({ series }: { series: SeriesPoint[] }) {
-  const hasData = series.some((p) => p.revenueBookedCents > 0 || p.revenueCollectedCents > 0);
-  return (
-    <Panel
-      title="Revenue trend"
-      subtitle="Booked value is the listed price of everything on the calendar; received is what clients paid, online and at checkout."
-    >
-      {!hasData ? (
-        <EmptyState message="No revenue in this period yet." />
-      ) : (
-        <div className="h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={series} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
-              <defs>
-                <linearGradient id="bookedFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={CHART_COLORS[0]} stopOpacity={0.35} />
-                  <stop offset="100%" stopColor={CHART_COLORS[0]} stopOpacity={0.02} />
-                </linearGradient>
-                <linearGradient id="collectedFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={CHART_COLORS[1]} stopOpacity={0.3} />
-                  <stop offset="100%" stopColor={CHART_COLORS[1]} stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke="var(--color-outline-variant)" vertical={false} />
-              <XAxis
-                dataKey="label"
-                interval={tickInterval(series.length)}
-                axisLine={AXIS}
-                tickLine={false}
-                tick={AXIS.tick}
-              />
-              <YAxis
-                tickFormatter={moneyAxis}
-                axisLine={false}
-                tickLine={false}
-                tick={AXIS.tick}
-                width={56}
-              />
-              <Tooltip content={<ChartTooltip format={(v) => money(v)} />} />
-              <Legend
-                verticalAlign="top"
-                height={28}
-                wrapperStyle={{ fontSize: 12 }}
-                formatter={legendLabel}
-              />
-              <Area
-                type="monotone"
-                name="Booked"
-                dataKey="revenueBookedCents"
-                stroke={CHART_COLORS[0]}
-                strokeWidth={2}
-                fill="url(#bookedFill)"
-              />
-              <Area
-                type="monotone"
-                name="Received"
-                dataKey="revenueCollectedCents"
-                stroke={CHART_COLORS[1]}
-                strokeWidth={2}
-                fill="url(#collectedFill)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-    </Panel>
-  );
-}
-
-export function BookingsTrend({ series }: { series: SeriesPoint[] }) {
-  const hasData = series.some((p) => p.total > 0);
-  return (
-    <Panel
-      title="Appointments by day"
-      subtitle="Stacked by status, with lost-booking rate overlaid."
-    >
-      {!hasData ? (
-        <EmptyState message="No appointments booked in this period." />
-      ) : (
-        <div className="h-72">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={series} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
-              <CartesianGrid stroke="var(--color-outline-variant)" vertical={false} />
-              <XAxis
-                dataKey="label"
-                interval={tickInterval(series.length)}
-                axisLine={AXIS}
-                tickLine={false}
-                tick={AXIS.tick}
-              />
-              <YAxis
-                allowDecimals={false}
-                tickFormatter={countAxis}
-                axisLine={false}
-                tickLine={false}
-                tick={AXIS.tick}
-                width={36}
-              />
-              <Tooltip
-                content={
-                  <ChartTooltip
-                    format={(v, key) => (key === "lostRatePct" ? pct(v, 1) : String(v))}
-                  />
-                }
-              />
-              <Legend
-                verticalAlign="top"
-                height={28}
-                wrapperStyle={{ fontSize: 12 }}
-                formatter={legendLabel}
-              />
-              <Bar stackId="s" name="Completed" dataKey="completed" fill={CHART_COLORS[1]} />
-              <Bar stackId="s" name="Confirmed" dataKey="confirmed" fill={CHART_COLORS[0]} />
-              <Bar stackId="s" name="Pending" dataKey="pending" fill={CHART_COLORS[5]} />
-              <Bar stackId="s" name="Cancelled" dataKey="cancelled" fill={CHART_COLORS[3]} />
-              <Bar
-                stackId="s"
-                name="No-show"
-                dataKey="noShow"
-                fill="var(--color-negative)"
-                radius={[3, 3, 0, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-    </Panel>
-  );
-}
-
-export function LostBookingsTrend({ series }: { series: SeriesPoint[] }) {
-  const hasData = series.some((p) => p.cancelled + p.noShow > 0);
-  return (
-    <Panel title="Cancellations & no-shows" subtitle="Share of appointments lost each period.">
-      {!hasData ? (
-        <EmptyState message="No cancellations or no-shows — nice." />
-      ) : (
-        <div className="h-56">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={series} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
-              <CartesianGrid stroke="var(--color-outline-variant)" vertical={false} />
-              <XAxis
-                dataKey="label"
-                interval={tickInterval(series.length)}
-                axisLine={AXIS}
-                tickLine={false}
-                tick={AXIS.tick}
-              />
-              <YAxis
-                domain={[0, 100]}
-                tickFormatter={(v: number) => `${v}%`}
-                axisLine={false}
-                tickLine={false}
-                tick={AXIS.tick}
-                width={44}
-              />
-              <Tooltip content={<ChartTooltip format={(v) => pct(v, 1)} />} />
-              <Line
-                type="monotone"
-                name="Lost rate"
-                dataKey="lostRatePct"
-                stroke="var(--color-negative)"
-                strokeWidth={2}
-                dot={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-    </Panel>
-  );
-}
 
 const TIME_NOTE =
   "Per hour is what appointments in this period brought in for services, divided by the time booked for them. Extras count for the appointment's own service and provider. Sales without an appointment aren't in it.";

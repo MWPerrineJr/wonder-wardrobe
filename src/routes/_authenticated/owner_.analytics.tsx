@@ -5,17 +5,16 @@ import { Suspense, useState } from "react";
 import { AccountNav } from "@/components/account-nav";
 import { AnalyticsUpgradePanel, ManageBillingButton } from "@/components/analytics-upgrade-panel";
 import {
-  BookingsTrend,
-  LostBookingsTrend,
   ProviderPerformance,
   RetentionPanel,
-  RevenueTrend,
   ServicePerformance,
   SurveyPanel,
   UtilizationHeatmap,
 } from "@/components/analytics/charts";
 import { ClientReturn } from "@/components/analytics/client-return";
 import { AnalyticsInsights } from "@/components/analytics/insights";
+import { KeptLostChart } from "@/components/analytics/kept-lost-chart";
+import { MoneyChart } from "@/components/analytics/money-chart";
 import { RangePicker } from "@/components/analytics/range-picker";
 import { KpiCard, money, pct } from "@/components/analytics/shared";
 import { ThisWeek } from "@/components/analytics/this-week";
@@ -197,7 +196,8 @@ function AnalyticsContent({
     return <AnalyticsUpgradePanel shopId={shopId} />;
   }
 
-  const { kpis, series, services, products, providers, surveys, utilization, retention } = data;
+  const { kpis, series, lost, services, products, providers, surveys, utilization, retention } =
+    data;
 
   return (
     <>
@@ -258,13 +258,10 @@ function AnalyticsContent({
         />
       </section>
 
-      <RevenueTrend series={series} />
-      <BookingsTrend series={series} />
+      <MoneyChart series={series} range={data.range} received={kpis.revenueCollectedCents} />
+      <KeptLostChart series={series} lost={lost} />
 
-      <div className="grid grid-cols-1 gap-gutter lg:grid-cols-2">
-        <LostBookingsTrend series={series} />
-        <RetentionPanel retention={retention} />
-      </div>
+      <RetentionPanel retention={retention} />
 
       <ServicePerformance services={services} products={products} />
       <ProviderPerformance providers={providers} />

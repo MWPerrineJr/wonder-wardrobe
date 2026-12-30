@@ -79,10 +79,10 @@ test("chart labels use the page's text color, not the color of their bar", async
   });
   await page.goto("/auth?next=/owner/analytics");
   await fillSignIn(page, shop.owner.email);
-  const heading = page.getByText("Stacked by status, with lost-booking rate overlaid.");
-  const textColor = await heading.evaluate((text) => getComputedStyle(text).color);
-  for (const label of ["Booked", "Pending", "Cancelled"]) {
-    const name = page.locator(".recharts-legend-item-text").getByText(label, { exact: true });
+  const note = page.getByText("Online and at checkout, with tax and tips.");
+  const textColor = await note.evaluate((text) => getComputedStyle(text).color);
+  for (const label of ["Kept", "Cancelled or no-show"]) {
+    const name = page.getByRole("listitem").getByText(label, { exact: true });
     await expect(name).toHaveCSS("color", textColor);
   }
 });
@@ -443,9 +443,53 @@ test("lost appointments are what was cancelled or missed, not a booking left at 
   expect(analytics.kpis.appointments).toEqual({ current: 4, previous: 0 });
   expect(analytics.series.reduce((total, day) => total + day.total, 0)).toBe(4);
 
+  await expect(
+    page.getByText(
+      "You lost 3 of 4 appointments, worth $150 at list prices: 2 were cancelled and 1 didn't show up.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText("Not confirmed")).toHaveCount(0);
+
   const [request] = briefingRequests(providerName);
   expect(request).toContain("2 cancellations and 1 no-shows out of 4 appointments");
   expect(request).toContain("Lost appointments at list prices: $150");
+});
+
+test("money received has a bar for each day it came in, and the total of the period before", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const customer = await createUser("customer");
+  const paid = (daysAgo: number, cents: number, status: "completed" | "pending" = "completed") => {
+    const at = new Date(Date.now() - daysAgo * DAY_MS);
+    return addBooking(shop, customer.id, at, {
+      status,
+      payment_status: "paid",
+      paid_at: at.toISOString(),
+      amount_paid_cents: cents,
+    });
+  };
+  await paid(2, 5000);
+  await paid(4, 2500);
+  await paid(40, 6000);
+  // Its time has passed and nobody confirmed it: neither kept nor lost.
+  await paid(5, 0, "pending");
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  const panel = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Money received", exact: true }) })
+    .last();
+  await expect(panel).toContainText(
+    /You received \$75, \$15 more than in the 30 days before\. Your best day was \w+day, \w+ \d+\./,
+  );
+  await expect(panel).toContainText(/These 30 days\$75The 30 days before\$60/);
+  await expect(panel.locator(".recharts-bar-rectangle path")).toHaveCount(2);
+  await expect(
+    page.getByText("Nobody cancelled or missed any of your 3 appointments."),
+  ).toBeVisible();
+  await expect(page.getByText("Not confirmed")).toBeVisible();
 });
 
 test("an hour is as full as the time booked in it, not the appointments that start in it", async ({

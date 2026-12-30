@@ -24,7 +24,6 @@ export type SeriesPoint = {
   pending: number;
   cancelled: number;
   noShow: number;
-  lostRatePct: number;
   returningSharePct: number | null;
 };
 

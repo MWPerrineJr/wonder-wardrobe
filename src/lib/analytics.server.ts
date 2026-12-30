@@ -242,7 +242,6 @@ export async function buildShopAnalytics(
       pending: rows.filter((b) => b.status === "pending").length,
       cancelled,
       noShow,
-      lostRatePct: rows.length === 0 ? 0 : ((cancelled + noShow) / rows.length) * 100,
       returningSharePct:
         visits.length === 0
           ? null
