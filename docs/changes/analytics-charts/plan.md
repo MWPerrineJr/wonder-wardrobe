@@ -145,3 +145,4 @@ note under the capacity chart, "Per hour" without swiping, and the page's own ch
 - Phase 3, 2026-12-30: Codex found nothing. Claude's new phone test found the menu overflow above. Fixed.
 - Phase 4, 2026-12-30: Claude, from the screenshots: "6 of October's 6 new clients" now reads "All 6 of October's new clients".
   Codex: with only one open hour, "none much emptier than the rest" compared nothing. Agreed, and it was also wrong when the emptiest hours tie. The sentence now gives the total and the fullest hour.
+- Whole branch, 2026-12-30: Codex: on the Sunday the clocks go back, the hour from 1 to 2 am comes twice but counts as open once, so it can look fuller than it was. True, and left as is: it takes a shop that's open and booked at that hour, one night a year, and opening hours are counted by the clock everywhere else too.
