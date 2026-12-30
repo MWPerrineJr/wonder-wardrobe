@@ -411,6 +411,71 @@ test("the AI briefing is written again when sales move between providers", async
 
 const ANALYTICS = ["/src/lib/analytics.functions.ts", "getShopAnalytics"] as const;
 
+test("lost appointments are what was cancelled or missed, not a booking left at payment", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial();
+  const providerName = `Provider ${randomUUID()}`;
+  const renamed = await admin
+    .from("providers")
+    .update({ display_name: providerName })
+    .eq("shop_id", shop.id);
+  expect(renamed.error).toBeNull();
+  const customer = await createUser("customer");
+  const book = (daysAgo: number, details: Parameters<typeof addBooking>[3]) =>
+    addBooking(shop, customer.id, new Date(Date.now() - daysAgo * DAY_MS), details);
+  await book(6, { status: "completed" });
+  await book(5, { status: "cancelled" });
+  await book(4, { status: "no_show", price_cents: 6000 });
+  // Paid, then cancelled by the shop: a real appointment that was lost.
+  await book(3, { status: "cancelled", payment_status: "refunded", price_cents: 5000 });
+  // Never booked: the client left at the payment page, before and after the app gave up on it.
+  await book(2, { status: "cancelled", payment_status: "failed", price_cents: 90_000 });
+  await book(1, { status: "pending", payment_status: "awaiting_payment", price_cents: 90_000 });
+  await book(40, { status: "cancelled", payment_status: "failed", price_cents: 90_000 });
+
+  await page.goto("/auth?next=/owner/analytics");
+  await fillSignIn(page, shop.owner.email);
+  await expect(page.getByText("Haircuts lead your sales.")).toBeVisible();
+  const outcome = await callServerFn(page, ...ANALYTICS, { shopId: shop.id, days: 30 });
+  const analytics: ShopAnalytics = JSON.parse(outcome.slice("returned ".length));
+  expect(analytics.lost).toEqual({ cancelled: 2, noShow: 1, cents: 15_000 });
+  expect(analytics.kpis.appointments).toEqual({ current: 4, previous: 0 });
+  expect(analytics.series.reduce((total, day) => total + day.total, 0)).toBe(4);
+
+  const [request] = briefingRequests(providerName);
+  expect(request).toContain("2 cancellations and 1 no-shows out of 4 appointments");
+  expect(request).toContain("Lost appointments at list prices: $150");
+});
+
+test("an hour is as full as the time booked in it, not the appointments that start in it", async ({
+  page,
+}) => {
+  const shop = await createShopOnTrial({ timeZone: SHOP_ZONE });
+  const customer = await createUser("customer");
+  const date = addDays(toShopDate(new Date(), SHOP_ZONE), -2);
+  const startsAt = toInstant(date, "13:30", SHOP_ZONE);
+  const ninetyMinutes = new Date(startsAt.getTime() + 90 * 60 * 1000).toISOString();
+  await addBooking(shop, customer.id, startsAt, { status: "completed", ends_at: ninetyMinutes });
+  // Cancelled, so its time was free again.
+  await addBooking(shop, customer.id, toInstant(date, "10:00", SHOP_ZONE), { status: "cancelled" });
+  // Before the shop opens.
+  await addBooking(shop, customer.id, toInstant(date, "07:00", SHOP_ZONE), { status: "completed" });
+
+  await page.goto("/auth?next=/account");
+  await fillSignIn(page, shop.owner.email);
+  await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
+  const outcome = await callServerFn(page, ...ANALYTICS, { shopId: shop.id, from: date, to: date });
+  const { utilization }: ShopAnalytics = JSON.parse(outcome.slice("returned ".length));
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+  expect(utilization.fullness.filter((hour) => hour.fullPct > 0)).toEqual([
+    { weekday, hour: 13, fullPct: 50 },
+    { weekday, hour: 14, fullPct: 100 },
+  ]);
+  expect(utilization.outsideMinutes).toBe(30);
+  expect(utilization.bookedMinutes).toBe(120);
+});
+
 test("chosen dates count whole days on the shop's clock, and nothing outside them", async ({
   page,
 }) => {

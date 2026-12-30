@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { allPages } from "@/lib/all-pages";
 import { capacity, weekHours, type SavedHours } from "@/lib/analytics-capacity";
+import { hourFullness } from "@/lib/analytics-fullness";
 import { clientMix, returningVisits, type EarlierVisit, type Visit } from "@/lib/analytics-clients";
 import { bookedTime, withBookedTime, type TimedAppointment } from "@/lib/analytics-hourly";
 import {
@@ -39,6 +40,9 @@ import {
 type Client = SupabaseClient<Database>;
 
 type BookingRow = Visit & Appointment & TimedAppointment;
+
+/** Left at the payment page, before and after the app gave the time away: never booked (R9). */
+const NEVER_BOOKED = "(awaiting_payment,failed)";
 
 function trend(current: number, previous: number): TrendValue {
   return { current, previous };
@@ -107,6 +111,7 @@ export async function buildShopAnalytics(
         .eq("shop_id", shopId)
         .gte("starts_at", prevStart.toISOString())
         .lt("starts_at", end.toISOString())
+        .not("payment_status", "in", NEVER_BOOKED)
         .order("starts_at", { ascending: true })
         .order("id")
         .range(from, to)
@@ -245,6 +250,14 @@ export async function buildShopAnalytics(
     };
   });
 
+  const lostRows = current.filter((b) => !isVisit(b));
+  const noShows = lostRows.filter((b) => b.status === "no_show").length;
+  const lost = {
+    cancelled: lostRows.length - noShows,
+    noShow: noShows,
+    cents: sum(lostRows.map((b) => b.price_cents)),
+  };
+
   // ---------- per-service ----------
   const sold = salesLines(current, [...sales, ...laterVoids], serviceNames);
   const now = new Date();
@@ -352,11 +365,16 @@ export async function buildShopAnalytics(
       .filter(isBooked)
       .map((b) => (new Date(b.ends_at).getTime() - new Date(b.starts_at).getTime()) / 60000),
   );
-  const { openMinutes, capacityUsedPct } = capacity({
+  const openTime = {
     hours,
-    bookedMinutes,
     weekdayCounts: range.weekdayCounts,
     providers: (providersRes.data ?? []).filter((p) => p.is_active).length,
+  };
+  const { openMinutes, capacityUsedPct } = capacity({ ...openTime, bookedMinutes });
+  const fullness = hourFullness({
+    ...openTime,
+    appointments: current.filter(isBooked),
+    timeZone,
   });
 
   // ---------- KPIs ----------
@@ -398,12 +416,15 @@ export async function buildShopAnalytics(
       avgRating: trend(ratingAverage(rated.map((f) => f.rating)), ratingAverage(prevRatings)),
     },
     series,
+    lost,
     services,
     products,
     providers,
     surveys,
     utilization: {
       cells,
+      fullness: fullness.hours,
+      outsideMinutes: fullness.outsideMinutes,
       openHours,
       bookedMinutes: Math.round(bookedMinutes),
       openMinutes,

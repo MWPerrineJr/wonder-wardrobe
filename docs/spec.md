@@ -118,11 +118,21 @@ or explicitly accepted before Build. -->
   sent totals and the names of services and providers, never a client's name. A saved
   briefing is shown until its totals or its sales by service or provider change.
   Clients are counted as on the Clients tab (R11): by account, and walk-ins by the digits of
-  their phone number. Cancellations and no-shows aren't visits. Averages per service, provider and
+  their phone number. Cancellations and no-shows aren't visits. A booking left at the payment page was
+  never made, so it's in none of these figures. Averages per service, provider and
   overall count completed and confirmed appointments only. Capacity compares booked time with the
   opening hours, to the minute, times the providers active today (at least one), so older periods are approximate. Chosen dates
   count their own weekdays, and the last so many days an average week.
   A day whose hours were never set counts as 9:00 to 18:00, as booking treats it.
+  Each chart opens with a sentence that says what it shows. It comes from fixed rules, not AI, and says
+  so when there's too little to go on. Money received has a bar for each day (each week from 91 days, each
+  month from 181) and its total beside the period before. Kept and lost appointments share one chart. Kept
+  is completed or confirmed, lost is cancelled or a no-show, and lost ones are also shown at list prices.
+  One whose time has passed while still pending is "Not confirmed", neither kept nor lost.
+  For each opening hour the page shows how full it is: the time booked in it out of the time open in it,
+  for each active provider. An appointment counts in every hour it covers, by booked time, on the shop's
+  clock. Time booked outside opening hours is in the total but in no hour, and the page says so. The
+  emptiest hour is named from 10 appointments on. When hours tie, the emptiest day is named, or none.
   Sales by service and by provider count a checked-out appointment (R31) as its ticket: what was
   charged after discounts, before tax and tips, on the day of the sale, as in the daily totals
   (R32). One that isn't checked out counts at its list price. None counts twice, also when its sale
@@ -134,13 +144,16 @@ or explicitly accepted before Build. -->
   Extras on a ticket count for the appointment's own service and provider. A ticket without an
   appointment has no time, so it isn't in it, and the page says so.
   Booked revenue and the overall average ticket stay at list prices.
+  The tables of services and providers sort by any column. On a phone they show the name, sales and money
+  per hour, and the rest when it's held sideways.
   The owner can download these figures as a CSV file: a row for each service, product and provider,
   with the dates in it. It's made from what the page shows, so the two can't differ. It has no
   client names, and text a spreadsheet would run as a formula is kept as text.
   Last, for the past 12 months whatever dates are chosen, the page shows how many clients had their
   first visit in each month and how many were back on a later day within 60 days. The share counts
-  only clients whose 60 days are over; the others are too early to tell. Deleted accounts are left
-  out. A new shop's regulars look new at first, and the page says so. This part loads on its own.
+  only clients whose 60 days are over; the others are too early to tell. With it are the new and
+  returning clients of the chosen dates, and who came most. Deleted accounts are left
+  out. A new shop's regulars look new at first, and the page says so. The two load on their own.
 - **R10 Feedback.** After an appointment, the customer gets a survey link and
   gives a 1 to 5 rating and a message. Every feedback source is scored in two
   server-side steps: the `score_feedback_fraud` insert trigger (fixed rules),
