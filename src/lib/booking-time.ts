@@ -33,8 +33,26 @@ function formatterFor(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat 
   return formatter;
 }
 
-/** How far the zone is ahead of UTC at a moment, in milliseconds. */
+/** Far more than three years of a busy shop, and only a few megabytes. */
+const MOST_OFFSETS = 100_000;
+const offsets = new Map<string, number>();
+
+/**
+ * How far the zone is ahead of UTC at a moment, in milliseconds. Kept, because working it out is
+ * slow, and three years of appointments ask for the same minutes again and again. Clocks only
+ * change on a whole minute.
+ */
 function offsetMs(instantMs: number, timeZone: string): number {
+  const minute = Math.floor(instantMs / MINUTE_MS);
+  const key = `${timeZone} ${minute}`;
+  const offset = offsets.get(key) ?? findOffsetMs(minute * MINUTE_MS, timeZone);
+  // Starting over now and then keeps a server that runs for months from filling its memory.
+  if (offsets.size >= MOST_OFFSETS) offsets.clear();
+  offsets.set(key, offset);
+  return offset;
+}
+
+function findOffsetMs(instantMs: number, timeZone: string): number {
   const name = formatterFor({ timeZone, timeZoneName: "longOffset" })
     .formatToParts(instantMs)
     .find((part) => part.type === "timeZoneName")?.value;

@@ -11,7 +11,7 @@ import { SiteBrand } from "@/components/site-brand";
 const SampleShop = lazy(() => import("@/components/demo/sample-shop"));
 
 const DESCRIPTION =
-  "Look around a sample barbershop with three years of made-up data: sales, profit, clients, lost appointments, quiet hours and ratings.";
+  "Look around a sample barbershop with three years of made-up data: sales, profit, clients, quiet hours, ratings, and the page clients book on.";
 
 export const Route = createFileRoute("/demo/")({
   staticData: { sitemap: true },

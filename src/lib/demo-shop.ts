@@ -3,6 +3,7 @@
  * ones, so the app's own calculations work on them. The date and one seed decide everything.
  */
 import type { BookingRow, FeedbackRow, SurveyInvite } from "./analytics-build.ts";
+import { amountDueCents } from "./booking-money.ts";
 import { addDays, toInstant, toShopDate } from "./booking-time.ts";
 import type { ContactRow } from "./client-contacts.ts";
 import type { DaySales } from "./daily-totals.functions.ts";
@@ -10,7 +11,7 @@ import {
   AREA_CODES,
   BARBERS,
   demand,
-  DEPOSIT_CENTS,
+  DEPOSIT_PERCENT,
   EXTRAS_AFTER_MONTHS,
   FIRST_NAMES,
   HISTORY_MONTHS,
@@ -29,6 +30,7 @@ import {
   type Service,
 } from "./demo-story.ts";
 import { addMonths, lastDayOf, monthOf } from "./months.ts";
+import { processingFeeCents } from "./processing-fee.ts";
 import { toMinutes } from "./slot-grid.ts";
 
 const SEED = 20261230;
@@ -54,7 +56,6 @@ const OWNER_LOGIN = "sample-owner";
 
 const PRODUCT_SHARE = 0.16;
 const DEPOSIT_SHARE = 0.55;
-const DEPOSIT_FEE_CENTS = 59;
 const TIP_SHARES = [0, 0.15, 0.18, 0.2, 0.2, 0.25];
 
 const ANSWERS_SURVEY = 0.42;
@@ -335,8 +336,8 @@ class Simulation {
       return;
     }
     booking.payment_status = "paid";
-    booking.amount_paid_cents = DEPOSIT_CENTS;
-    booking.processing_fee_cents = DEPOSIT_FEE_CENTS;
+    booking.amount_paid_cents = amountDueCents(booking.price_cents, "deposit", DEPOSIT_PERCENT);
+    booking.processing_fee_cents = processingFeeCents(booking.amount_paid_cents);
     booking.paid_at = booking.created_at;
   }
 

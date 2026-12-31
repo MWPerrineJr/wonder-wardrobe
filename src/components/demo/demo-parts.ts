@@ -6,7 +6,7 @@ type Note = {
   below?: true;
 };
 
-export type DemoScreen = "analytics" | "sales" | "profit" | "clients";
+export type DemoScreen = "analytics" | "sales" | "profit" | "clients" | "booking" | "survey";
 
 type DemoPart = {
   id: string;
@@ -212,6 +212,47 @@ export const DEMO_PARTS: DemoPart[] = [
         // Only clients with an account have notes, and so an email address.
         at: "#clients tbody tr:has(a[href^=mailto]) td",
         text: "Tap a name to see their visits, and notes that only your shop can read.",
+        below: true,
+      },
+    ],
+  },
+  {
+    id: "booking",
+    screen: "booking",
+    label: "Booking",
+    title: "What your clients see",
+    notes: [
+      {
+        at: "#booking section",
+        text: "Your shop's own page. Share its link anywhere, and clients book by themselves.",
+      },
+      {
+        at: "#booking [data-step=service]",
+        text: "They choose who they want and what they need, day or night.",
+      },
+      {
+        at: "#booking [data-step=time] .grid",
+        text: "Only times that are really free are shown, so nobody is booked twice.",
+      },
+      {
+        at: "#booking [data-step=details] [type=submit]",
+        text: "Ask for a deposit when they book, and a no-show costs you less. Try it: here nothing is charged.",
+      },
+    ],
+  },
+  {
+    id: "survey",
+    screen: "survey",
+    label: "Survey",
+    title: "Hear how every visit went",
+    notes: [
+      {
+        at: "#survey h2",
+        text: "The day after a visit, your client gets this short survey by email.",
+      },
+      {
+        at: "#survey [type=submit]",
+        text: "You read every answer, and then they can be asked for a Google review too.",
         below: true,
       },
     ],

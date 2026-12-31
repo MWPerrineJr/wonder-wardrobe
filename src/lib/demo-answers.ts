@@ -13,6 +13,7 @@ import { contactResults } from "./client-contacts.ts";
 import type { ClientReturn } from "./client-return.functions.ts";
 import { clientKey } from "./clients.ts";
 import { sampleBriefing } from "./demo-briefing.ts";
+import * as clientView from "./demo-client-view.ts";
 import * as dailyWork from "./demo-daily-work.ts";
 import { sampleShop, type SampleBooking, type SampleRecords } from "./demo-shop.ts";
 import { SAMPLE_SHOP } from "./demo-story.ts";
@@ -35,7 +36,15 @@ export function sampleAnswers(now: Date) {
 
   return {
     analytics: (period: AnalyticsPeriod) => analytics(records, period, now),
-    startAt: dailyWork.startAt(records, today),
+    startAt: {
+      ...dailyWork.startAt(records, today),
+      bookingDate: clientView.firstBookingDate(records, today, now),
+    },
+    bookingContext: clientView.bookingContext(records),
+    openSlots: (choice: Parameters<typeof clientView.openSlots>[1]) =>
+      clientView.openSlots(records, choice, now),
+    book: (choice: Parameters<typeof clientView.book>[1]) => clientView.book(records, choice),
+    surveyInvite: clientView.surveyInvite(records),
     daySales: (date = today) => dailyWork.daySales(records, date, today),
     monthTotals: (month = thisMonth) => dailyWork.monthMoney(records, month, thisMonth),
     monthExpenses: (month = thisMonth) => dailyWork.monthExpenses(records, month, today),

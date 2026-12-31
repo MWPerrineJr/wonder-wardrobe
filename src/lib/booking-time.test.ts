@@ -63,6 +63,33 @@ describe("toShopDate", () => {
   });
 });
 
+describe("the shop's clock, which is kept once worked out", () => {
+  const clock = (instant: string, timeZone: string) =>
+    new Date(instant).toLocaleDateString("en-CA", { timeZone });
+
+  it("changes on the exact minute, even one that isn't on a quarter of an hour", () => {
+    // Newfoundland's clocks went back at 12:01 AM, to 11:01 PM the day before.
+    const dates = ["02:30", "02:31"].map((time) =>
+      toShopDate(`2010-11-07T${time}:00Z`, "America/St_Johns"),
+    );
+    assert.deepEqual(dates, ["2010-11-07", "2010-11-06"]);
+  });
+
+  it("isn't mixed up between zones, or by offsets of a quarter of an hour", () => {
+    for (const timeZone of [
+      "Asia/Kathmandu",
+      DEFAULT_TIME_ZONE,
+      "Australia/Lord_Howe",
+      "Asia/Kathmandu",
+    ]) {
+      for (let quarter = 0; quarter < 96; quarter += 1) {
+        const instant = new Date(Date.UTC(2026, 3, 4, 0, quarter * 15, 59)).toISOString();
+        assert.equal(toShopDate(instant, timeZone), clock(instant, timeZone));
+      }
+    }
+  });
+});
+
 describe("addDays", () => {
   it("crosses month ends and clock changes", () => {
     assert.equal(addDays("2026-02-28", 1), "2026-03-01");

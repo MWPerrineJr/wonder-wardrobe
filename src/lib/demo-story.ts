@@ -6,6 +6,9 @@ export const SAMPLE_SHOP = {
   name: "The Sample Chair",
   slug: "sample-shop",
   timezone: "America/Chicago",
+  address: "100 Example Street, Sampletown, Texas",
+  description:
+    "A made-up neighborhood barbershop. Four chairs, hot towels, and good conversation if you want it.",
 } as const;
 
 /** Whole months before this one. */
@@ -72,7 +75,8 @@ export const CLIENT_NOTES = [
 
 /** Products and deposits came in the third year. */
 export const EXTRAS_AFTER_MONTHS = 24;
-export const DEPOSIT_CENTS = 1000;
+/** Of the price, when a client books online. */
+export const DEPOSIT_PERCENT = 25;
 
 /** January first: quiet after the holidays, busiest just before them. */
 const MONTH_DEMAND = [0.72, 0.84, 0.92, 0.95, 0.98, 1, 0.94, 1, 0.92, 0.96, 1.02, 1.3];

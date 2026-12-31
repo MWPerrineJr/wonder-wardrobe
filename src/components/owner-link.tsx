@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { toast } from "sonner";
 
+import { SampleButton } from "@/components/demo/sample-button";
 import { useShopData } from "@/hooks/use-shop-data";
 
 /** Where the sample shop shows the same. It has no page for its team. */
@@ -37,12 +37,8 @@ export function OwnerLink({
     );
   }
   return (
-    <button
-      type="button"
-      className={className}
-      onClick={() => toast(`In your own shop, this opens ${opens}.`)}
-    >
+    <SampleButton opens={opens} className={className}>
       {children}
-    </button>
+    </SampleButton>
   );
 }
