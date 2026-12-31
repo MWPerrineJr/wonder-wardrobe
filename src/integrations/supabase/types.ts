@@ -995,6 +995,144 @@ export type Database = {
         }
         Relationships: []
       }
+      phone_payments: {
+        Row: {
+          amount_cents: number
+          booking_id: string | null
+          created_at: string
+          environment: string
+          expires_at: string
+          id: string
+          items: NonNullable<Json>
+          paid_at: string | null
+          processing_fee_cents: number
+          processor: string
+          processor_checkout_id: string | null
+          processor_payment_id: string | null
+          refund_reason: string | null
+          refunded_at: string | null
+          request_id: string
+          sale: NonNullable<Json>
+          sale_id: string | null
+          shop_id: string
+          status: string
+          tip_cents: number
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          booking_id?: string | null
+          created_at?: string
+          environment: string
+          expires_at: string
+          id?: string
+          items: NonNullable<Json>
+          paid_at?: string | null
+          processing_fee_cents?: number
+          processor: string
+          processor_checkout_id?: string | null
+          processor_payment_id?: string | null
+          refund_reason?: string | null
+          refunded_at?: string | null
+          request_id: string
+          sale: NonNullable<Json>
+          sale_id?: string | null
+          shop_id: string
+          status?: string
+          tip_cents?: number
+          token?: string
+        }
+        Update: {
+          amount_cents?: number
+          booking_id?: string | null
+          created_at?: string
+          environment?: string
+          expires_at?: string
+          id?: string
+          items?: NonNullable<Json>
+          paid_at?: string | null
+          processing_fee_cents?: number
+          processor?: string
+          processor_checkout_id?: string | null
+          processor_payment_id?: string | null
+          refund_reason?: string | null
+          refunded_at?: string | null
+          request_id?: string
+          sale?: NonNullable<Json>
+          sale_id?: string | null
+          shop_id?: string
+          status?: string
+          tip_cents?: number
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_payments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phone_payments_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: true
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phone_payments_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      phone_refunds: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          phone_payment_id: string
+          processor_refund_id: string | null
+          sale_id: string
+          sent_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          phone_payment_id: string
+          processor_refund_id?: string | null
+          sale_id: string
+          sent_at?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          phone_payment_id?: string
+          processor_refund_id?: string | null
+          sale_id?: string
+          sent_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_refunds_phone_payment_id_fkey"
+            columns: ["phone_payment_id"]
+            isOneToOne: false
+            referencedRelation: "phone_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phone_refunds_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: true
+            referencedRelation: "sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       processing_fee_acceptances: {
         Row: {
           accepted_at: string
@@ -1437,6 +1575,42 @@ export type Database = {
             foreignKeyName: "shop_hours_shop_id_fkey"
             columns: ["shop_id"]
             isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_payment_links: {
+        Row: {
+          cash_app_url: string | null
+          paypal_url: string | null
+          shop_id: string
+          square_url: string | null
+          updated_at: string
+          venmo_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cash_app_url?: string | null
+          paypal_url?: string | null
+          shop_id: string
+          square_url?: string | null
+          updated_at?: string
+          venmo_url?: string | null
+        }
+        Update: {
+          cash_app_url?: string | null
+          paypal_url?: string | null
+          shop_id?: string
+          square_url?: string | null
+          updated_at?: string
+          venmo_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_payment_links_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: true
             referencedRelation: "shops"
             referencedColumns: ["id"]
           },
@@ -2096,6 +2270,15 @@ export type Database = {
         Returns: string
       }
       require_sale_adds_up: { Args: { p_sale_id: string }; Returns: undefined }
+      settle_phone_payment: {
+        Args: {
+          p_checkout_id: string
+          p_id: string
+          p_paid_cents: number
+          p_payment_id: string
+        }
+        Returns: string
+      }
       shop_has_active_analytics: {
         Args: { _env?: string; _shop_id: string }
         Returns: boolean
