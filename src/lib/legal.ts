@@ -14,7 +14,7 @@ export const LEGAL_EMAIL = SUPPORT_EMAIL;
 export const LEGAL_MAILING_ADDRESS: string | null = "1023 Cerro Alto Dr, San Antonio, TX 78213";
 
 // Update whenever any of the three documents changes in substance.
-export const POLICIES_LAST_UPDATED = "December 30, 2026";
+export const POLICIES_LAST_UPDATED = "December 31, 2026";
 
 // Days a shop stays offline after its paid term ends before its data is deleted.
 export const SHOP_DELETION_GRACE_DAYS = 30;
@@ -41,7 +41,8 @@ export function renewalDisclosure(input: {
       : "Your";
   return (
     `${trial} plan renews automatically every ${term} at ${input.priceLabel} until you turn ` +
-    `off auto-renew in Billing. Payments are non-refundable. When you turn off auto-renew you ` +
+    `off auto-renew in Billing. The total follows the number of barbers taking bookings. ` +
+    `Payments are non-refundable. When you turn off auto-renew you ` +
     `won't be charged again, and your shop stays live until the end of the ${term} you paid ` +
     `for. Then it goes offline, and its data is deleted ${SHOP_DELETION_GRACE_DAYS} days later.`
   );

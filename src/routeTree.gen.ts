@@ -16,6 +16,7 @@ import { Route as BarberRouteImport } from './routes/barber'
 import { Route as CancellationRouteImport } from './routes/cancellation'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as OwnersRouteImport } from './routes/owners'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProviderRouteImport } from './routes/provider'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -94,6 +95,11 @@ const McpRoute = McpRouteImport.update({
 const OwnersRoute = OwnersRouteImport.update({
   id: '/owners',
   path: '/owners',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -352,6 +358,7 @@ export interface FileRoutesByFullPath {
   '/cancellation': typeof CancellationRoute
   '/mcp': typeof McpRoute
   '/owners': typeof OwnersRoute
+  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/provider': typeof ProviderRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -405,6 +412,7 @@ export interface FileRoutesByTo {
   '/cancellation': typeof CancellationRoute
   '/mcp': typeof McpRoute
   '/owners': typeof OwnersRoute
+  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/provider': typeof ProviderRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -459,6 +467,7 @@ export interface FileRoutesById {
   '/cancellation': typeof CancellationRoute
   '/mcp': typeof McpRoute
   '/owners': typeof OwnersRoute
+  '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/provider': typeof ProviderRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -514,6 +523,7 @@ export interface FileRouteTypes {
     | '/cancellation'
     | '/mcp'
     | '/owners'
+    | '/pricing'
     | '/privacy'
     | '/provider'
     | '/reset-password'
@@ -567,6 +577,7 @@ export interface FileRouteTypes {
     | '/cancellation'
     | '/mcp'
     | '/owners'
+    | '/pricing'
     | '/privacy'
     | '/provider'
     | '/reset-password'
@@ -620,6 +631,7 @@ export interface FileRouteTypes {
     | '/cancellation'
     | '/mcp'
     | '/owners'
+    | '/pricing'
     | '/privacy'
     | '/provider'
     | '/reset-password'
@@ -675,6 +687,7 @@ export interface RootRouteChildren {
   CancellationRoute: typeof CancellationRoute
   McpRoute: typeof McpRoute
   OwnersRoute: typeof OwnersRoute
+  PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   ProviderRoute: typeof ProviderRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -757,6 +770,13 @@ declare module '@tanstack/react-router' {
       path: '/owners'
       fullPath: '/owners'
       preLoaderRoute: typeof OwnersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -1131,6 +1151,7 @@ const rootRouteChildren: RootRouteChildren = {
   CancellationRoute: CancellationRoute,
   McpRoute: McpRoute,
   OwnersRoute: OwnersRoute,
+  PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   ProviderRoute: ProviderRoute,
   ResetPasswordRoute: ResetPasswordRoute,

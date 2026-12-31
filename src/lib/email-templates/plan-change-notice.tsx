@@ -46,7 +46,7 @@ const PlanChangeNoticeEmail = ({
           <Text style={text}>{greeting}</Text>
           <Text style={text}>
             We're ending the free plan. From now on, a shop page and booking tool stay online with a
-            paid plan, and every plan includes surveys, AI feedback analysis and analytics.
+            paid plan, which includes surveys, AI feedback analysis and analytics.
           </Text>
           <Section style={section}>
             <Text style={sectionText}>
@@ -56,8 +56,9 @@ const PlanChangeNoticeEmail = ({
           </Section>
           <Text style={text}>
             To keep it live after that, choose a plan. If you choose one now, you won't be charged
-            before {until}. Plans start at $120 a month or $1,000 a year, renew automatically until
-            you turn off auto-renew, and payments aren't refundable.
+            before {until}. The price is $120 a month or $1,000 a year for each barber taking
+            bookings. Plans renew automatically until you turn off auto-renew, and payments aren't
+            refundable.
           </Text>
           {plansUrl ? (
             <Text style={text}>

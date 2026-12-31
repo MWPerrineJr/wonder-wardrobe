@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { PLAN_TIERS } from "@/lib/stripe";
+import { planPriceLabel } from "@/lib/pricing";
 import { TRIAL_DAYS } from "@/lib/trial";
 
 const Icon = ({ name, className = "" }: { name: string; className?: string }) => (
@@ -101,21 +101,16 @@ export function DemoSteps() {
 
       <section className="flex flex-col gap-4">
         <h2 className="font-headline-md text-headline-md text-on-surface">Simple pricing</h2>
-        <div className="grid md:grid-cols-3 gap-gutter">
-          {PLAN_TIERS.map((tier) => (
-            <div key={tier.id} className="bg-surface border border-border-subtle rounded-xl p-6">
-              <p className="text-label-md text-primary uppercase tracking-wide">{tier.name}</p>
-              <p className="font-headline-md text-headline-md text-on-surface">
-                {tier.monthlyLabel}
-              </p>
-              <p className="text-label-sm text-on-surface-variant">
-                {tier.providers} · {tier.yearlyLabel} annually
-              </p>
-              <p className="text-label-sm text-on-surface-variant mt-1">
-                {TRIAL_DAYS}-day free trial. Cancel any time in one click.
-              </p>
-            </div>
-          ))}
+        <div className="bg-surface border border-border-subtle rounded-xl p-6">
+          <p className="font-headline-md text-headline-md text-on-surface">
+            {planPriceLabel("monthly", 1)} per barber
+          </p>
+          <p className="text-label-sm text-on-surface-variant">
+            Or {planPriceLabel("yearly", 1)} per barber. Everything included.
+          </p>
+          <p className="text-label-sm text-on-surface-variant mt-1">
+            {TRIAL_DAYS}-day free trial. Turn off auto-renew any time.
+          </p>
         </div>
       </section>
     </div>

@@ -13,14 +13,14 @@ import {
 } from "@/lib/billing.functions";
 import type { BillingCycle } from "@/lib/legal";
 import { hasCurrentPlan } from "@/lib/plan-summary";
-import { PLAN_TIERS, getStripeEnvironment, tierForProviderCount } from "@/lib/stripe";
+import { YEARLY_SAVINGS, barbersLabel, planPriceLabel, priceIdForCycle } from "@/lib/pricing";
+import { getStripeEnvironment } from "@/lib/stripe";
 import { TRIAL_DAYS } from "@/lib/trial";
 
 const Icon = ({ name, className = "" }: { name: string; className?: string }) => (
   <span className={`material-symbols-outlined ${className}`}>{name}</span>
 );
 
-// Every plan includes everything; plans differ only by provider count.
 const PLAN_FEATURES = [
   "Public shop page and shareable booking link",
   "Online bookings, services, hours and provider calendar",
@@ -39,9 +39,7 @@ export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
     queryFn: () => getBillingStatus({ data: { shopId, environment: getStripeEnvironment() } }),
   });
 
-  const providerCount = status?.providerCount ?? 0;
   const trialDaysLeft = status?.signupTrialDaysLeft ?? 0;
-  const recommended = tierForProviderCount(providerCount);
 
   if (status?.lifetime) {
     return <LifetimeAccessPanel status={status} shopId={shopId} />;
@@ -70,14 +68,12 @@ export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
           Choose a plan to keep your shop live
         </h2>
         <p className="text-on-surface-variant text-body-md max-w-xl">
-          Every plan includes your shop page and booking tool, post-visit surveys, AI feedback
+          Your plan includes your shop page and booking tool, post-visit surveys, AI feedback
           analysis and business analytics. New shops are free for {TRIAL_DAYS} days from the day
           they're created.{" "}
           {trialDaysLeft > 0
             ? `You have ${trialDaysLeft} free ${trialDaysLeft === 1 ? "day" : "days"} left.`
-            : "Your free days have passed, so billing starts as soon as you subscribe."}{" "}
-          Pricing scales with the number of providers in your shop
-          {providerCount > 0 ? ` (you have ${providerCount}).` : "."}
+            : "Your free days have passed, so billing starts as soon as you subscribe."}
         </p>
       </div>
 
@@ -90,56 +86,41 @@ export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
         </CycleButton>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-gutter">
-        {PLAN_TIERS.map((tier) => {
-          const isRecommended = tier.id === recommended;
-          const priceId = cycle === "monthly" ? tier.monthlyPriceId : tier.yearlyPriceId;
-          return (
-            <div
-              key={tier.id}
-              className={`bg-surface rounded-xl p-6 flex flex-col gap-4 shadow-sm border-2 transition-colors ${
-                isRecommended ? "border-primary" : "border-border-subtle"
-              }`}
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <p className="text-label-md text-primary uppercase tracking-wide">{tier.name}</p>
-                  {isRecommended && (
-                    <span className="text-label-sm bg-primary/10 text-primary rounded-full px-2 py-0.5">
-                      Recommended
-                    </span>
-                  )}
-                </div>
-                <p className="font-headline-md text-headline-md text-on-surface">
-                  {cycle === "monthly" ? tier.monthlyLabel : tier.yearlyLabel}
-                </p>
-                <p className="text-label-sm text-on-surface-variant">{tier.providers}</p>
-                <p className="text-label-sm text-on-surface-variant">
-                  {cycle === "monthly"
-                    ? "Billed monthly. Turn off auto-renew anytime."
-                    : tier.yearlySavings}
-                </p>
-              </div>
+      <div className="w-full max-w-md mx-auto bg-surface rounded-xl p-6 flex flex-col gap-4 shadow-sm border-2 border-primary">
+        <div>
+          <p className="font-headline-md text-headline-md text-on-surface">
+            {planPriceLabel(cycle, 1)} per barber
+          </p>
+          {status && (
+            <p className="text-body-md text-on-surface">
+              {barbersLabel(status.barbers)} taking bookings:{" "}
+              {planPriceLabel(cycle, status.barbers)}
+            </p>
+          )}
+          <p className="text-label-sm text-on-surface-variant">
+            {cycle === "monthly"
+              ? "Billed monthly, before tax. Turn off auto-renew anytime."
+              : `Billed yearly, before tax. Save ${YEARLY_SAVINGS} a year per barber.`}
+          </p>
+        </div>
 
-              <FeatureList items={PLAN_FEATURES} />
+        <FeatureList items={PLAN_FEATURES} />
 
-              <Button
-                className="font-bold mt-auto"
-                variant={isRecommended ? "default" : "outline"}
-                onClick={() =>
-                  navigate({
-                    to: "/owner/subscribe/checkout",
-                    search: { shop: shopId, price: priceId },
-                  })
-                }
-              >
-                {trialDaysLeft > 0
-                  ? `Start free trial (${trialDaysLeft} days left)`
-                  : "Subscribe now"}
-              </Button>
-            </div>
-          );
-        })}
+        <p className="text-label-sm text-on-surface-variant">
+          Booth renters run their own shop and pay for themselves.
+        </p>
+
+        <Button
+          className="font-bold mt-auto"
+          onClick={() =>
+            navigate({
+              to: "/owner/subscribe/checkout",
+              search: { shop: shopId, price: priceIdForCycle(cycle) },
+            })
+          }
+        >
+          {trialDaysLeft > 0 ? `Start free trial (${trialDaysLeft} days left)` : "Subscribe now"}
+        </Button>
       </div>
 
       <div className="flex justify-center">

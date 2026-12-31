@@ -12,6 +12,7 @@ describe("renewalDisclosure", () => {
     });
     assert.match(text, /^Your plan renews automatically every year at \$1,000 \/ year/);
     assert.match(text, /non-refundable/);
+    assert.match(text, /total follows the number of barbers taking bookings/);
     assert.match(text, /deleted 30 days later/);
   });
 

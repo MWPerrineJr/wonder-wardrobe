@@ -1,6 +1,6 @@
 /** How a shop's own plan is described on Billing and the Payments tab. */
 
-const CURRENT_STATUSES = ["trialing", "active", "past_due"];
+export const CURRENT_STATUSES = ["trialing", "active", "past_due"];
 
 const STATUS_COPY: Record<string, string> = {
   trialing: "Free trial",

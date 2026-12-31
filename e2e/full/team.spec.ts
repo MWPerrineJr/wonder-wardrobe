@@ -60,6 +60,7 @@ test("an owner adds, renames and switches off providers", async ({ page }) => {
 
   await page.getByLabel("Provider name").fill("Sam Stylist");
   await page.getByRole("button", { name: "Add provider" }).click();
+  await page.getByRole("button", { name: "Add to plan" }).click();
   await expect(page.getByText("Sam Stylist", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Rename Sam Stylist" }).click();

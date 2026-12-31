@@ -30,6 +30,9 @@ const realFetch = globalThis.fetch;
 /** Plan checkouts by repeat-protection key, for every shop: the app must pick out its own. */
 const planCheckouts = new Map();
 
+/** Barbers on each running plan, by subscription. A plan starts with one. */
+const planBarbers = new Map();
+
 /** Checkouts and plans on one customer. All shops share a customer here. */
 function planRecords(path, params) {
   if (params.customer.startsWith("cus_unreachable_")) return null;
@@ -94,6 +97,15 @@ function stripeResponse(method, path, params, idempotencyKey) {
     return { id: path.split("/")[2], object: "checkout.session", status: "expired" };
   }
   if (resource === "subscriptions" && method === "DELETE") return { id, status: "canceled" };
+  if (resource === "subscriptions" && method === "GET") {
+    if (hasFault("plan-unreachable", id) && !hasFault("plan-reachable-again", id)) return null;
+    const items = [{ id: `si_${id}`, quantity: planBarbers.get(id) ?? 1 }];
+    return { id, object: "subscription", status: "active", items: { data: items } };
+  }
+  if (resource === "subscriptions" && params["items[0][quantity]"]) {
+    planBarbers.set(id, Number(params["items[0][quantity]"]));
+    return { id, object: "subscription", status: "active" };
+  }
   if (resource === "subscriptions") {
     return { id, cancel_at_period_end: params["cancel_at_period_end"] === "true" };
   }
@@ -147,6 +159,12 @@ async function localResponse(input, init, method, url) {
   if (method === "GET" && url.pathname === "/rest/v1/client_contacts") {
     const shopId = url.searchParams.get("shop_id")?.replace("eq.", "");
     if (hasFault("contacts-lookup-fails", shopId)) {
+      return Response.json({ message: "Test fault: lookup failed" }, { status: 500 });
+    }
+  }
+  if (method === "GET" && url.pathname === "/rest/v1/comp_grants") {
+    const shopId = url.searchParams.get("shop_id")?.replace("eq.", "");
+    if (hasFault("plan-status-fails", shopId)) {
       return Response.json({ message: "Test fault: lookup failed" }, { status: 500 });
     }
   }

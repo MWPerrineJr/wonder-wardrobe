@@ -80,4 +80,8 @@ export async function deleteAccount(admin: Admin, userId: string): Promise<void>
 
   const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
   if (deleteError) throw new Error(`delete login: ${deleteError.message}`);
+
+  // Their places on other shops' teams went with the login, so those shops pay for one fewer.
+  const { matchPlanAfterChange } = await import("@/lib/plan-barbers.server");
+  for (const shop of summary.providerShops) await matchPlanAfterChange(admin, shop.id);
 }

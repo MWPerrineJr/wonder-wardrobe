@@ -4,7 +4,8 @@ import { Link } from "@tanstack/react-router";
 import { AutoRenewSwitch } from "@/components/auto-renew-switch";
 import { getBillingStatus } from "@/lib/billing.functions";
 import { hasCurrentPlan, inFreeWindow, planSummary } from "@/lib/plan-summary";
-import { getStripeEnvironment, planForPriceId } from "@/lib/stripe";
+import { cycleForPriceId, planPriceLabel } from "@/lib/pricing";
+import { getStripeEnvironment } from "@/lib/stripe";
 
 const formatDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: "long" }) : null;
@@ -16,13 +17,13 @@ export function YourPlan({ shopId }: { shopId: string }) {
     queryKey: ["owner", "billing", shopId],
     queryFn: () => getBillingStatus({ data: { shopId, environment: getStripeEnvironment() } }),
   });
-  const plan = planForPriceId(status?.priceId ?? null);
+  const cycle = cycleForPriceId(status?.priceId ?? null);
   const summary = status
     ? planSummary({
         ...status,
         endsOn: formatDate(status.currentPeriodEnd),
         freeUntil: inFreeWindow(status) ? formatDate(status.freeUntil) : null,
-        priceLabel: plan?.priceLabel ?? null,
+        priceLabel: cycle && planPriceLabel(cycle, status.barbers),
       })
     : null;
 

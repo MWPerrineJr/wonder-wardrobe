@@ -5,9 +5,11 @@ import { AccountNav } from "@/components/account-nav";
 import { PaymentTestModeBanner } from "@/components/payment-test-banner";
 import { PlanCheckout } from "@/components/plan-checkout";
 import { getBillingStatus } from "@/lib/billing.functions";
+import type { BillingCycle } from "@/lib/legal";
 import { hasCurrentPlan } from "@/lib/plan-summary";
+import { barbersLabel, cycleForPriceId, planPriceLabel } from "@/lib/pricing";
 import { getMyShops } from "@/lib/shops.functions";
-import { getStripeEnvironment, planForPriceId, type AnalyticsPriceId } from "@/lib/stripe";
+import { getStripeEnvironment } from "@/lib/stripe";
 
 const myShopsQuery = queryOptions({
   queryKey: ["owner", "shops"],
@@ -42,9 +44,9 @@ function CheckoutPage() {
   const search = Route.useSearch();
   const { data: shops } = useSuspenseQuery(myShopsQuery);
   const shop = shops.find((s) => s.id === search.shop);
-  const plan = planForPriceId(search.price ?? null);
+  const cycle = cycleForPriceId(search.price ?? null);
 
-  if (!shop || !plan) {
+  if (!shop || !cycle) {
     return <Navigate to="/owner/subscribe" search={{ shop: shop?.id }} replace />;
   }
 
@@ -70,29 +72,31 @@ function CheckoutPage() {
         </Link>
         <div>
           <h1 className="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface">
-            {plan.tier.name} plan
+            Start your plan
           </h1>
-          <p className="text-on-surface text-body-md mt-1">{plan.priceLabel}</p>
           <p className="text-on-surface-variant text-body-md">{shop.name}</p>
         </div>
-        <CheckoutForShop shopId={shop.id} priceId={plan.priceId} />
+        <CheckoutForShop shopId={shop.id} cycle={cycle} />
       </main>
     </div>
   );
 }
 
-/** The card form, once we know the shop has no plan to pay for twice. */
-function CheckoutForShop({ shopId, priceId }: { shopId: string; priceId: AnalyticsPriceId }) {
-  const { data: status, isError } = useQuery({
+/** The total and the card form, once we know the shop has no plan to pay for twice. */
+function CheckoutForShop({ shopId, cycle }: { shopId: string; cycle: BillingCycle }) {
+  const { data: status, error } = useQuery({
     queryKey: ["owner", "billing", shopId],
     queryFn: () => getBillingStatus({ data: { shopId, environment: getStripeEnvironment() } }),
   });
 
-  if (isError) {
+  if (error) {
     return (
-      <p className="text-body-md text-on-surface-variant">
-        Your shop's plan couldn't be checked, so payment hasn't started. Refresh the page.
-      </p>
+      <div role="alert" className="text-body-md text-on-surface">
+        <p className="font-bold">
+          Your shop's plan couldn't be checked, so payment hasn't started.
+        </p>
+        <p className="text-on-surface-variant">{error.message}</p>
+      </div>
     );
   }
   if (!status) return <p className="text-body-md text-on-surface-variant">Loading…</p>;
@@ -100,12 +104,23 @@ function CheckoutForShop({ shopId, priceId }: { shopId: string; priceId: Analyti
     return <Navigate to="/owner/subscribe" search={{ shop: shopId }} replace />;
   }
   return (
-    <PlanCheckout
-      // Agreeing to one plan's terms doesn't carry over to another plan or shop.
-      key={`${shopId}-${priceId}`}
-      shopId={shopId}
-      priceId={priceId}
-      trialDaysLeft={status.signupTrialDaysLeft}
-    />
+    <>
+      <div>
+        <p className="font-headline-md text-headline-md text-on-surface">
+          {planPriceLabel(cycle, status.barbers)}
+        </p>
+        <p className="text-body-md text-on-surface-variant">
+          {barbersLabel(status.barbers)} at {planPriceLabel(cycle, 1)} each, before tax
+        </p>
+      </div>
+      <PlanCheckout
+        // Agreeing to one total doesn't carry over to another total or shop.
+        key={`${shopId}-${cycle}-${status.barbers}`}
+        shopId={shopId}
+        cycle={cycle}
+        barbers={status.barbers}
+        trialDaysLeft={status.signupTrialDaysLeft}
+      />
+    </>
   );
 }

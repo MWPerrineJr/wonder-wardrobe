@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { AddSomeone } from "@/components/add-someone";
+import { usePlanIncrease } from "@/components/plan-increase-dialog";
 import { listShopProviders, updateProvider } from "@/lib/owner.functions";
 
 const inputCls =
@@ -10,6 +11,7 @@ const inputCls =
 const smallButtonCls =
   "text-label-sm border border-border-subtle px-3 py-1.5 rounded hover:border-primary transition disabled:opacity-60";
 
+type AskFirst = ReturnType<typeof usePlanIncrease>["ask"];
 type Provider = Awaited<ReturnType<typeof listShopProviders>>[number];
 
 /** The people customers can book at one shop. */
@@ -25,7 +27,10 @@ export function TeamPanel({ shopId }: { shopId: string }) {
     queryClient.invalidateQueries({ queryKey });
     queryClient.invalidateQueries({ queryKey: ["owner", "shops"] });
     queryClient.invalidateQueries({ queryKey: ["public"] });
+    queryClient.invalidateQueries({ queryKey: ["owner", "billing", shopId] });
   };
+  const takingBookings = (providers ?? []).filter((p) => p.is_active).length;
+  const { ask, dialog } = usePlanIncrease(shopId, takingBookings);
 
   return (
     <section className="bg-surface border border-border-subtle rounded-xl p-6 shadow-sm max-w-2xl">
@@ -38,19 +43,29 @@ export function TeamPanel({ shopId }: { shopId: string }) {
       {providers && (
         <ul className="flex flex-col divide-y divide-border-subtle mb-6">
           {providers.map((provider) => (
-            <ProviderRow key={provider.id} provider={provider} onSaved={refresh} />
+            <ProviderRow key={provider.id} provider={provider} onSaved={refresh} askFirst={ask} />
           ))}
         </ul>
       )}
-      <AddSomeone shopId={shopId} onAdded={refresh} />
+      {/* Only once the team is known: the question about the new total depends on it. */}
+      {providers && <AddSomeone shopId={shopId} onAdded={refresh} askFirst={ask} />}
+      {dialog}
     </section>
   );
 }
 
-function ProviderRow({ provider, onSaved }: { provider: Provider; onSaved: () => void }) {
+function ProviderRow({
+  provider,
+  onSaved,
+  askFirst,
+}: {
+  provider: Provider;
+  onSaved: () => void;
+  askFirst: AskFirst;
+}) {
   const [newName, setNewName] = useState<string | null>(null);
   const save = useMutation({
-    mutationFn: (fields: { displayName?: string; isActive?: boolean }) =>
+    mutationFn: (fields: { displayName?: string; isActive?: boolean; agreedBarbers?: number }) =>
       updateProvider({ data: { providerId: provider.id, ...fields } }),
     onSuccess: () => {
       toast.success("Team updated.");
@@ -112,7 +127,11 @@ function ProviderRow({ provider, onSaved }: { provider: Provider; onSaved: () =>
           type="button"
           aria-label={`${provider.is_active ? "Stop bookings" : "Take bookings"} for ${name}`}
           disabled={save.isPending}
-          onClick={() => save.mutate({ isActive: !provider.is_active })}
+          onClick={() =>
+            provider.is_active
+              ? save.mutate({ isActive: false })
+              : askFirst(name, (agreedBarbers) => save.mutate({ isActive: true, agreedBarbers }))
+          }
           className={smallButtonCls}
         >
           {provider.is_active ? "Stop bookings" : "Take bookings"}
