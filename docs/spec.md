@@ -55,6 +55,9 @@ or explicitly accepted before Build. -->
 - **R1 Roles.** There are four roles: customer, provider, owner and admin.
   Sign-in uses Supabase Auth. Authorization happens on the server; checks in
   the browser only decide what to show.
+  After an email sign-up, the "Check your email" screen tells everyone that they may already have
+  an account, with ways to sign in or reset the password: an address that's taken gets no email,
+  and the screen doesn't say which case it is.
 - **R2 Public pages.** Anyone can open the landing pages (`/`, `/owners`), the
   demo, the list of live shops (`/shop`), a shop's page (`/shop/<slug>`), the
   walk-in page (`/shop/<slug>/walk-in`), a survey link (`/survey/<token>`) and
@@ -659,6 +662,8 @@ editor.
   example text (unit); a new visitor, a saved choice after a reload, System
   following the device, no wrong theme while loading, and example text in empty
   fields in both themes (browser, smoke).
+- **Sign-up (R1):** an address that already has an account is offered sign-in and a password reset
+  (browser, smoke).
 - **Database:** `bun run test:db` runs `supabase/tests/*.sql` against a local
   database, inside one transaction that's rolled back.
 - **Browser:** the Playwright smoke tests (`e2e/*.spec.ts`) use fake auth and
