@@ -2,14 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { createProvider, listShopProviders, updateProvider } from "@/lib/owner.functions";
+import { AddSomeone } from "@/components/add-someone";
+import { listShopProviders, updateProvider } from "@/lib/owner.functions";
 
 const inputCls =
   "w-full bg-surface-container border border-border-subtle rounded p-2 text-on-surface focus:border-primary focus:outline-none font-body-md text-body-md";
 const smallButtonCls =
   "text-label-sm border border-border-subtle px-3 py-1.5 rounded hover:border-primary transition disabled:opacity-60";
-const primaryButtonCls =
-  "bg-primary text-on-primary font-label-md text-label-md px-4 py-2 rounded-lg font-bold hover:bg-primary/90 transition disabled:opacity-60";
 
 type Provider = Awaited<ReturnType<typeof listShopProviders>>[number];
 
@@ -43,46 +42,8 @@ export function TeamPanel({ shopId }: { shopId: string }) {
           ))}
         </ul>
       )}
-      <AddProviderForm shopId={shopId} onSaved={refresh} />
+      <AddSomeone shopId={shopId} onAdded={refresh} />
     </section>
-  );
-}
-
-function AddProviderForm({ shopId, onSaved }: { shopId: string; onSaved: () => void }) {
-  const [name, setName] = useState("");
-  const add = useMutation({
-    mutationFn: () => createProvider({ data: { shopId, displayName: name } }),
-    onSuccess: (saved) => {
-      toast.success(`${saved.display_name} added.`);
-      setName("");
-      onSaved();
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  return (
-    <form
-      className="flex flex-wrap items-end gap-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        add.mutate();
-      }}
-    >
-      <label className="flex flex-col gap-1 flex-1 min-w-[180px]">
-        <span className="font-label-md text-label-md text-on-surface-variant">Provider name</span>
-        <input
-          required
-          minLength={2}
-          maxLength={80}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className={inputCls}
-        />
-      </label>
-      <button type="submit" disabled={add.isPending} className={primaryButtonCls}>
-        {add.isPending ? "Adding…" : "Add provider"}
-      </button>
-    </form>
   );
 }
 

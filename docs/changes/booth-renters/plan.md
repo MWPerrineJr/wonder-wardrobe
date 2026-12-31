@@ -102,20 +102,20 @@ tapping at once can't both get it.
 
 ## Order of work
 
-### Phase 1: the table — built, not merged
+### Phase 1: the table — Done (pull request #49)
 
 1. The database tests, seen to fail, then the migration.
 2. Its own pull request, merged first. Lovable applies it, then a read-only query confirms the table,
    its rules and 0 rows.
 
-### Phase 2: invite and accept — to do
+### Phase 2: invite and accept — Done
 
 1. Unit tests, then `booth-links.ts`.
 2. Server functions. Each checks the owner (`requireOwnedShop`) and the kind of shop
    (`requireShopKind`), and each check has a test that fails without it.
 3. The Team tab, the invite page, and the return from onboarding.
 
-### Phase 3: the public page — to do
+### Phase 3: the public page — Done
 
 1. The list on the shop's page: live renters only, nothing shown when there are none.
 2. The spec, and screenshots in light and dark, on a phone and a computer, for Michael.
@@ -167,8 +167,21 @@ Empty: a solo build.
 
 ## Deviations
 
-None yet.
+- An invite shows the days left ("expires in 14 days") instead of a date, so no time zone is involved.
+- An expired invite stays on the Team tab until the owner removes it. It doesn't count towards the 20.
+- `src/lib/booth-links.server.ts` is only needed for the public page, so it comes in phase 3.
+
+- One "Add someone" choice on the Team tab, "Works for the shop" or "Rents a booth", replaces the separate
+  invite button (Michael, 2026-12-31: owners should designate which someone is).
+- Every plan can invite renters. A limit to Team and Enterprise was considered and dropped the same day: the
+  renter already pays for their own plan. The price becomes $120 per barber, in its own change.
 
 ## Review decisions
 
 - Phase 1, 2026-12-31: Claude and Codex reviewed the table and its test. Neither found anything to fix.
+- Phase 2, 2026-12-31: Codex found that two invites made at the same moment could take a shop past 20 open
+  invites. Claude disagrees that it needs fixing: the limit only keeps an owner's own list tidy, one
+  extra invite harms nobody, and a database lock would be more code than the rule is worth.
+- Phase 3 and the whole change, 2026-12-31: Codex said the "End link" box stays open after the link ends.
+  Claude disagrees: `AlertDialogAction` closes its own box, which clears the chosen shop. The two "ends the
+  link" tests prove it, because the shop's name, which is in the box's title, must be gone from the page.

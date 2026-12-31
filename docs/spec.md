@@ -59,7 +59,8 @@ or explicitly accepted before Build. -->
   demo, the list of live shops (`/shop`), a shop's page (`/shop/<slug>`), the
   walk-in page (`/shop/<slug>/walk-in`), a survey link (`/survey/<token>`) and
   the policies (`/terms`, `/privacy`, `/cancellation`, linked from every
-  footer). `/sitemap.xml` lists live shops.
+  footer). An invite for a booth renter (`/booth-invite/<token>`, R36) opens too, but isn't in the
+  sitemap or search engines. `/sitemap.xml` lists live shops.
 - **R3 Paid-only shops.** A shop is live only with a trial, a paid plan, a comp
   grant or the one-time 30-day free window. `shop_is_live()` gates the public
   page, listings, the sitemap and, by trigger, every new booking. Test shops never
@@ -85,7 +86,7 @@ or explicitly accepted before Build. -->
   in. Walk-ins get no survey.
 - **R7 Owner dashboard.** Onboarding creates a shop with up to 10 services.
   The dashboard has tabs for services, Team (the owner is the first provider;
-  providers are added by name, renamed and paused), hours and time zone,
+  providers are added by name, renamed and paused; booth renters are invited, R36), hours and time zone,
   links, cancellation policy, payouts and prepayment, billing, analytics,
   feedback, clients and support. Providers added by name can't sign in.
 - **R8 Providers.** The schedule opens on today at the shop (the first one, for
@@ -520,6 +521,23 @@ Each needs a test.
   `#ratings`, `#overdue`, `#sales`, `#profit`, `#clients`, `#booking` and `#survey` open the page at that part. `/demo/embed`, for other websites, has the
   six steps and the prices, and links to `/demo`.
 
+### Booth renters
+
+- **R36 Booth renters.** Someone who rents a chair is a separate business: they have their own account,
+  shop, plan, clients and money. On the Team tab the owner says whether the person they're adding works for
+  the shop (a provider, R7) or rents a booth. For a renter the server makes an invite link, which the owner
+  sends themselves. It works once, for 14 days, and can be cancelled; a shop has at most 20 open. Every plan
+  can invite. The invite page names the shop and says what will be shown. The renter signs up or signs in,
+  sets up a shop if they have none (and is brought back), picks their shop and accepts. A used, expired,
+  cancelled or unknown invite says so without naming the shop; a cancelled one reads like an unknown one.
+  The shop's public page then lists its renters under "Independent professionals here", each with their
+  name, photo and a button to their own page. A renter whose shop is offline isn't listed until it's live
+  again. A renter can be linked to several shops, and sees them under "You rent at". Either owner can end
+  the link; both shops keep all their records, and deleting either shop ends it. A link gives neither owner
+  access to the other's records. Only a shop's owner can invite, accept or end for it, a shop can't be
+  linked to itself or twice to the same shop, and test and real shops can't be linked (R28). Only the server
+  reads or writes `booth_links`, because a row holds the invite's secret address.
+
 ## Architecture and deliverables
 
 A TanStack Start (React 19) app, built with Vite and run with Bun, and hosted
@@ -623,6 +641,9 @@ editor.
   phone, upright and sideways (browser, full).
 - **Owner menu (R12):** the links on each page, on a phone and a computer, which ones only staff see,
   and that the bar fits a phone held sideways (browser, full).
+- **Booth renters (R36):** an invite's 14 days, its states and messages (unit); who can read, write and
+  link, and deleting either shop (database); inviting, signing up from an invite, accepting, ending from both
+  sides, refusals and the list on the shop's page (browser, full).
 - **Contacted clients (R9, R11):** the 14, 30 and 90 days, what counts as a booking afterwards,
   walk-ins, and the wording (unit); saving from both pages, Undo, the next client moving up, another
   owner refused, a failed save and unreadable contacts (browser, full); who can read and write them,

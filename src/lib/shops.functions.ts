@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { addDays, toInstant, toShopDate } from "@/lib/booking-time";
+import { listedRenters } from "@/lib/booth-links.server";
 import { dbError } from "@/lib/db-error";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -71,7 +72,8 @@ export const getPublicShopBySlug = createServerFn({ method: "GET" })
       .order("created_at", { ascending: true });
     if (pErr) throw dbError(pErr, "shops");
 
-    return { shop, services: services ?? [], providers: providers ?? [] };
+    const renters = await listedRenters(shop.id);
+    return { shop, services: services ?? [], providers: providers ?? [], renters };
   });
 
 export const getMyShops = createServerFn({ method: "GET" })
