@@ -229,6 +229,20 @@ function AuthPage() {
               >
                 {resending ? "Sending…" : "Resend confirmation link"}
               </button>
+              {/* Everyone sees this: the login service won't say an address is taken, and nor do we. */}
+              <p className="text-body-md text-on-surface-variant">
+                No email after a few minutes? Check your spam folder. You may already have an
+                account. Sign in below, or{" "}
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  disabled={submitting}
+                  className="text-primary underline disabled:opacity-60"
+                >
+                  reset your password
+                </button>
+                .
+              </p>
               <button
                 type="button"
                 onClick={() => {
