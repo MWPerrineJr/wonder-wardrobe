@@ -3,10 +3,9 @@
  * ones, so the app's own calculations work on them. The date and one seed decide everything.
  */
 import type { BookingRow, FeedbackRow, SurveyInvite } from "./analytics-build.ts";
-import type { SaleEntry } from "./analytics-sales.ts";
 import { addDays, toInstant, toShopDate } from "./booking-time.ts";
 import type { ContactRow } from "./client-contacts.ts";
-import type { DayEntry } from "./day-totals.ts";
+import type { DaySales } from "./daily-totals.functions.ts";
 import {
   AREA_CODES,
   BARBERS,
@@ -23,6 +22,7 @@ import {
   REVIEW_SENTIMENTS,
   SAMPLE_SHOP,
   SERVICES,
+  TAX_RATE_THOUSANDTHS,
   WAGES_SHARE,
   yearOf,
   type Barber,
@@ -52,7 +52,6 @@ const DAYS_EARLY = 10;
 const WALK_IN_SHARE = 0.2;
 const OWNER_LOGIN = "sample-owner";
 
-const TAX_RATE = 0.0825;
 const PRODUCT_SHARE = 0.16;
 const DEPOSIT_SHARE = 0.55;
 const DEPOSIT_FEE_CENTS = 59;
@@ -67,8 +66,7 @@ const CONTACTS_PER_DAY = 1;
 const COMES_BACK = 0.36;
 const LONG_GONE_DAYS = 48;
 
-export type SampleSale = SaleEntry &
-  DayEntry & { booking_id: string; shop_date: string; created_at: string };
+export type SampleSale = DaySales["entries"][number] & { booking_id: string };
 
 export type SampleBooking = Omit<BookingRow, "sales"> & {
   created_at: string;
@@ -387,14 +385,21 @@ class Simulation {
     const { barber } = sold.client;
     const by = { provider_id: barber.id, provider_name: barber.name, quantity: 1 };
     const cents = booking.price_cents;
+    const saleId = `sale-${this.records.sales.length}`;
+    const line = (position: number) => ({
+      ...by,
+      id: `${saleId}-${position}`,
+      corrects_item_id: null,
+      position,
+    });
     const items: SampleSale["items"][number][] = [
-      { ...by, kind: "service", name: sold.service.name, total_cents: cents, tax_cents: 0 },
+      { ...line(1), kind: "service", name: sold.service.name, total_cents: cents, tax_cents: 0 },
     ];
     if (sold.buys && sold.day.monthsOpen >= EXTRAS_AFTER_MONTHS) {
       const price = sold.product.dollars * 100;
-      const tax = Math.round(price * TAX_RATE);
+      const tax = Math.round((price * TAX_RATE_THOUSANDTHS) / 100_000);
       items.push({
-        ...by,
+        ...line(2),
         kind: "product",
         name: sold.product.name,
         total_cents: price + tax,
@@ -403,17 +408,23 @@ class Simulation {
     }
     const tip = Math.round((cents * sold.tip) / 100) * 100;
     const total = items.reduce((sum, item) => sum + item.total_cents, 0) + tip;
+    const taxCents = items.reduce((sum, item) => sum + item.tax_cents, 0);
     const due = total - booking.amount_paid_cents;
     const sale: SampleSale = {
-      id: `sale-${this.records.sales.length}`,
+      id: saleId,
       booking_id: booking.id,
       kind: "sale",
       corrects_sale_id: null,
       shop_date: sold.day.date,
       // Just before the end, so no sale is ever made at this very moment.
       created_at: iso(sold.endMs - MINUTE_MS),
+      subtotal_cents: total - tip - taxCents,
+      discount_cents: 0,
+      cash_discount_cents: 0,
+      total_cents: total,
+      deposit_cents: booking.amount_paid_cents,
       due_cents: due,
-      tax_cents: items.reduce((sum, item) => sum + item.tax_cents, 0),
+      tax_cents: taxCents,
       tip_cents: tip,
       tip_provider_id: barber.id,
       tip_provider_name: barber.name,

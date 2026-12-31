@@ -6,10 +6,11 @@ import { ExpenseForm } from "@/components/expense-form";
 import { MonthPicker } from "@/components/month-picker";
 import { RepeatingExpenses } from "@/components/repeating-expenses";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useShopData } from "@/hooks/use-shop-data";
 import { formatShopTime } from "@/lib/booking-time";
 import { formatMoney } from "@/lib/money";
 import { CATEGORY_NAMES, type ExpenseCategory } from "@/lib/expense-categories";
-import { deleteExpense, getExpenses, type MonthExpenses } from "@/lib/expenses.functions";
+import type { MonthExpenses } from "@/lib/expenses.functions";
 import { monthOf } from "@/lib/months";
 
 type Expense = MonthExpenses["expenses"][number];
@@ -20,13 +21,14 @@ const buttonClass =
   "bg-surface border border-border-subtle text-on-surface rounded-lg px-4 py-2 hover:border-primary transition-colors font-label-md disabled:opacity-50";
 
 /** What the shop spent, a month at a time (R33). */
-export function Expenses({ shopId }: { shopId: string }) {
+export function Expenses({ shopId, firstMonth }: { shopId: string; firstMonth?: string }) {
+  const shopData = useShopData();
   const qc = useQueryClient();
   // Undefined is this month at the shop, which only the server knows for sure.
-  const [chosenMonth, setChosenMonth] = useState<string | undefined>();
+  const [chosenMonth, setChosenMonth] = useState(firstMonth);
   const query = useQuery({
     queryKey: ["expenses", shopId, chosenMonth ?? "this-month"],
-    queryFn: () => getExpenses({ data: { shopId, month: chosenMonth } }),
+    queryFn: () => shopData.getExpenses({ data: { shopId, month: chosenMonth } }),
     // Keeps the form, and what's typed in it, while another month loads.
     placeholderData: keepPreviousData,
   });
@@ -68,6 +70,7 @@ function MonthList({
   expenses: Expense[];
   onChanged: () => void;
 }) {
+  const shopData = useShopData();
   const [toEdit, setToEdit] = useState<Expense | null>(null);
   const [toDelete, setToDelete] = useState<Expense | null>(null);
   if (expenses.length === 0) {
@@ -133,7 +136,7 @@ function MonthList({
           keepLabel="Keep expense"
           confirmLabel="Delete expense"
           doneMessage="Expense deleted."
-          action={() => deleteExpense({ data: { shopId, expenseId: toDelete.id } })}
+          action={() => shopData.deleteExpense({ data: { shopId, expenseId: toDelete.id } })}
           onDone={onChanged}
           onClose={() => setToDelete(null)}
         />

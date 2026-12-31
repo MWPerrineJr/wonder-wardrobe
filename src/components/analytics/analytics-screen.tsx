@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { CatchBoundary } from "@tanstack/react-router";
 import { Suspense, useState, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { analyticsQuery } from "@/components/analytics/analytics-query";
 import { ClientReturn } from "@/components/analytics/client-return";
@@ -80,8 +79,7 @@ function Numbers({
   noPlan: ReactNode;
   footer: ReactNode;
 }) {
-  const shopData = useShopData();
-  const { data } = useSuspenseQuery(analyticsQuery(shopData, shopId, period));
+  const { data } = useSuspenseQuery(analyticsQuery(useShopData(), shopId, period));
 
   if (data.locked) {
     return noPlan;
@@ -95,12 +93,9 @@ function Numbers({
       <div className="self-start md:self-end">
         <DownloadButton
           label="Download these numbers"
-          fileName={`${shopData.isSample ? "sample-" : ""}${analyticsFileName(data, timeZone)}`}
+          fileName={analyticsFileName(data, timeZone)}
           emptyMessage="There are no sales in these dates to download."
-          load={async () => {
-            if (shopData.isSample) toast("This is a demo, so the file has made-up numbers.");
-            return analyticsCsv(data, timeZone);
-          }}
+          load={async () => analyticsCsv(data, timeZone)}
         />
       </div>
       {"days" in period ? (

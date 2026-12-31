@@ -9,18 +9,15 @@ import { returnByMonth } from "./analytics-return.ts";
 import type { ShopAnalytics } from "./analytics-types.ts";
 import { SLOT_HOLDING_STATUSES } from "./booking-hold.ts";
 import { toShopDate } from "./booking-time.ts";
-import { isMissingSale } from "./checked-out.ts";
-import { clientsWithContacts, contactResults } from "./client-contacts.ts";
+import { contactResults } from "./client-contacts.ts";
 import type { ClientReturn } from "./client-return.functions.ts";
 import { clientKey } from "./clients.ts";
-import { dayTotals } from "./day-totals.ts";
 import { sampleBriefing } from "./demo-briefing.ts";
+import * as dailyWork from "./demo-daily-work.ts";
 import { sampleShop, type SampleBooking, type SampleRecords } from "./demo-shop.ts";
 import { SAMPLE_SHOP } from "./demo-story.ts";
 import { clientsToContact, overdueFrom } from "./fill-week-build.ts";
 import type { FillWeek } from "./fill-week.functions.ts";
-import type { MonthMoney } from "./month-totals.functions.ts";
-import { monthTotals } from "./month-totals.ts";
 import { monthOf } from "./months.ts";
 import { openHours } from "./open-hours.ts";
 
@@ -33,11 +30,21 @@ export type SampleAnswers = ReturnType<typeof sampleAnswers>;
 export function sampleAnswers(now: Date) {
   const records = sampleShop(now);
   const today = toShopDate(now, ZONE);
+  const thisMonth = monthOf(today);
   let made = 0;
 
   return {
     analytics: (period: AnalyticsPeriod) => analytics(records, period, now),
-    monthTotals: (month?: string) => monthMoney(records, month ?? monthOf(today), monthOf(today)),
+    startAt: dailyWork.startAt(records, today),
+    daySales: (date = today) => dailyWork.daySales(records, date, today),
+    monthTotals: (month = thisMonth) => dailyWork.monthMoney(records, month, thisMonth),
+    monthExpenses: (month = thisMonth) => dailyWork.monthExpenses(records, month, today),
+    clients: () => dailyWork.clientList(records, now),
+    clientDetail: (customerId: string, walkInPhones: readonly string[]) =>
+      dailyWork.clientDetail(records, customerId, walkInPhones),
+    checkout: () => dailyWork.checkout(records),
+    salesFile: () => dailyWork.salesFile(records),
+    accountantFile: () => dailyWork.accountantFile(records),
     fillWeek: () => fillWeek(records, today, now),
     clientReturn: (): ClientReturn => ({
       locked: false,
@@ -105,29 +112,6 @@ function receiptsBetween({ sales, bookings }: SampleRecords, start: Date, end: D
   ].flatMap(({ at, cents }) => (isBetween(at, start, end) ? [{ at, cents }] : []));
 }
 
-function monthMoney(records: SampleRecords, month: string, thisMonth: string): MonthMoney {
-  const isInMonth = (at: string | null) => at !== null && monthOf(toShopDate(at, ZONE)) === month;
-  const online = records.bookings
-    .filter((b) => b.amount_paid_cents > 0)
-    .map((b) => ({
-      ...b,
-      paidToday: isInMonth(b.paid_at),
-      refundedToday: isInMonth(b.refunded_at),
-      cancelledToday: isInMonth(b.cancelled_at),
-    }));
-  const sales = records.sales.filter((sale) => monthOf(sale.shop_date) === month);
-  const expenses = records.expenses.filter((e) => monthOf(e.expense_date) === month);
-  const missing = records.bookings.filter(
-    (b) => b.status === "completed" && isMissingSale(b) && isInMonth(b.starts_at),
-  );
-  return {
-    month,
-    thisMonth,
-    totals: monthTotals(dayTotals(sales, online), expenses),
-    missingSales: missing.length,
-  };
-}
-
 function fillWeek(records: SampleRecords, today: string, now: Date): FillWeek {
   const activeProviders = records.providers.filter((p) => p.is_active).length;
   const days = openHours({
@@ -151,13 +135,9 @@ const isUpcoming = (now: Date) => (booking: SampleBooking) =>
   (SLOT_HOLDING_STATUSES as readonly string[]).includes(booking.status) &&
   new Date(booking.ends_at) > now;
 
-function overdue({ bookings, contacts }: SampleRecords, today: string, now: Date) {
-  const clients = clientsWithContacts(bookings, contacts, now);
-  const emailOf = new Map(bookings.map((b) => [clientKey(b), b.customer_email]));
-  const candidates = clientsToContact(clients, today).map((client) => ({
-    ...client,
-    email: emailOf.get(client.key) ?? null,
-  }));
-  const results = contactResults(bookings, contacts, { today, timeZone: ZONE });
+function overdue(records: SampleRecords, today: string, now: Date) {
+  const clients = dailyWork.clientList(records, now);
+  const candidates = clientsToContact(clients, today);
+  const results = contactResults(records.bookings, records.contacts, { today, timeZone: ZONE });
   return overdueFrom({ clients, candidates, results, today });
 }

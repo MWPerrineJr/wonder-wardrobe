@@ -57,6 +57,19 @@ export const PRODUCTS = [
   { name: "Sea salt spray", dollars: 14 },
 ] as const;
 
+/** 8.25%, on products only. */
+export const TAX_RATE_THOUSANDTHS = 8_250;
+
+/** What the barbers wrote down about their regulars. */
+export const CLIENT_NOTES = [
+  "Low fade, number 2 on the sides. Leave the front a little longer.",
+  "Likes a quiet cut. Always asks for the matte clay.",
+  "Scissors only on top, tapered neck. Books again before leaving.",
+  "Prefers the last appointment of the day. Clean line at the neck.",
+  "Number 3 on the sides, parted on the left. Often brings the kids along.",
+  "Growing it out: just clean up the edges until spring.",
+] as const;
+
 /** Products and deposits came in the third year. */
 export const EXTRAS_AFTER_MONTHS = 24;
 export const DEPOSIT_CENTS = 1000;

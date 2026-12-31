@@ -68,10 +68,6 @@ test("nothing in the demo reaches a real service, whatever is clicked", async ({
   }
   await page.getByRole("button", { name: "Refresh insights" }).click();
   await says("This is a demo, so the sample stays as it is.");
-  await page.getByRole("button", { name: "See the month" }).click();
-  await says("In your own shop, this opens your sales by month.");
-  await page.getByRole("button", { name: /^See all in Clients/ }).click();
-  await says("In your own shop, this opens your clients.");
 
   const toContact = page.getByRole("list", { name: "Clients to contact" });
   const name = await toContact.getByRole("listitem").first().locator("p").first().innerText();
@@ -84,6 +80,164 @@ test("nothing in the demo reaches a real service, whatever is clicked", async ({
   await expect(page.getByRole("button", { name: /billing/i })).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe("/demo");
   expect(requests).toEqual([]);
+});
+
+/** A Wednesday afternoon, so there are sales today, and the day isn't closed yet. */
+const WEDNESDAY = new Date("2026-12-30T22:00:00Z");
+const NOT_SAVED = "This is a demo, so nothing was saved.";
+
+/** Opens a screen without the tour. `savesNothing` waits for the message, and for it to go again. */
+async function openScreen(page: Page, part: string) {
+  await page.clock.install({ time: WEDNESDAY });
+  await page.goto(`/demo?tour=off#${part}`);
+  const screen = page.locator(`#${part}`);
+  await expect(screen.locator("[data-figure]").first()).toBeVisible({ timeout: 15_000 });
+  return {
+    screen,
+    click: (name: string) => screen.getByRole("button", { name, exact: true }).first().click(),
+    dialog: page.getByRole("dialog"),
+    savesNothing: async () => {
+      await expect(page.getByText(NOT_SAVED)).toHaveCount(1);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await page.clock.runFor(10_000);
+      await expect(page.getByText(NOT_SAVED)).toHaveCount(0);
+    },
+  };
+}
+
+test("on Sales, a visitor can try every button, and nothing is saved or sent", async ({
+  page,
+  baseURL,
+}) => {
+  const requests = watchForRealRequests(page, baseURL!);
+  const { screen, click, dialog, savesNothing } = await openScreen(page, "sales");
+  await expect(screen.getByLabel("Day", { exact: true })).toHaveValue("2026-12-29");
+  await expect(screen.getByText(/^Closed at Dec 29/)).toBeVisible();
+  const received = await screen.getByTestId("received").innerText();
+
+  await click("New sale");
+  await dialog.getByLabel("Add service").selectOption({ label: "Haircut ($32.00)" });
+  await dialog.getByRole("button", { name: "Cash", exact: true }).click();
+  await dialog.getByRole("button", { name: "Finish sale: $32.00" }).click();
+  await savesNothing();
+
+  await click("Refund");
+  await dialog.getByRole("checkbox").first().check();
+  await dialog.getByRole("button", { name: /^Refund \$/ }).click();
+  await savesNothing();
+
+  await screen.getByLabel("Cash counted ($)").fill("400");
+  await click("Close again");
+  await savesNothing();
+  await expect(screen.getByTestId("received")).toHaveText(received);
+
+  await click("Next day");
+  await expect(screen.getByLabel("Day", { exact: true })).toHaveValue("2026-12-30");
+  await click("Void");
+  await dialog.getByRole("button", { name: "Void sale" }).click();
+  await savesNothing();
+
+  const download = page.waitForEvent("download");
+  await click("Download sales");
+  expect((await download).suggestedFilename()).toMatch(/^sample-.*\.csv$/);
+  await expect(page.getByText("This is a demo, so the file has made-up numbers.")).toBeVisible();
+  expect(requests).toEqual([]);
+});
+
+test("on Profit, a visitor can look back and try every button, and nothing is saved", async ({
+  page,
+  baseURL,
+}) => {
+  const requests = watchForRealRequests(page, baseURL!);
+  const { screen, dialog, savesNothing } = await openScreen(page, "profit");
+  const month = screen.getByTestId("month-totals");
+  await expect(month).toContainText("December 2026");
+  const profit = await month.locator("[data-figure]").allInnerTexts();
+  await month.getByRole("button", { name: "Previous month" }).click();
+  await expect(month).toContainText("November 2026");
+  await expect.poll(() => month.locator("[data-figure]").allInnerTexts()).not.toEqual(profit);
+
+  const form = screen.locator("form");
+  await form.getByLabel("Amount ($)").fill("40");
+  await form.getByLabel("Category").selectOption({ label: "Supplies" });
+  await form.getByRole("button", { name: "Add expense" }).click();
+  await savesNothing();
+  await form.getByLabel("Repeats every month").check();
+  await form.getByRole("button", { name: "Add expense" }).click();
+  await savesNothing();
+
+  const press = async (open: string, confirm: string) => {
+    await screen.getByRole("button", { name: open, exact: true }).first().click();
+    await dialog.getByRole("button", { name: confirm }).click();
+    await savesNothing();
+  };
+  await press("Edit", "Save changes");
+  await press("Delete", "Delete expense");
+  await press("Change", "Save changes");
+  await press("Stop", "Stop repeating");
+
+  const download = page.waitForEvent("download");
+  await screen.getByRole("button", { name: "Download for your accountant" }).click();
+  expect((await download).suggestedFilename()).toBe("sample-accountant-records.csv");
+  expect(requests).toEqual([]);
+});
+
+test("on Clients, a visitor can find someone and see their history, and nothing is saved", async ({
+  page,
+  baseURL,
+}) => {
+  const requests = watchForRealRequests(page, baseURL!);
+  const { screen, dialog, savesNothing } = await openScreen(page, "clients");
+  const rows = screen.locator("tbody tr");
+  const all = await rows.count();
+  await screen.getByRole("button", { name: "Needs a recall" }).click();
+  await expect.poll(() => rows.count()).toBeLessThan(all);
+  await screen.getByRole("button", { name: "all", exact: true }).click();
+  const withAccount = rows.filter({ has: page.getByRole("link", { name: "Email" }) }).first();
+  const name = await withAccount.getByRole("button").innerText();
+  await screen.getByLabel("Search clients").fill(name);
+  await expect(rows.first()).toContainText(name);
+
+  await withAccount.getByRole("button").click();
+  await expect(dialog.getByRole("heading", { name })).toBeVisible();
+  await expect(dialog.getByText("Completed").first()).toBeVisible();
+  await dialog.getByRole("textbox").fill("Likes tea");
+  await dialog.getByRole("button", { name: "Add note" }).click();
+  await savesNothing();
+  await withAccount.getByRole("button").click();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await savesNothing();
+
+  await withAccount.getByRole("link", { name: "Text" }).click();
+  await expect(page.getByText("This is a demo, so no message was opened or sent.")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/demo");
+  expect(requests).toEqual([]);
+});
+
+test("links between the screens open the demo's own, also the second time", async ({ page }) => {
+  await openWithoutTour(page);
+  const menu = page.getByRole("navigation", { name: "Demo" });
+  for (const _ of ["first", "second"]) {
+    await page.getByRole("link", { name: "See the month" }).click();
+    await expect(page.getByTestId("month-totals")).toBeInViewport();
+    await menu.getByRole("link", { name: "Money" }).click();
+    await expect(money(page)).toBeVisible();
+  }
+  await page.getByRole("link", { name: /^See all in Clients/ }).click();
+  await expect(page.getByLabel("Search clients")).toBeInViewport();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(page.locator("#clients")).not.toBeInViewport();
+  await menu.getByRole("link", { name: "Clients", exact: true }).click();
+  await expect(page.getByLabel("Search clients")).toBeInViewport();
+});
+
+test("ending the tour leaves the page on the screen it was at", async ({ page }) => {
+  await page.goto("/demo#profit");
+  await expect(note(page)).toBeVisible({ timeout: 15_000 });
+  await press(page, "Skip");
+  await expect(page.getByTestId("month-totals")).toBeVisible();
+  await expect(tour(page)).toHaveCount(0);
 });
 
 test("the tour starts by itself, can be finished, and stays away until it's asked for", async ({
@@ -177,17 +331,24 @@ test("the bars grow and the figures count up when the tour reaches them", async 
   expect(names).toContain("tour-grow-across");
 });
 
-test("figures count up to the same amounts as without the tour", async ({ page }) => {
-  await openWithoutTour(page);
-  const figures = page.locator("[data-figure]");
-  const amounts = await figures.allInnerTexts();
-  expect(amounts.length).toBeGreaterThan(8);
-  await page.goto("/demo");
-  await expect(note(page)).toBeVisible({ timeout: 15_000 });
-  await press(page, "Pause");
-  for (const _ of TOUR_STEPS.slice(1)) await press(page, "Next");
-  await expect.poll(() => figures.allInnerTexts()).toEqual(amounts);
-});
+for (const screen of ["analytics", "sales", "profit", "clients"]) {
+  test(`figures on ${screen} count up to the same amounts as without the tour`, async ({
+    page,
+  }) => {
+    const steps = TOUR_STEPS.filter(({ part }) => part.screen === screen);
+    const first = steps[0]!.part.id;
+    const figures = page.locator("[data-figure]");
+    await page.goto(`/demo?tour=off#${first}`);
+    await expect(figures.first()).toBeVisible({ timeout: 15_000 });
+    const amounts = await figures.allInnerTexts();
+    expect(amounts.length).toBeGreaterThan(0);
+    await page.goto(`/demo#${first}`);
+    await expect(note(page)).toHaveText(steps[0]!.text, { timeout: 15_000 });
+    await press(page, "Pause");
+    for (const _ of steps.slice(1)) await press(page, "Next");
+    await expect.poll(() => figures.allInnerTexts()).toEqual(amounts);
+  });
+}
 
 test("the tour works with the keyboard, and Escape skips it", async ({ page }) => {
   await page.goto("/demo");
@@ -318,6 +479,9 @@ test("the demo opens within 3 seconds on a slow phone", async ({ page }) => {
     answers.fillWeek();
     answers.monthTotals();
     answers.clientReturn();
+    answers.daySales(answers.startAt.date);
+    answers.monthExpenses();
+    answers.clients();
     return performance.now() - started;
   });
   expect(calculated).toBeLessThan(3_000);

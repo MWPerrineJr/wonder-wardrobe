@@ -1,15 +1,9 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
-import {
-  addClientNote,
-  deleteClientNote,
-  getClientDetail,
-  listClients,
-  type ClientSummary,
-} from "@/lib/clients.functions";
+import type { ClientSummary } from "@/lib/clients.functions";
+import { useShopData } from "@/hooks/use-shop-data";
 import { formatShopTime, toShopDate } from "@/lib/booking-time";
 import { contactedLabel } from "@/lib/client-contacts";
 import { RecallButtons } from "@/components/recall-buttons";
@@ -33,10 +27,10 @@ export function ClientsPanel({
   shopSlug: string;
   timeZone: string;
 }) {
-  const fetchClients = useServerFn(listClients);
+  const shopData = useShopData();
   const q = useQuery({
     queryKey: ["clients", shopId],
-    queryFn: () => fetchClients({ data: { shopId } }),
+    queryFn: () => shopData.listClients({ data: { shopId } }),
   });
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -93,7 +87,10 @@ export function ClientsPanel({
         ))}
       </div>
 
-      <div className="bg-surface border border-border-subtle rounded-xl overflow-x-auto shadow-sm">
+      <section
+        aria-label="Client list"
+        className="bg-surface border border-border-subtle rounded-xl overflow-x-auto shadow-sm"
+      >
         {q.isPending ? (
           <p className="p-6 text-on-surface-variant">Loading clients…</p>
         ) : q.isError ? (
@@ -164,7 +161,7 @@ export function ClientsPanel({
             </tbody>
           </table>
         )}
-      </div>
+      </section>
 
       <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
         <DialogContent className="max-w-2xl bg-surface max-h-[85vh] overflow-y-auto">
@@ -197,14 +194,12 @@ function ClientDetail({
   timeZone: string;
 }) {
   const qc = useQueryClient();
-  const fetchDetail = useServerFn(getClientDetail);
-  const add = useServerFn(addClientNote);
-  const del = useServerFn(deleteClientNote);
+  const shopData = useShopData();
   const key = ["client-detail", shopId, client.key];
   const q = useQuery({
     queryKey: key,
     queryFn: () =>
-      fetchDetail({
+      shopData.getClientDetail({
         data: {
           shopId,
           customerId: client.customer_id,
@@ -214,7 +209,8 @@ function ClientDetail({
   });
   const [note, setNote] = useState("");
   const addM = useMutation({
-    mutationFn: () => add({ data: { shopId, customerId: client.customer_id, body: note } }),
+    mutationFn: () =>
+      shopData.addClientNote({ data: { shopId, customerId: client.customer_id, body: note } }),
     onSuccess: () => {
       setNote("");
       qc.invalidateQueries({ queryKey: key });
@@ -223,7 +219,7 @@ function ClientDetail({
     onError: (e: Error) => toast.error(e.message),
   });
   const delM = useMutation({
-    mutationFn: (noteId: string) => del({ data: { noteId } }),
+    mutationFn: (noteId: string) => shopData.deleteClientNote({ data: { noteId } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: key }),
     onError: (e: Error) => toast.error(e.message),
   });
@@ -330,7 +326,9 @@ function Stat({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="bg-surface border border-border-subtle rounded-xl p-5 shadow-sm">
       <p className="text-label-sm text-on-surface-variant">{label}</p>
-      <p className="font-headline-md text-headline-md text-on-surface">{value}</p>
+      <p data-figure className="font-headline-md text-headline-md text-on-surface">
+        {value}
+      </p>
     </div>
   );
 }

@@ -4,7 +4,10 @@ import { toast } from "sonner";
 
 import { useShopData } from "@/hooks/use-shop-data";
 
-/** A link to part of the owner's dashboard. The sample shop has none, so there it says what opens. */
+/** Where the sample shop shows the same. It has no page for its team. */
+const DEMO_PARTS = { sales: "profit", clients: "clients", team: null } as const;
+
+/** A link to part of the owner's dashboard, or in the demo, to the same part of the sample shop. */
 export function OwnerLink({
   search,
   opens,
@@ -21,6 +24,14 @@ export function OwnerLink({
   if (!isSample) {
     return (
       <Link to="/owner" search={search} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  const part = DEMO_PARTS[search.tab];
+  if (part) {
+    return (
+      <Link to="/demo" search={true} hash={part} className={className}>
         {children}
       </Link>
     );
