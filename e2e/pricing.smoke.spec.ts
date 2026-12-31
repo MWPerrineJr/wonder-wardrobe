@@ -8,21 +8,16 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("the pricing page works out the total for a shop", async ({ page }) => {
+test("the pricing page shows one price and the fee, and nothing to work out", async ({ page }) => {
   await page.goto("/pricing");
-  const total = page.getByRole("status");
-  const fewer = page.getByRole("button", { name: "One barber fewer" });
-  const more = page.getByRole("button", { name: "One barber more" });
-  await expect(total).toContainText("1 barber: $120 / month or $1,000 / year");
-  await expect(fewer).toBeDisabled();
+  const main = page.getByRole("main");
+  await expect(main.getByText("$120 / month per barber")).toBeVisible();
+  await expect(
+    main.getByText("Or $1,000 / year per barber, which saves $440 a year"),
+  ).toBeVisible();
+  await expect(main.getByText(/The processing fee is 2\.9% \+ 30¢ for each payment/)).toBeVisible();
 
-  // Until the page's script is running, a click does nothing.
-  await expect(async () => {
-    await more.click();
-    await expect(total).toContainText("2 barbers", { timeout: 500 });
-  }).toPass();
-  await more.click();
-  await expect(total).toContainText("3 barbers: $360 / month or $3,000 / year");
-  await fewer.click();
-  await expect(total).toContainText("2 barbers: $240 / month or $2,000 / year");
+  await expect(main.getByRole("button")).toHaveCount(0);
+  await expect(main.getByRole("listitem")).toHaveCount(0);
+  await expect(main).not.toContainText(/you receive|rent|\$50/i);
 });
