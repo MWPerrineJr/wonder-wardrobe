@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { accountantCsv, type AccountantRecords } from "./accountant-csv.ts";
 
 const ZONE = "America/Chicago";
-const NONE: AccountantRecords = { sales: [], payments: [], expenses: [] };
+const NONE: AccountantRecords = { sales: [], payments: [], phoneFees: [], expenses: [] };
 const SALE = {
   kind: "sale",
   shop_date: "2026-12-10",
@@ -56,6 +56,15 @@ describe("accountantCsv", () => {
       "2026-12-09,Online payment,,,,Online,12.50,0.00,0.00,12.50",
       "2026-12-09,Processing fee,,Stripe,,,-0.67,0.00,0.00,-0.67",
       "2026-12-10,Sale,,,Haircut; 2 x Beard oil,Cash + Own card reader,66.99,1.49,10.00,55.50",
+    ]);
+  });
+
+  it("lists our fee on a payment by phone, whose money is in its sale", () => {
+    const sale = { ...SALE, payments: [{ method: "phone", amount_cents: 6_699 }] };
+    const phoneFees = [{ paid_at: "2026-12-10T18:00:00Z", processing_fee_cents: 225 }];
+    assert.deepEqual(rows({ sales: [sale], phoneFees }), [
+      "2026-12-10,Sale,,,Haircut; 2 x Beard oil,Pay by phone,66.99,1.49,10.00,55.50",
+      "2026-12-10,Processing fee,,Stripe,,,-2.25,0.00,0.00,-2.25",
     ]);
   });
 

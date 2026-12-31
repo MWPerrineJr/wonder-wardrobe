@@ -33,6 +33,70 @@ const planCheckouts = new Map();
 /** Barbers on each running plan, by subscription. A plan starts with one. */
 const planBarbers = new Map();
 
+/** Pay by phone pages by id, and refunds by payment. */
+const phonePages = new Map();
+const refundsByPayment = new Map();
+
+function openPhonePage(params) {
+  const id = `cs_test_phone_${randomUUID()}`;
+  const amounts = Object.keys(params).filter((key) => key.endsWith("[unit_amount]"));
+  const page = {
+    id,
+    object: "checkout.session",
+    mode: "payment",
+    status: "open",
+    payment_status: "unpaid",
+    currency: "usd",
+    amount_total: amounts.reduce((total, key) => total + Number(params[key]), 0),
+    payment_intent: null,
+    expires_at: Number(params.expires_at),
+    metadata: { phone_payment_id: params["metadata[phone_payment_id]"] },
+    // Stands in for the hosted payment page. The test says when the client has paid.
+    url: params["success_url"],
+  };
+  phonePages.set(id, page);
+  return page;
+}
+
+/** As it is now: a test pays an open page with the "phone-paid" fault. */
+function phonePage(id) {
+  const page = phonePages.get(id);
+  if (page?.status === "open" && hasFault("phone-paid", page.metadata.phone_payment_id)) {
+    Object.assign(page, {
+      status: "complete",
+      payment_status: "paid",
+      payment_intent: `pi_${id}`,
+    });
+  }
+  return page;
+}
+
+/** As in Stripe, a paid page can't be closed. */
+function closePhonePage(id) {
+  const page = phonePage(id);
+  if (page.status !== "open") return null;
+  page.status = "expired";
+  return page;
+}
+
+function refund(params, idempotencyKey) {
+  const payment = params.payment_intent;
+  if (hasFault("refund-fails", payment) && !hasFault("refund-works-again", payment)) return null;
+  const refunds = refundsByPayment.get(payment) ?? [];
+  const earlier = refunds.find((made) => made.idempotencyKey === idempotencyKey);
+  if (earlier) return earlier;
+  const made = {
+    id: `re_${randomUUID()}`,
+    object: "refund",
+    status:
+      hasFault("refund-ends-failed", payment) && refunds.length === 0 ? "failed" : "succeeded",
+    metadata: { refund_key: params["metadata[refund_key]"] },
+    idempotencyKey,
+  };
+  refundsByPayment.set(payment, [...refunds, made]);
+  return made;
+}
+
 /** Checkouts and plans on one customer. All shops share a customer here. */
 function planRecords(path, params) {
   if (params.customer.startsWith("cus_unreachable_")) return null;
@@ -81,6 +145,20 @@ function stripeResponse(method, path, params, idempotencyKey) {
   if (path === "customers") return { id: "cus_test", object: "customer" };
   if (path === "checkout/sessions" && params.mode === "subscription")
     return openPlanCheckout(params, idempotencyKey);
+  if (path === "checkout/sessions" && params["metadata[phone_payment_id]"])
+    return openPhonePage(params);
+  if (path.startsWith("checkout/sessions/cs_test_phone_")) {
+    if (
+      hasFault(
+        "phone-page-unreachable",
+        phonePages.get(path.split("/")[2])?.metadata.phone_payment_id,
+      )
+    )
+      return null;
+    return path.endsWith("/expire")
+      ? closePhonePage(path.split("/")[2])
+      : phonePage(path.split("/")[2]);
+  }
   if (path === "checkout/sessions") {
     const bookingId = params["metadata[booking_id]"];
     return {
@@ -125,7 +203,9 @@ function stripeResponse(method, path, params, idempotencyKey) {
       details_submitted: true,
     };
   }
-  if (path === "refunds") return { id: "re_test", object: "refund", status: "succeeded" };
+  if (path === "refunds" && method === "GET")
+    return { object: "list", data: refundsByPayment.get(params.payment_intent) ?? [] };
+  if (path === "refunds") return refund(params, idempotencyKey);
   return null;
 }
 

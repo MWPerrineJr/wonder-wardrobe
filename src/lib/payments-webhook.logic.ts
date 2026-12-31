@@ -69,11 +69,13 @@ function metadataRecord(value: unknown): Record<string, string> {
 export function checkoutMetadata(session: CheckoutSessionLike): {
   bookingId: string | null;
   shopId: string | null;
+  phonePaymentId: string | null;
 } {
   const meta = metadataRecord(session.metadata);
   return {
     bookingId: meta.booking_id ?? null,
     shopId: meta.shop_id ?? null,
+    phonePaymentId: meta.phone_payment_id ?? null,
   };
 }
 

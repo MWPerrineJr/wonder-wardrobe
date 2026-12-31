@@ -28,6 +28,7 @@ const SAFE_MESSAGES = new Set([
   "That day is over or closed. Refund the sale instead.",
   "Choose something to refund.",
   "That's more than is left to refund.",
+  "Nothing paid by phone is left to refund. Choose another way.",
   "That day hasn't happened yet.",
 ]);
 

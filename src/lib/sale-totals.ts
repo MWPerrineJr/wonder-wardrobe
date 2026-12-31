@@ -51,6 +51,8 @@ export const PAYMENT_METHODS = [
   "other",
 ] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+/** How a saved sale was paid. Only the database can say "phone", once the money has arrived. */
+export type SaleMethod = PaymentMethod | "phone";
 export type SalePayment = { method: PaymentMethod; amountCents: number };
 
 const THOUSANDTHS_PER_WHOLE = 100_000;

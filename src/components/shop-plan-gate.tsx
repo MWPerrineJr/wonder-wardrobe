@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { AnalyticsUpgradePanel } from "@/components/analytics-upgrade-panel";
+import { OfflinePhoneMoneyOwed } from "@/components/phone-money-owed";
 import { getBillingStatus } from "@/lib/billing.functions";
 import { inFreeWindow } from "@/lib/plan-summary";
 import { getStripeEnvironment } from "@/lib/stripe";
@@ -54,6 +55,7 @@ export function ShopPlanGate({
             Download your records
           </a>
         </div>
+        <OfflinePhoneMoneyOwed shopId={shopId} />
         <AnalyticsUpgradePanel shopId={shopId} />
         <div id={OFFLINE_ACTIONS_ID}>{offlineActions}</div>
       </section>

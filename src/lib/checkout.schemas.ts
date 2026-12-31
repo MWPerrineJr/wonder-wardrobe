@@ -23,20 +23,25 @@ const checkoutLineSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
-export const CompleteSaleInput = z.object({
+export const TicketInput = z.object({
   shopId: z.string().uuid(),
   bookingId: z.string().uuid().nullable(),
   /** Made once per ticket, so sending it again can't make a second sale. */
   requestId: z.string().uuid(),
   lines: z.array(checkoutLineSchema).min(1, "Add a service or product").max(50),
   discountCents: cents,
-  tipCents: cents,
   tipProviderId: providerId,
+  /** What the owner was shown. A different answer here saves nothing. */
+  expectedDueCents: z.number().int(),
+});
+
+export type TicketInput = z.infer<typeof TicketInput>;
+
+export const CompleteSaleInput = TicketInput.extend({
+  tipCents: cents,
   payments: z
     .array(z.object({ method: paymentMethodSchema, amountCents: cents.positive() }))
     .max(PAYMENT_METHODS.length),
-  /** What the owner was shown. A different answer here saves nothing. */
-  expectedDueCents: z.number().int(),
 });
 
 export type CheckoutLine = z.infer<typeof checkoutLineSchema>;
@@ -52,6 +57,9 @@ export const RefundSaleInput = VoidSaleInput.extend({
   tipCents: cents,
   method: paymentMethodSchema,
 });
+
+/** Back to the card it was paid with by phone. */
+export const RefundPhoneSaleInput = RefundSaleInput.omit({ method: true });
 
 const shopDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 

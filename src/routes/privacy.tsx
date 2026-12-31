@@ -92,6 +92,10 @@ function PrivacyPage() {
             A shop's customers' names and emails, so we can send post-visit surveys for the shop.
           </li>
           <li>
+            When you pay on your phone at a shop: what you're paying for, the amount and any tip.
+            You don't need an account, and the payment page doesn't show your name.
+          </li>
+          <li>
             From Stripe: payment status, the last digits and expiry of a card, and billing address.
             We never receive or store full card numbers.
           </li>

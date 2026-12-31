@@ -19,7 +19,9 @@ import {
   closeDay,
   downloadSales,
   getDaySales,
+  refundPhoneSale,
   refundSale,
+  retryPhoneRefunds,
   voidSale,
 } from "@/lib/daily-totals.functions";
 import {
@@ -33,6 +35,11 @@ import {
 } from "@/lib/expenses.functions";
 import { getFillWeek, type FillWeek } from "@/lib/fill-week.functions";
 import { getMonthTotals } from "@/lib/month-totals.functions";
+import {
+  cancelPhonePayment,
+  checkPhonePayment,
+  startPhonePayment,
+} from "@/lib/phone-payments.functions";
 import { getStripeEnvironment } from "@/lib/stripe";
 
 /** What the Sales, Expenses and Clients screens call, as the server has them. */
@@ -40,6 +47,11 @@ const dailyWork = {
   getDaySales,
   voidSale,
   refundSale,
+  refundPhoneSale,
+  retryPhoneRefunds,
+  startPhonePayment,
+  checkPhonePayment,
+  cancelPhonePayment,
   closeDay,
   downloadSales,
   getCheckout,

@@ -4,6 +4,13 @@ import { enqueueCalendarSync } from "./booking-calendar-outbox.ts";
 import { LATE_PAYMENT_REASON } from "./cancellation.ts";
 import { configuredPaymentsEnv, missingModeSettings, PaymentsConfigError } from "./payments-env.ts";
 import { acceptsPaymentsMode, shopKindError } from "./payments-mode.ts";
+import {
+  endExpiredPhonePayment,
+  loadPhonePayment,
+  PhonePaymentMismatch,
+  refundUnsoldPayment,
+  settlePhonePayment,
+} from "./phone-payment-stripe.server.ts";
 import { shouldRecordTrialEvent, trialEventForPlanState } from "./trial-events.ts";
 import {
   assertBookingPaymentMatches,
@@ -294,6 +301,43 @@ async function releaseBooking(
   requireOk(result, "Booking release failed");
 }
 
+/** Pay by phone (spec R38). The owner's screen asks Stripe too, so either can be first. */
+async function applyPhonePayment(
+  admin: Admin,
+  env: StripeEnv,
+  eventType: string,
+  session: CheckoutSessionLike,
+  phonePaymentId: string,
+  testEvent: boolean,
+) {
+  const payment = await loadPhonePayment(admin, phonePaymentId);
+  if (!payment) throw new WebhookError("Phone payment not found", "permanent");
+  if (payment.environment !== env) {
+    throw new WebhookError("Payment environment does not match the phone payment", "permanent");
+  }
+  await requireEventShop(admin, payment.shop_id, testEvent);
+  const pageId = String(session.id);
+  if (shouldReleaseBookingHold(eventType)) {
+    await endExpiredPhonePayment(admin, payment, pageId);
+    return;
+  }
+  if (!shouldCaptureBookingPayment(eventType, session)) return;
+
+  const paymentId = paymentIntentId(session);
+  if (!paymentId || typeof session.amount_total !== "number" || session.currency !== "usd") {
+    throw new WebhookError("Phone payment event has no payment in dollars", "permanent");
+  }
+  try {
+    const paidCents = session.amount_total;
+    await settlePhonePayment(admin, payment, { id: pageId, paymentId, paidCents });
+  } catch (error) {
+    if (error instanceof PhonePaymentMismatch) throw new WebhookError(error.message, "permanent");
+    throw error;
+  }
+  const settled = await loadPhonePayment(admin, phonePaymentId);
+  if (settled) await refundUnsoldPayment(admin, settled);
+}
+
 /** Keeps the owner-signup registry in step with billing. Never blocks the webhook. */
 async function syncOwnerSignup(
   admin: Admin,
@@ -508,6 +552,11 @@ async function syncPayoutAccount(
 
 async function dispatch(admin: Admin, env: StripeEnv, testEvent: boolean, event: StripeEvent) {
   const object = asRecord(event.data.object);
+  const { phonePaymentId } = checkoutMetadata(object);
+  if (phonePaymentId && event.type.startsWith("checkout.session.")) {
+    await applyPhonePayment(admin, env, event.type, object, phonePaymentId, testEvent);
+    return;
+  }
   switch (event.type) {
     case "customer.subscription.created":
     case "customer.subscription.updated":

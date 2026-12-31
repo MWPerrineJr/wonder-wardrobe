@@ -83,13 +83,13 @@ sales are saved like cash, with the company's name as the method.
 5. `settle_phone_payment`, the only way to mark one paid. It uses `record_sale`.
 6. `refund_sale` splits a refund by phone from the rest.
 
-### Phase 2: the shop's own links — built and tested, waiting for its pull request
+### Phase 2: the shop's own links — done (#54, #55, #56)
 
 1. The link rules (`src/lib/payment-links.ts`), the Payments tab, and the codes at checkout.
 2. The new method names in day totals, the sales file and the accountant's file.
 3. By hand, still to do: scan each company's code with a phone and check the amount.
 
-### Phase 3: pay by phone — to do
+### Phase 3: pay by phone — built and tested on `phone-checkout`
 
 1. Start, watch and cancel, with a fake Stripe.
 2. The client's page and the tip.
@@ -98,9 +98,9 @@ sales are saved like cash, with the company's name as the method.
 4. Refunds and voids through Stripe.
 5. The processing fee in day totals, monthly profit and the accountant's file.
 
-### Phase 4: release — to do
+### Phase 4: release — wording and documents done, the rest to do
 
-1. The Terms, Privacy Policy and the fee's wording; `docs/spec.md` and `docs/back-office.md`.
+1. The Terms, Privacy Policy, `docs/spec.md` (R38) and `docs/back-office.md`.
 2. Reviews, full checks, pull request. A preview test with two phones, then publish.
 
 ## Places that read or change these records (R2)
@@ -155,12 +155,22 @@ sales are saved like cash, with the company's name as the method.
   that's intended. A sale can be refunded in parts, so its refunds are in `phone_refunds` and the
   payment stays `paid`. The migration now says so.
 
+- Codex, 2026-12-31 (pay by phone): trying a failed refund again reused Stripe's repeat key, which gives
+  back the failure. Fixed: an earlier refund is looked for first, and each later try has its own key.
+- Codex, 2026-12-31 (pull request #57): an offline shop's owner couldn't try a failed refund again. Fixed,
+  and further than it asked: the offline screen locks the Sales tab, so it now shows the money owed too.
+
 ## Deviations log
 
-| Date       | What changed from the plan                                                              | Why                                                                                                    |
-| ---------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| 2026-12-31 | Refunds are recorded before Stripe is asked, not after, in a new table, `phone_refunds` | The database's checks run before money moves, and an unfinished refund stays visible                   |
-| 2026-12-31 | `refund_sale` changed                                                                   | An appointment with an online deposit couldn't be refunded by phone: only part of it was paid that way |
-| 2026-12-31 | No "Back" button on a link's code, and a split sale shows a code too                    | Choosing another way to pay already goes back; a part paid in an app needs its code                    |
-| 2026-12-31 | Two existing tests changed (`day-totals`, `sales-csv`)                                  | They list every payment method, and there are four more                                                |
-| 2026-12-31 | Cash App's code no longer carries the amount                                            | Michael scanned one in the preview: it opened at $0                                                    |
+| Date       | What changed from the plan                                                                                  | Why                                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 2026-12-31 | Refunds are recorded before Stripe is asked, not after, in a new table, `phone_refunds`                     | The database's checks run before money moves, and an unfinished refund stays visible                   |
+| 2026-12-31 | `refund_sale` changed                                                                                       | An appointment with an online deposit couldn't be refunded by phone: only part of it was paid that way |
+| 2026-12-31 | No "Back" button on a link's code, and a split sale shows a code too                                        | Choosing another way to pay already goes back; a part paid in an app needs its code                    |
+| 2026-12-31 | Two existing tests changed (`day-totals`, `sales-csv`)                                                      | They list every payment method, and there are four more                                                |
+| 2026-12-31 | Refunding to the card is its own server function, `refundPhoneSale`                                         | `refundSale` keeps refusing "phone" as a typed method, so its test stays as it is                      |
+| 2026-12-31 | Two more existing tests list the new method (`day-totals`, `sales-csv`) and one the fees (`accountant-csv`) | They list every column or method, and there is one more                                                |
+| 2026-12-31 | Showing the code again ends the earlier wait                                                                | An owner who closed the screen could otherwise not start again for half an hour                        |
+| 2026-12-31 | Unfinished refunds show on every day, not only the day they were made                                       | Yesterday's would be missed                                                                            |
+| 2026-12-31 | Card, Apple Pay and Google Pay only                                                                         | Bank payments can take days, and the client leaves the chair                                           |
+| 2026-12-31 | Cash App's code no longer carries the amount                                                                | Michael scanned one in the preview: it opened at $0                                                    |
