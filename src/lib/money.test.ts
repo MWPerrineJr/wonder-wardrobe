@@ -16,6 +16,11 @@ describe("amounts of money", () => {
     assert.equal(signedMoney(-1_746_232), "-$17,462.32");
   });
 
+  it("have no minus sign at zero, also when nothing is taken off", () => {
+    assert.equal(signedMoney(-0), "$0.00");
+    assert.equal(money(-0), "$0");
+  });
+
   it("show cents in the short form only when there are any", () => {
     assert.equal(money(52_168_000), "$521,680");
     assert.equal(money(104_050), "$1,040.50");
