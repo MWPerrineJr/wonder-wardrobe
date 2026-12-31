@@ -404,6 +404,8 @@ for (const screen of ["analytics", "sales", "profit", "clients"]) {
     const figures = page.locator("[data-figure]");
     await page.goto(`/demo?tour=off#${first}`);
     await expect(figures.first()).toBeVisible({ timeout: 15_000 });
+    // The first figures show while others still load.
+    await expect(page.getByText(/^Loading/)).toHaveCount(0, { timeout: 15_000 });
     const amounts = await figures.allInnerTexts();
     expect(amounts.length).toBeGreaterThan(0);
     await page.goto(`/demo#${first}`);
