@@ -98,6 +98,23 @@ test("a yearly plan says the card is charged now, and charges it", async ({ page
   expect(planChanges(shop)).toEqual([[2, "always_invoice"]]);
 });
 
+test("a yearly plan on its free trial isn't charged for an added barber", async ({ page }) => {
+  const shop = await createShopOnTrial();
+  injectFault("plan-on-trial", shop.subscriptionId);
+  await sendSubscriptionEvent({
+    shopId: shop.id,
+    subscriptionId: shop.subscriptionId,
+    price: "analytics_yearly",
+  });
+  await openTeam(page, shop);
+  await submitBarber(page, "Ana");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Nothing is charged until your free trial ends");
+  await dialog.getByRole("button", { name: "Add to plan" }).click();
+  await expect(page.getByText("Ana", { exact: true })).toBeVisible();
+  expect(planChanges(shop)).toEqual([[2, "create_prorations"]]);
+});
+
 test("stopping bookings lowers the bill, and starting again asks first", async ({ page }) => {
   const shop = await createShopOnTrial();
   await addBarber(shop.id, "Ana");

@@ -100,7 +100,8 @@ function stripeResponse(method, path, params, idempotencyKey) {
   if (resource === "subscriptions" && method === "GET") {
     if (hasFault("plan-unreachable", id) && !hasFault("plan-reachable-again", id)) return null;
     const items = [{ id: `si_${id}`, quantity: planBarbers.get(id) ?? 1 }];
-    return { id, object: "subscription", status: "active", items: { data: items } };
+    const status = hasFault("plan-on-trial", id) ? "trialing" : "active";
+    return { id, object: "subscription", status, items: { data: items } };
   }
   if (resource === "subscriptions" && params["items[0][quantity]"]) {
     planBarbers.set(id, Number(params["items[0][quantity]"]));

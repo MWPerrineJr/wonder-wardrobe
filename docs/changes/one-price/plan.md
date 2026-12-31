@@ -148,3 +148,5 @@ at once was tried on the monthly one.
 - Codex, 2026-12-31: plans on the old Team and Enterprise prices aren't matched to the team. Not
   followed: nobody is on one, in test or live mode (checked the same day), and they can no longer be
   bought. The check is repeated just before release.
+- Codex, 2026-12-31 (before the pull request): a yearly plan on its free trial used the setting that
+  charges at once. Followed: it now waits for the trial to end, with a test.

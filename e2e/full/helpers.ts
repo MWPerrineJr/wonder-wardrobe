@@ -352,6 +352,8 @@ export function injectFault(
     // Stripe can't be reached about this plan (by subscription id), until it can again.
     | "plan-unreachable"
     | "plan-reachable-again"
+    // Stripe says this plan (by subscription id) is still on its free trial.
+    | "plan-on-trial"
     // As on a database that doesn't have the table yet.
     | "contacts-lookup-fails"
     // The owner paid, but Stripe's message hasn't reached the app.

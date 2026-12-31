@@ -58,8 +58,10 @@ export async function matchPlanToTeam(admin: Db, shopId: string): Promise<boolea
     ]);
     const item = subscription.items.data[0];
     if (!item || !hasCurrentPlan(subscription.status) || item.quantity === barbers) break;
-    // A yearly plan's next bill can be a year away, so added barbers are charged at once.
-    const chargeNow = plan.cycle === "yearly" && barbers > (item.quantity ?? 0);
+    // A yearly plan's next bill can be a year away, so added barbers are charged at once, but
+    // never during the free trial.
+    const onTrial = subscription.status === "trialing";
+    const chargeNow = plan.cycle === "yearly" && !onTrial && barbers > (item.quantity ?? 0);
     await stripe.subscriptions.update(plan.subscriptionId, {
       items: [{ id: item.id, quantity: barbers }],
       proration_behavior: chargeNow ? "always_invoice" : "create_prorations",
