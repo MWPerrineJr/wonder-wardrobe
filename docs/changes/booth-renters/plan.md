@@ -102,20 +102,20 @@ tapping at once can't both get it.
 
 ## Order of work
 
-### Phase 1: the table — built, in pull request #49
+### Phase 1: the table — Done (pull request #49)
 
 1. The database tests, seen to fail, then the migration.
 2. Its own pull request, merged first. Lovable applies it, then a read-only query confirms the table,
    its rules and 0 rows.
 
-### Phase 2: invite and accept — built locally, not committed
+### Phase 2: invite and accept — Done
 
 1. Unit tests, then `booth-links.ts`.
 2. Server functions. Each checks the owner (`requireOwnedShop`) and the kind of shop
    (`requireShopKind`), and each check has a test that fails without it.
 3. The Team tab, the invite page, and the return from onboarding.
 
-### Phase 3: the public page — built locally, not committed
+### Phase 3: the public page — Done
 
 1. The list on the shop's page: live renters only, nothing shown when there are none.
 2. The spec, and screenshots in light and dark, on a phone and a computer, for Michael.
