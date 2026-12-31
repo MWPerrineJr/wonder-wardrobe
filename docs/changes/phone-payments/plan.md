@@ -59,8 +59,8 @@ the sale couldn't be saved, it does.
 ## The shop's own links
 
 Only the four companies' own addresses are accepted, checked on the server. PayPal and Venmo describe
-how to add the amount to a link. For Cash App it's widely used but we found nothing official, and for
-Square we found nothing about saved links, so there the client types it. The amount is always shown in words too. These
+how to add the amount to a link. Cash App ignores it, and for
+Square we found nothing about saved links, so with those two the client types it. The amount is always shown in words too. These
 sales are saved like cash, with the company's name as the method.
 
 ## Three pull requests
@@ -163,3 +163,4 @@ sales are saved like cash, with the company's name as the method.
 | 2026-12-31 | `refund_sale` changed                                                                   | An appointment with an online deposit couldn't be refunded by phone: only part of it was paid that way |
 | 2026-12-31 | No "Back" button on a link's code, and a split sale shows a code too                    | Choosing another way to pay already goes back; a part paid in an app needs its code                    |
 | 2026-12-31 | Two existing tests changed (`day-totals`, `sales-csv`)                                  | They list every payment method, and there are four more                                                |
+| 2026-12-31 | Cash App's code no longer carries the amount                                            | Michael scanned one in the preview: it opened at $0                                                    |
