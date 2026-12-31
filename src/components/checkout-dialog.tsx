@@ -4,12 +4,15 @@ import { toast } from "sonner";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { PaymentCode } from "@/components/payment-code";
+import { PhonePaymentWait } from "@/components/phone-payment-wait";
 import { useShopData } from "@/hooks/use-shop-data";
 import type { CheckoutContext } from "@/lib/checkout.functions";
 import { formatMoney } from "@/lib/money";
 import type { CheckoutLine } from "@/lib/checkout.schemas";
 import { parseMoney } from "@/lib/money-input";
 import { PAYMENT_APPS, type PaymentApp } from "@/lib/payment-links";
+import { MIN_PHONE_PAYMENT_CENTS } from "@/lib/phone-tips";
+import type { StartedPhonePayment } from "@/lib/phone-payments.functions";
 import { METHOD_NAMES, signedMoney } from "@/lib/sale-labels";
 import {
   isPaidInCash,
@@ -17,14 +20,15 @@ import {
   paymentsMatch,
   saleTotals,
   type PaymentMethod,
+  type SaleMethod,
   type SalePayment,
   type SaleTotals,
   type TicketLine,
 } from "@/lib/sale-totals";
 
 const APPS = PAYMENT_APPS.map(({ app }) => app);
-const isApp = (method: PaymentMethod | "split" | null): method is PaymentApp =>
-  APPS.some((app) => app === method);
+type Choice = SaleMethod | "split";
+const isApp = (method: Choice | null): method is PaymentApp => APPS.some((app) => app === method);
 
 const inputClass =
   "bg-surface-container border border-border-subtle rounded px-3 py-2 text-on-surface focus:border-primary focus:outline-none";
@@ -89,7 +93,7 @@ function TicketForm({
 }) {
   const qc = useQueryClient();
   const shopData = useShopData();
-  const { booking, paymentLinks } = context;
+  const { booking, paymentLinks, canPayByPhone } = context;
   // An app is offered once the shop has saved its link.
   const methods = PAYMENT_METHODS.filter((m) => !isApp(m) || paymentLinks[m]);
   // One per ticket: pressing Finish again after a lost connection can't sell it twice.
@@ -100,7 +104,8 @@ function TicketForm({
   const [discount, setDiscount] = useState("");
   const [tip, setTip] = useState("");
   const [tipProviderId, setTipProviderId] = useState<string | null>(booking?.providerId ?? null);
-  const [method, setMethod] = useState<PaymentMethod | "split" | null>(null);
+  const [method, setMethod] = useState<Choice | null>(null);
+  const [phonePayment, setPhonePayment] = useState<StartedPhonePayment | null>(null);
   const [split, setSplit] = useState<Record<PaymentMethod, string>>({
     cash: "",
     own_card: "",
@@ -128,7 +133,11 @@ function TicketForm({
   const totals = ticket(method === "split" ? isPaidInCash(typedPayments) : method === "cash");
   const due = totals?.dueCents ?? 0;
   const payments: SalePayment[] =
-    method === "split" ? typedPayments : method && due > 0 ? [{ method, amountCents: due }] : [];
+    method === "split"
+      ? typedPayments
+      : method && method !== "phone" && due > 0
+        ? [{ method, amountCents: due }]
+        : [];
 
   const problem = !lines.length
     ? null
@@ -138,25 +147,37 @@ function TicketForm({
         ? "The discount is more than the services and products."
         : due < 0
           ? "The online deposit is more than the total. Lower the discount."
-          : method === "split" && !paymentsMatch(payments, due)
-            ? `The payments must add up to ${formatMoney(due)}.`
-            : null;
-  const ready = lines.length > 0 && !problem && paymentsMatch(payments, due);
+          : method === "phone"
+            ? phoneProblem(due, tipCents)
+            : method === "split" && !paymentsMatch(payments, due)
+              ? `The payments must add up to ${formatMoney(due)}.`
+              : null;
+  const ready =
+    lines.length > 0 && !problem && (method === "phone" || paymentsMatch(payments, due));
+
+  const ticketInput = {
+    shopId,
+    bookingId: booking?.id ?? null,
+    requestId,
+    lines: lines.map(({ key: _key, ...line }) => line),
+    discountCents: discountCents ?? 0,
+    tipProviderId,
+    expectedDueCents: due,
+  };
+  const onError = (e: Error) => {
+    toast.error(e.message);
+    onChanged();
+  };
+  const showCode = useMutation({
+    mutationFn: () => shopData.startPhonePayment({ data: ticketInput }),
+    onSuccess: setPhonePayment,
+    onError,
+  });
 
   const finish = useMutation({
     mutationFn: () =>
       shopData.completeSale({
-        data: {
-          shopId,
-          bookingId: booking?.id ?? null,
-          requestId,
-          lines: lines.map(({ key: _key, ...line }) => line),
-          discountCents: discountCents ?? 0,
-          tipCents: tipCents ?? 0,
-          tipProviderId,
-          payments,
-          expectedDueCents: due,
-        },
+        data: { ...ticketInput, tipCents: tipCents ?? 0, payments },
       }),
     onSuccess: () => {
       toast.success("Sale saved.");
@@ -164,21 +185,29 @@ function TicketForm({
       qc.invalidateQueries({ queryKey: ["day-sales", shopId] });
       onClose();
     },
-    onError: (e: Error) => {
-      toast.error(e.message);
-      onChanged();
-    },
+    onError,
   });
+  const save = method === "phone" ? showCode : finish;
 
   const cashDue = ticket(true)?.dueCents;
   const cardDue = ticket(false)?.dueCents;
 
+  if (phonePayment) {
+    return (
+      <PhonePaymentWait
+        shopId={shopId}
+        payment={phonePayment}
+        onCancelled={() => setPhonePayment(null)}
+        onDone={onClose}
+      />
+    );
+  }
   return (
     <form
       className="flex flex-col gap-4 min-w-0"
       onSubmit={(e) => {
         e.preventDefault();
-        if (ready && !finish.isPending) finish.mutate();
+        if (ready && !save.isPending) save.mutate();
       }}
     >
       <ul className="flex flex-col gap-3">
@@ -249,7 +278,7 @@ function TicketForm({
         <AmountInput label="Discount ($)" value={discount} onChange={setDiscount} />
         <AmountInput label="Tip ($)" value={tip} onChange={setTip} />
       </div>
-      {Boolean(tipCents) && (
+      {(Boolean(tipCents) || method === "phone") && (
         <div className="flex items-center gap-3">
           <span className="text-label-md text-on-surface-variant shrink-0">Tip goes to</span>
           <ProviderSelect
@@ -268,22 +297,30 @@ function TicketForm({
           <legend className="font-label-md text-label-md text-on-surface-variant mb-2">
             Paid with
           </legend>
-          {[...methods, "split" as const].map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={method === m}
-              onClick={() => setMethod(m)}
-              className={`rounded-lg border px-3 py-3 font-label-md ${
-                method === m
-                  ? "border-primary bg-primary/10 text-primary font-bold"
-                  : "border-border-subtle text-on-surface"
-              }`}
-            >
-              {m === "split" ? "Split" : METHOD_NAMES[m]}
-            </button>
-          ))}
+          {[...(canPayByPhone ? (["phone"] as const) : []), ...methods, "split" as const].map(
+            (m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={method === m}
+                onClick={() => setMethod(m)}
+                className={`rounded-lg border px-3 py-3 font-label-md ${
+                  method === m
+                    ? "border-primary bg-primary/10 text-primary font-bold"
+                    : "border-border-subtle text-on-surface"
+                }`}
+              >
+                {m === "split" ? "Split" : METHOD_NAMES[m]}
+              </button>
+            ),
+          )}
         </fieldset>
+      )}
+      {due > 0 && !shopData.isSample && !canPayByPhone && (
+        <p className="text-body-md text-on-surface-variant">
+          To have clients pay by card on their own phone, connect payouts and accept the processing
+          fee on the dashboard&apos;s Payments tab.
+        </p>
       )}
       {due > 0 && !shopData.isSample && !methods.some(isApp) && (
         <p className="text-body-md text-on-surface-variant">
@@ -320,16 +357,28 @@ function TicketForm({
         {problem && <p className="text-error text-label-md">{problem}</p>}
         <button
           type="submit"
-          disabled={!ready || finish.isPending}
+          disabled={!ready || save.isPending}
           className="bg-primary text-on-primary rounded-lg px-5 py-3 font-label-md font-bold disabled:opacity-50"
         >
-          {finish.isPending
+          {save.isPending
             ? "Saving…"
-            : `${isApp(method) && due > 0 ? "I got it" : "Finish sale"}: ${formatMoney(Math.max(0, due))}`}
+            : `${finishLabel(method, due)}: ${formatMoney(Math.max(0, due))}`}
         </button>
       </div>
     </form>
   );
+}
+
+function finishLabel(method: Choice | null, due: number): string {
+  if (method === "phone") return "Show code";
+  return isApp(method) && due > 0 ? "I got it" : "Finish sale";
+}
+
+function phoneProblem(due: number, tipCents: number): string | null {
+  if (tipCents > 0) return "Clear the tip: your client chooses it on their phone.";
+  return due < MIN_PHONE_PAYMENT_CENTS
+    ? `Pay by phone starts at ${formatMoney(MIN_PHONE_PAYMENT_CENTS)}.`
+    : null;
 }
 
 function pricedLine(line: Line, context: CheckoutContext): TicketLine & { name: string } {

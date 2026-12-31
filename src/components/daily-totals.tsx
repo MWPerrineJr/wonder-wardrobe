@@ -12,7 +12,7 @@ import { formatMoney } from "@/lib/money";
 import { parseMoney } from "@/lib/money-input";
 import { PAYMENT_APPS } from "@/lib/payment-links";
 import { METHOD_NAMES, signedMoney } from "@/lib/sale-labels";
-import type { PaymentMethod } from "@/lib/sale-totals";
+import { PAYMENT_METHODS, type SaleMethod } from "@/lib/sale-totals";
 
 type Entry = DaySales["entries"][number];
 
@@ -71,6 +71,7 @@ export function DailyTotals({ shopId, firstDate }: { shopId: string; firstDate?:
         </button>
         <SalesDownload shopId={shopId} />
       </div>
+      <PhoneMoneyOwed shopId={shopId} owed={day.data.phoneOwed} />
       <TotalsCard totals={day.data.totals} />
       <EntriesCard shopId={shopId} day={day.data} />
       <CloseDayCard key={date} shopId={shopId} day={day.data} />
@@ -78,6 +79,39 @@ export function DailyTotals({ shopId, firstDate }: { shopId: string; firstDate?:
         <CheckoutDialog shopId={shopId} bookingId={null} onClose={() => setSelling(false)} />
       )}
     </>
+  );
+}
+
+/** On every day, so a refund Stripe refused yesterday isn't missed today. */
+function PhoneMoneyOwed({ shopId, owed }: { shopId: string; owed: DaySales["phoneOwed"] }) {
+  const qc = useQueryClient();
+  const shopData = useShopData();
+  const retry = useMutation({
+    mutationFn: () => shopData.retryPhoneRefunds({ data: { shopId } }),
+    onSuccess: ({ refundError }) => {
+      if (refundError) toast.error(refundError);
+      else toast.success("Sent back to the card.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["day-sales", shopId] }),
+  });
+  if (owed.count === 0) return null;
+  return (
+    <section role="alert" className={`${cardClass} border-error`}>
+      <p className="text-on-surface">
+        {owed.count === 1
+          ? `A refund of ${formatMoney(owed.cents)} hasn't gone back to your client's card yet.`
+          : `${owed.count} refunds, ${formatMoney(owed.cents)} in all, haven't gone back to your clients' cards yet.`}
+      </p>
+      <button
+        type="button"
+        onClick={() => retry.mutate()}
+        disabled={retry.isPending}
+        className={`${buttonClass} self-start`}
+      >
+        {retry.isPending ? "Trying…" : "Try again"}
+      </button>
+    </section>
   );
 }
 
@@ -105,6 +139,9 @@ function TotalsCard({ totals }: { totals: DaySales["totals"] }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <AmountList
           rows={[
+            ...(byMethod.phone === 0
+              ? []
+              : [[METHOD_NAMES.phone, byMethod.phone] as [string, number]]),
             [METHOD_NAMES.cash, byMethod.cash],
             [METHOD_NAMES.own_card, byMethod.own_card],
             ...PAYMENT_APPS.filter(({ app }) => byMethod[app] !== 0).map(
@@ -205,7 +242,7 @@ function EntriesCard({ shopId, day }: { shopId: string; day: DaySales }) {
                 })}
                 {entry.payments.map(
                   (p) =>
-                    ` • ${METHOD_NAMES[p.method as PaymentMethod]} ${signedMoney(p.amount_cents)}`,
+                    ` • ${METHOD_NAMES[p.method as SaleMethod]} ${signedMoney(p.amount_cents)}`,
                 )}
                 {entry.deposit_cents > 0 && ` • ${formatMoney(entry.deposit_cents)} paid online`}
                 {lastClosed && entry.created_at > lastClosed && " • Added after closing"}
@@ -254,14 +291,25 @@ function refundLeft(sale: Entry, day: DaySales) {
   return {
     items: sale.items.filter((item) => !givenItems.has(item.id)),
     tipCents: sale.tip_cents + sum(corrections.map((c) => c.tip_cents)),
+    phoneCents: phoneCentsOf([sale, ...corrections]),
   };
+}
+
+/** What was paid by phone, less what has gone back to the card. */
+function phoneCentsOf(entries: readonly Pick<Entry, "payments">[]): number {
+  return entries
+    .flatMap((entry) => entry.payments)
+    .filter((payment) => payment.method === "phone")
+    .reduce((total, payment) => total + payment.amount_cents, 0);
 }
 
 function useSaleChange(shopId: string, message: string, onDone: () => void) {
   const qc = useQueryClient();
   return {
-    onSuccess: () => {
-      toast.success(message);
+    onSuccess: (saved: object) => {
+      if ("refundError" in saved && saved.refundError) {
+        toast.error(`${message} The money hasn't gone back to the card yet: try again above.`);
+      } else toast.success(message);
       qc.invalidateQueries({ queryKey: ["day-sales", shopId] });
       qc.invalidateQueries({ queryKey: ["provider-range"] });
       onDone();
@@ -284,6 +332,7 @@ function VoidDialog({
 }) {
   const [requestId] = useState(() => crypto.randomUUID());
   const shopData = useShopData();
+  const phoneCents = phoneCentsOf([sale]);
   const undo = useMutation({
     mutationFn: () => shopData.voidSale({ data: { shopId, saleId: sale.id, requestId } }),
     ...useSaleChange(shopId, "Sale voided.", onClose),
@@ -295,7 +344,9 @@ function VoidDialog({
         <DialogDescription>
           It's taken out of today's totals, and stays in your records as voided.
           {sale.booking_id && " The appointment can then be checked out again or cancelled."}{" "}
-          {sale.due_cents > 0 && `If you took ${formatMoney(sale.due_cents)}, give it back.`}
+          {phoneCents > 0
+            ? `${formatMoney(phoneCents)} goes back to your client's card. The processing fee isn't returned.`
+            : sale.due_cents > 0 && `If you took ${formatMoney(sale.due_cents)}, give it back.`}
         </DialogDescription>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={buttonClass}>
@@ -329,7 +380,7 @@ function RefundDialog({
   const [requestId] = useState(() => crypto.randomUUID());
   const [itemIds, setItemIds] = useState<string[]>([]);
   const [tip, setTip] = useState("");
-  const [method, setMethod] = useState<PaymentMethod>("cash");
+  const [method, setMethod] = useState<SaleMethod>(left.phoneCents > 0 ? "phone" : "cash");
   const tipCents = parseMoney(tip);
   const amount =
     left.items.filter((i) => itemIds.includes(i.id)).reduce((sum, i) => sum + i.total_cents, 0) +
@@ -342,10 +393,12 @@ function RefundDialog({
         : null;
   const shopData = useShopData();
   const refund = useMutation({
-    mutationFn: () =>
-      shopData.refundSale({
-        data: { shopId, saleId: sale.id, requestId, itemIds, tipCents: tipCents ?? 0, method },
-      }),
+    mutationFn: async () => {
+      const data = { shopId, saleId: sale.id, requestId, itemIds, tipCents: tipCents ?? 0 };
+      return method === "phone"
+        ? shopData.refundPhoneSale({ data })
+        : shopData.refundSale({ data: { ...data, method } });
+    },
     ...useSaleChange(shopId, "Refund saved.", onClose),
   });
 
@@ -354,8 +407,9 @@ function RefundDialog({
       <DialogContent>
         <DialogTitle>Refund</DialogTitle>
         <DialogDescription>
-          Choose what to give back. This records the refund: hand over the cash, refund the card on
-          your own reader, or send it back in your payment app.
+          {method === "phone"
+            ? "Choose what to give back. It goes to the card your client paid with. The processing fee isn't returned."
+            : "Choose what to give back. This records the refund: hand over the cash, refund the card on your own reader, or send it back in your payment app."}
           {sale.deposit_cents > 0 &&
             ` ${formatMoney(sale.deposit_cents)} of this sale was paid online. You give that part back yourself too: it isn't returned through Stripe.`}
         </DialogDescription>
@@ -389,16 +443,23 @@ function RefundDialog({
           </span>
           <select
             value={method}
-            onChange={(e) => setMethod(e.target.value as PaymentMethod)}
+            onChange={(e) => setMethod(e.target.value as SaleMethod)}
             className="bg-surface-container border border-border-subtle rounded px-3 py-2 text-on-surface"
           >
-            {Object.entries(METHOD_NAMES).map(([value, name]) => (
+            {left.phoneCents > 0 && <option value="phone">Back to their card</option>}
+            {PAYMENT_METHODS.map((value) => (
               <option key={value} value={value}>
-                {name}
+                {METHOD_NAMES[value]}
               </option>
             ))}
           </select>
         </label>
+        {method === "phone" && amount > left.phoneCents && (
+          <p className="text-on-surface">
+            {formatMoney(left.phoneCents)} goes to the card. Give the other{" "}
+            {formatMoney(amount - left.phoneCents)} back yourself.
+          </p>
+        )}
         {problem && <p className="text-error text-label-md">{problem}</p>}
         <button
           type="button"

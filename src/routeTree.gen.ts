@@ -31,6 +31,7 @@ import { Route as AuthGoogleTestRouteImport } from './routes/auth_.google-test'
 import { Route as BoothInviteTokenRouteImport } from './routes/booth-invite.$token'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoEmbedRouteImport } from './routes/demo.embed'
+import { Route as PayTokenRouteImport } from './routes/pay.$token'
 import { Route as ShopIndexRouteImport } from './routes/shop.index'
 import { Route as ShopSlugRouteImport } from './routes/shop.$slug'
 import { Route as SurveyTokenRouteImport } from './routes/survey.$token'
@@ -172,6 +173,11 @@ const DemoIndexRoute = DemoIndexRouteImport.update({
 const DemoEmbedRoute = DemoEmbedRouteImport.update({
   id: '/demo/embed',
   path: '/demo/embed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayTokenRoute = PayTokenRouteImport.update({
+  id: '/pay/$token',
+  path: '/pay/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShopIndexRoute = ShopIndexRouteImport.update({
@@ -372,6 +378,7 @@ export interface FileRoutesByFullPath {
   '/auth/google-test': typeof AuthGoogleTestRoute
   '/booth-invite/$token': typeof BoothInviteTokenRoute
   '/demo/embed': typeof DemoEmbedRoute
+  '/pay/$token': typeof PayTokenRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/survey/$token': typeof SurveyTokenRoute
   '/demo/': typeof DemoIndexRoute
@@ -425,6 +432,7 @@ export interface FileRoutesByTo {
   '/auth/google-test': typeof AuthGoogleTestRoute
   '/booth-invite/$token': typeof BoothInviteTokenRoute
   '/demo/embed': typeof DemoEmbedRoute
+  '/pay/$token': typeof PayTokenRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/survey/$token': typeof SurveyTokenRoute
   '/demo': typeof DemoIndexRoute
@@ -481,6 +489,7 @@ export interface FileRoutesById {
   '/auth_/google-test': typeof AuthGoogleTestRoute
   '/booth-invite/$token': typeof BoothInviteTokenRoute
   '/demo/embed': typeof DemoEmbedRoute
+  '/pay/$token': typeof PayTokenRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/survey/$token': typeof SurveyTokenRoute
   '/demo/': typeof DemoIndexRoute
@@ -537,6 +546,7 @@ export interface FileRouteTypes {
     | '/auth/google-test'
     | '/booth-invite/$token'
     | '/demo/embed'
+    | '/pay/$token'
     | '/shop/$slug'
     | '/survey/$token'
     | '/demo/'
@@ -590,6 +600,7 @@ export interface FileRouteTypes {
     | '/auth/google-test'
     | '/booth-invite/$token'
     | '/demo/embed'
+    | '/pay/$token'
     | '/shop/$slug'
     | '/survey/$token'
     | '/demo'
@@ -645,6 +656,7 @@ export interface FileRouteTypes {
     | '/auth_/google-test'
     | '/booth-invite/$token'
     | '/demo/embed'
+    | '/pay/$token'
     | '/shop/$slug'
     | '/survey/$token'
     | '/demo/'
@@ -699,6 +711,7 @@ export interface RootRouteChildren {
   AuthGoogleTestRoute: typeof AuthGoogleTestRoute
   BoothInviteTokenRoute: typeof BoothInviteTokenRoute
   DemoEmbedRoute: typeof DemoEmbedRoute
+  PayTokenRoute: typeof PayTokenRoute
   SurveyTokenRoute: typeof SurveyTokenRoute
   DemoIndexRoute: typeof DemoIndexRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
@@ -875,6 +888,13 @@ declare module '@tanstack/react-router' {
       path: '/demo/embed'
       fullPath: '/demo/embed'
       preLoaderRoute: typeof DemoEmbedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pay/$token': {
+      id: '/pay/$token'
+      path: '/pay/$token'
+      fullPath: '/pay/$token'
+      preLoaderRoute: typeof PayTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/shop/': {
@@ -1164,6 +1184,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthGoogleTestRoute: AuthGoogleTestRoute,
   BoothInviteTokenRoute: BoothInviteTokenRoute,
   DemoEmbedRoute: DemoEmbedRoute,
+  PayTokenRoute: PayTokenRoute,
   SurveyTokenRoute: SurveyTokenRoute,
   DemoIndexRoute: DemoIndexRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,

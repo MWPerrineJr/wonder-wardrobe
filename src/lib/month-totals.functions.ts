@@ -14,6 +14,7 @@ import { monthTotals } from "@/lib/month-totals";
 import { lastDayOf, monthOf } from "@/lib/months";
 import {
   loadOnlineBookings,
+  loadPhoneFees,
   loadSales,
   shopDatesToInstants,
   shopTimeZone,
@@ -38,13 +39,14 @@ export const getMonthTotals = createServerFn({ method: "POST" })
     const month = data.month ?? thisMonth;
     const dates = { first: `${month}-01`, last: lastDayOf(month) };
 
-    const [sales, online, expenses, missingSales] = await Promise.all([
+    const [sales, online, phoneFees, expenses, missingSales] = await Promise.all([
       loadSales(supabase, data.shopId, dates),
       loadOnlineBookings(supabase, data.shopId, dates, timeZone),
+      loadPhoneFees(data.shopId, timeZone, dates),
       loadExpenses(supabase, data.shopId, month),
       countMissingSales(supabase, data.shopId, dates, timeZone),
     ]);
-    const totals = monthTotals(dayTotals(sales, online), expenses);
+    const totals = monthTotals(dayTotals(sales, online, phoneFees), expenses);
     return { month, thisMonth, totals, missingSales };
   });
 

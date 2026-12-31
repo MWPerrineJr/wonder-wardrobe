@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 import { addDays, toInstant, toShopDate } from "@/lib/booking-time";
-import type { OnlineBooking } from "@/lib/day-totals";
+import type { OnlineBooking, PhoneFee } from "@/lib/day-totals";
 import { dbError } from "@/lib/db-error";
 
 type Client = SupabaseClient<Database>;
@@ -81,6 +81,37 @@ function movedIn({ start, end }: Period): string {
   return ["paid_at", "refunded_at", "cancelled_at"]
     .map((column) => `and(${column}.gte.${start},${column}.lt.${end})`)
     .join(",");
+}
+
+/**
+ * Our fees on the shop's payments by phone, in the days or all of them. The caller must have
+ * checked who is asking: only the server can read these rows.
+ */
+export async function loadPhoneFees(
+  shopId: string,
+  timeZone: string,
+  dates?: ShopDates,
+): Promise<PhoneFee[]> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const period = dates && shopDatesToInstants(dates, timeZone);
+  const page = (from: number) => {
+    const query = supabaseAdmin
+      .from("phone_payments")
+      .select("paid_at, processing_fee_cents")
+      .eq("shop_id", shopId)
+      .eq("status", "paid")
+      .not("paid_at", "is", null);
+    return (period ? query.gte("paid_at", period.start).lt("paid_at", period.end) : query)
+      .order("id")
+      .range(from, from + PAGE_SIZE - 1);
+  };
+  const fees: PhoneFee[] = [];
+  for (;;) {
+    const { data, error } = await page(fees.length);
+    if (error) throw dbError(error, "sales-records");
+    fees.push(...data.map((fee) => ({ ...fee, paid_at: fee.paid_at! })));
+    if (data.length < PAGE_SIZE) return fees;
+  }
 }
 
 /** Bookings with online money that were paid, refunded or cancelled in the period, or all of them. */

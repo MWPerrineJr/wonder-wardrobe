@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { addDays, toShopDate } from "../../src/lib/booking-time";
 import type { Page } from "@playwright/test";
 
@@ -55,13 +57,28 @@ test("on a live address, payment and booking actions refuse a test shop", async 
   const service = await admin.from("services").select("id").eq("shop_id", shop.id).single();
   if (service.error) throw new Error(service.error.message);
   const date = addDays(toShopDate(new Date(), SHOP_ZONE), 1);
+  const waiting = await admin
+    .from("phone_payments")
+    .insert({
+      shop_id: shop.id,
+      request_id: randomUUID(),
+      processor: "stripe",
+      environment: "sandbox",
+      amount_cents: 4000,
+      sale: { subtotal_cents: 4000, due_cents: 4000, tip_cents: 0 },
+      items: [],
+      expires_at: new Date(Date.now() + 1_800_000).toISOString(),
+    })
+    .select("token")
+    .single();
+  if (waiting.error) throw new Error(waiting.error.message);
 
   await page.goto("/account");
   await fillSignIn(page, shop.owner.email);
   await expect(page.getByRole("button", { name: "Delete my account" })).toBeVisible();
 
   const outcomes = await page.evaluate(
-    async ({ shopId, serviceId, date }) => {
+    async ({ shopId, serviceId, date, token }) => {
       // Vite serves the app's own modules, so the page loads each server
       // function's client half, which sends the signed-in owner's token.
       type ServerFn = (input: { data: unknown }) => Promise<unknown>;
@@ -79,6 +96,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
       const month = await load("/src/lib/month-totals.functions.ts");
       const accountant = await load("/src/lib/accountant-file.functions.ts");
       const links = await load("/src/lib/payment-links.functions.ts");
+      const phone = await load("/src/lib/phone-payments.functions.ts");
       const contacts = await load("/src/lib/client-contacts.functions.ts");
       const requestId = crypto.randomUUID();
       const expense = { shopId, amountCents: 100, category: "rent", supplier: "" };
@@ -117,6 +135,27 @@ test("on a live address, payment and booking actions refuse a test shop", async 
               expectedDueCents: 4000,
             },
           }),
+        startPhonePayment: () =>
+          phone.startPhonePayment({
+            data: {
+              shopId,
+              bookingId: null,
+              requestId,
+              lines: [{ type: "service", serviceId, quantity: 1, providerId: null }],
+              discountCents: 0,
+              tipProviderId: null,
+              expectedDueCents: 4000,
+            },
+          }),
+        checkPhonePayment: () =>
+          phone.checkPhonePayment({ data: { shopId, paymentId: requestId } }),
+        cancelPhonePayment: () =>
+          phone.cancelPhonePayment({ data: { shopId, paymentId: requestId } }),
+        getPhoneTicket: () => phone.getPhoneTicket({ data: { token } }),
+        openPhonePaymentPage: () => phone.openPhonePaymentPage({ data: { token, tipCents: 0 } }),
+        refundPhoneSale: () =>
+          totals.refundPhoneSale({ data: { ...correction, itemIds: [], tipCents: 1 } }),
+        retryPhoneRefunds: () => totals.retryPhoneRefunds({ data: { shopId } }),
         savePaymentLinks: () =>
           links.savePaymentLinks({
             data: { shopId, links: { cash_app: "$x", venmo: "", paypal: "", square: "" } },
@@ -160,7 +199,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
       }
       return results;
     },
-    { shopId: shop.id, serviceId: service.data.id, date },
+    { shopId: shop.id, serviceId: service.data.id, date, token: waiting.data.token },
   );
 
   expect(outcomes).toEqual({
@@ -174,6 +213,14 @@ test("on a live address, payment and booking actions refuse a test shop", async 
     acceptCurrentProcessingFee: `threw ${REFUSED}`,
     getCheckout: `threw ${REFUSED}`,
     completeSale: `threw ${REFUSED}`,
+    startPhonePayment: `threw ${REFUSED}`,
+    checkPhonePayment: `threw ${REFUSED}`,
+    cancelPhonePayment: `threw ${REFUSED}`,
+    // The client's page: as if the link didn't exist.
+    getPhoneTicket: "returned null",
+    openPhonePaymentPage: "threw This payment link isn't valid.",
+    refundPhoneSale: `threw ${REFUSED}`,
+    retryPhoneRefunds: `threw ${REFUSED}`,
     savePaymentLinks: `threw ${REFUSED}`,
     getDaySales: `threw ${REFUSED}`,
     voidSale: `threw ${REFUSED}`,

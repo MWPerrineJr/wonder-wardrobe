@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { configuredPaymentsEnv, missingModeSettings, type StripeEnv } from "@/lib/payments-env";
 import { acceptsPaymentsMode } from "@/lib/payments-mode";
+import { endPhoneWaits, sendOwedPhoneMoney } from "@/lib/phone-payment-stripe.server";
 import { createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 
 type Admin = SupabaseClient<Database>;
@@ -49,6 +50,7 @@ const SHOP_CHILD_TABLES = [
 export async function deleteShopPermanently(admin: Admin, shopId: string): Promise<void> {
   // First, so a Stripe failure leaves the shop intact rather than billing an
   // owner for a shop that no longer exists.
+  await finishPhonePayments(admin, shopId);
   await cancelShopSubscriptions(admin, shopId);
   await removeShopImages(admin, shopId);
 
@@ -58,6 +60,13 @@ export async function deleteShopPermanently(admin: Admin, shopId: string): Promi
   }
   const { error } = await admin.from("shops").delete().eq("id", shopId);
   if (error) throw new Error(`delete shop ${shopId}: ${error.message}`);
+}
+
+/** Closes open payment pages and sends clients what they're owed, while we still know of it. */
+async function finishPhonePayments(admin: Admin, shopId: string): Promise<void> {
+  await endPhoneWaits(admin, { shopId });
+  const problem = await sendOwedPhoneMoney(admin, shopId);
+  if (problem) throw new Error(`refund phone payments for shop ${shopId}: ${problem}`);
 }
 
 /**

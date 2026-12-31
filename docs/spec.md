@@ -64,7 +64,8 @@ or explicitly accepted before Build. -->
   walk-in page (`/shop/<slug>/walk-in`), a survey link (`/survey/<token>`) and
   the policies (`/terms`, `/privacy`, `/cancellation`, linked from every
   footer). An invite for a booth renter (`/booth-invite/<token>`, R36) opens too, but isn't in the
-  sitemap or search engines. `/sitemap.xml` lists live shops.
+  sitemap or search engines, and so does a client's payment page (`/pay/<token>`, R38).
+  `/sitemap.xml` lists live shops.
 - **R3 Paid-only shops.** A shop is live only with a trial, a paid plan, a comp
   grant or the one-time 30-day free window. `shop_is_live()` gates the public
   page, listings, the sitemap and, by trigger, every new booking. Test shops never
@@ -82,7 +83,7 @@ or explicitly accepted before Build. -->
   `cancelBooking` in `src/lib/booking-cancellation.server.ts`. It applies the
   shop's policy (free-cancellation window, late fee, rescheduling). When the
   shop cancels, the customer gets a full refund and the Google Calendar event
-  is removed. A payment for a time that's no longer available is refunded in
+  is removed. A payment by phone that is waiting is ended first (R38). A payment for a time that's no longer available is refunded in
   full. Refunds come out of the shop's Stripe balance, and the shop bears the
   processing fee, except on that last kind (R29). A refund that fails
   shows "Refund failed" on the schedule, with no retry button.
@@ -295,7 +296,7 @@ or explicitly accepted before Build. -->
   changed. The same words (`PROCESSING_FEE_TERMS`) are on the Payments tab,
   `/owners` and in the email sent after accepting; the Terms state the same rate.
   A failed email doesn't undo the acceptance. When the app refunds a payment
-  that came too late, the shop gets its fee back; on any other refund,
+  that came too late, or one by phone that couldn't become a sale (R38), the shop gets its fee back; on any other refund,
   including a client's own cancellation, it doesn't. The platform bears the difference on cards that cost more than the
   rate, and Stripe takes disputed payments from the platform, which recovers
   them from the shop by hand.
@@ -303,9 +304,9 @@ or explicitly accepted before Build. -->
 - **R31 Checkout.** The shop's owner, and nobody else, checks a client out: from an
   appointment that is pending, confirmed or completed, or as a new sale. An
   appointment that is cancelled, a no-show or waiting for an online payment, a shop
-  that is offline, and the other kind of shop (R28) are refused. The app takes no
-  payment here: the owner records cash, their own card reader, one of the shop's own
-  payment links (R37) or other, and can split a sale between them. The server works out every total (`src/lib/sale-totals.ts`)
+  that is offline, and the other kind of shop (R28) are refused. The client pays on their
+  own phone (R38), or the owner records cash, their own card reader, one of the shop's own
+  payment links (R37) or other, and can split a sale between those. The server works out every total (`src/lib/sale-totals.ts`)
   from its own prices for the shop's services, and saves nothing if the owner was
   shown a different amount. Listed prices don't include tax. Tax is worked out after
   discounts, on services, products or both, at the rate the owner set, never on the
@@ -319,7 +320,7 @@ or explicitly accepted before Build. -->
   (it stays completed if its time was taken since). A refund gives back whole lines
   and any part of the tip, dated the day it's given; each line once, and never more
   tip than was given. A line's refund includes any online deposit in it, which the
-  shop hands back itself: nothing goes back through Stripe, and the appointment still
+  shop hands back itself: only money paid by phone goes back through Stripe (R38), and the appointment still
   can't be cancelled, so the deposit can't be returned twice. Sales
   don't hold the client's name.
 - **R32 Daily totals.** For one day on the shop's clock: money by payment method and
@@ -570,6 +571,33 @@ Each needs a test.
   totals show each app that took money, and the sales file has a column for each. The demo has no links,
   because its codes would open a real person's page.
 
+### Pay by phone
+
+- **R38 Pay by phone.** At checkout (R31) the owner can show a code the client scans to pay by card, Apple Pay
+  or Google Pay on their own phone. It needs payouts connected and today's processing fee accepted (R29), or
+  checkout says so instead of offering it. It starts at 50¢ and can't be part of a split.
+  - **The ticket** is priced by the server and saved with a secret link, and can't change while it waits. The owner
+    adds no tip: the client chooses 15%, 20% or 25% of the services and products (after the discount, before
+    tax), another amount or no tip, with nothing chosen beforehand.
+  - **The client's page** (`/pay/<token>`) needs no sign-in. It shows the shop, the items and the amounts, never the
+    client's or a provider's name, and isn't in search engines. It opens Stripe's page, which takes cards only,
+    so money can't arrive days later. Changing the tip closes the first page before opening another.
+  - **Paid** is something only the database can say (`settle_phone_payment`), in the same step that saves the sale,
+    once. Stripe's message, the owner's screen (every 3 seconds) and the client's page on return can each be
+    first, so a late or lost message doesn't matter.
+  - **One way to pay at a time.** Showing the code again, on any device, ends the earlier one. Finishing the ticket
+    another way, cancelling it or its appointment, and deleting the shop close Stripe's page first. If the client
+    had already paid, the sale is saved and the other action is refused. If Stripe can't be asked, nothing
+    changes and the owner is told. A wait ends by itself about half an hour after the page opened.
+  - **Money that can't become a sale**, for example because the appointment was checked out meanwhile, goes back in
+    full, and the shop gets the fee back.
+  - **Refunds and voids** of a phone sale go back to the card. They're saved first, then sent, once each; the fee
+    isn't returned. At most what was paid by phone goes back that way; the shop hands back the rest. Until
+    Stripe has taken a refund, the Sales tab says so on every day and offers to try again. A shop can't be
+    deleted while a client is still owed money.
+  - Day totals, the month's profit and both files show the method and the fee (R32, R33). The demo has no pay by
+    phone.
+
 ## Architecture and deliverables
 
 A TanStack Start (React 19) app, built with Vite and run with Bun, and hosted
@@ -684,6 +712,10 @@ editor.
   and dialogs (browser, full). Whether the address bar still hides the top can only be seen on a phone.
 - **Payment links (R37):** which links are accepted, refused and rebuilt, and the amount in each (unit);
   saving, paying by code, a split, a refund, and who is refused (`e2e/full/payment-links.spec.ts`).
+- **Pay by phone (R38):** the tip and the totals (unit); one sale however often it's reported, what the server
+  may change, and refunds owed (database, `99_phone_payments.sql`); owner and client side by side, a lost
+  message, cancelling, a page that expires, refunds that fail, and who is refused
+  (`e2e/full/phone-payments.spec.ts`).
 - **Demo (R35):** the records on six dates, among them a leap day and clock changes, their story, and that
   Sales and analytics agree to the cent (unit); no request to a real service, every button, the tour by
   itself and with mouse and keyboard, pausing, motion turned off, every note beside its part on a

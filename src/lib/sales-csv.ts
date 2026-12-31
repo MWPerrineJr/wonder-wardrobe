@@ -48,6 +48,7 @@ const COLUMNS: Column[] = [
   ["Venmo", (s) => paidBy(s, "venmo")],
   ["PayPal", (s) => paidBy(s, "paypal")],
   ["Square", (s) => paidBy(s, "square")],
+  ["Pay by phone", (s) => paidBy(s, "phone")],
 ];
 
 export function salesCsv(sales: readonly CsvSale[], timeZone: string): string {

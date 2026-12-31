@@ -8,6 +8,7 @@ import {
   type RefundOutcome,
 } from "@/lib/cancellation";
 import { dbError } from "@/lib/db-error";
+import { endPhoneWaits } from "@/lib/phone-payment-stripe.server";
 import { storedPaymentMode, type StripeEnv } from "@/lib/payments-env";
 import { createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import { removeBookingFromCalendar } from "@/server/googleCalendar.server";
@@ -39,6 +40,8 @@ export async function cancelBooking(
   bookingId: string,
   cancelledBy: "customer" | "shop",
 ): Promise<CancellationResult> {
+  // First: if the client has just paid by phone, the sale is saved and the database refuses this.
+  await endPhoneWaits(admin, { bookingId });
   const booking = await markCancelled(admin, bookingId, cancelledBy);
   await removeBookingFromCalendar(booking.provider_id, booking.google_event_id);
 

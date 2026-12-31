@@ -6,7 +6,8 @@ import { toShopDate } from "./booking-time.ts";
 import { csvText, dollars, itemLabel, safeText } from "./csv.ts";
 import { CATEGORY_NAMES, type ExpenseCategory } from "./expense-categories.ts";
 import { METHOD_NAMES } from "./sale-labels.ts";
-import type { PaymentMethod } from "./sale-totals.ts";
+import type { SaleMethod } from "./sale-totals.ts";
+import type { PhoneFee } from "./day-totals.ts";
 import { KIND_NAMES } from "./sales-csv.ts";
 
 export type AccountantRecords = {
@@ -26,6 +27,8 @@ export type AccountantRecords = {
     paid_at: string | null;
     refunded_at: string | null;
   }[];
+  /** Taken from each payment by phone. The money itself is in the sales. */
+  phoneFees: readonly PhoneFee[];
   expenses: readonly {
     expense_date: string;
     category: string;
@@ -68,6 +71,9 @@ export function accountantCsv(
   const entries = [
     ...records.payments.flatMap((payment) => paymentEntries(payment, timeZone)),
     ...records.sales.map(saleEntry),
+    ...records.phoneFees.map((fee) =>
+      feeEntry(toShopDate(fee.paid_at, timeZone), fee.processing_fee_cents),
+    ),
     ...records.expenses.map(expenseEntry),
   ].sort((a, b) => a.date.localeCompare(b.date));
   return { csv: csvText([HEADINGS, ...entries.map(cells)]), count: entries.length };
@@ -78,7 +84,7 @@ function saleEntry(sale: AccountantRecords["sales"][number]): Entry {
     date: sale.shop_date,
     type: KIND_NAMES[sale.kind] ?? sale.kind,
     details: sale.items.map(itemLabel).join("; "),
-    paidWith: sale.payments.map((p) => METHOD_NAMES[p.method as PaymentMethod]).join(" + "),
+    paidWith: sale.payments.map((p) => METHOD_NAMES[p.method as SaleMethod]).join(" + "),
     amountCents: sale.due_cents,
     taxCents: sale.tax_cents,
     tipCents: sale.tip_cents,
@@ -97,12 +103,7 @@ function paymentEntries(payment: AccountantRecords["payments"][number], timeZone
       amountCents: payment.amount_paid_cents,
     });
     if (payment.processing_fee_cents) {
-      entries.push({
-        date,
-        type: "Processing fee",
-        paidTo: "Stripe",
-        amountCents: -payment.processing_fee_cents,
-      });
+      entries.push(feeEntry(date, payment.processing_fee_cents));
     }
   }
   if (payment.refunded_at && payment.refunded_cents > 0) {
@@ -114,6 +115,10 @@ function paymentEntries(payment: AccountantRecords["payments"][number], timeZone
     });
   }
   return entries;
+}
+
+function feeEntry(date: string, feeCents: number): Entry {
+  return { date, type: "Processing fee", paidTo: "Stripe", amountCents: -feeCents };
 }
 
 function expenseEntry(expense: AccountantRecords["expenses"][number]): Entry {

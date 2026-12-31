@@ -1,7 +1,8 @@
 import { formatMoney } from "./money.ts";
-import type { PaymentMethod } from "./sale-totals.ts";
+import type { SaleMethod } from "./sale-totals.ts";
 
-export const METHOD_NAMES: Record<PaymentMethod, string> = {
+export const METHOD_NAMES: Record<SaleMethod, string> = {
+  phone: "Pay by phone",
   cash: "Cash",
   own_card: "Own card reader",
   cash_app: "Cash App",

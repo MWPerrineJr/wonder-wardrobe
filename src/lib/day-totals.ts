@@ -1,5 +1,5 @@
 /** A day's money (spec R32). Voids and refunds are negative entries, so the sums just add. */
-import { PAYMENT_METHODS, type PaymentMethod } from "./sale-totals.ts";
+import { PAYMENT_METHODS, type SaleMethod } from "./sale-totals.ts";
 
 export type DayEntry = {
   kind: string;
@@ -29,6 +29,9 @@ export type OnlineBooking = {
   payment_status: string;
 };
 
+/** Our fee on one payment by phone. Its money is in the sale. */
+export type PhoneFee = { paid_at: string; processing_fee_cents: number };
+
 export type ProviderTotals = {
   name: string;
   servicesCents: number;
@@ -37,7 +40,7 @@ export type ProviderTotals = {
 };
 
 export type DayTotals = {
-  byMethod: Record<PaymentMethod | "online", number>;
+  byMethod: Record<SaleMethod | "online", number>;
   receivedCents: number;
   taxCents: number;
   tipsCents: number;
@@ -52,6 +55,7 @@ const SHOP_NAME = "Shop";
 export function dayTotals(
   entries: readonly DayEntry[],
   online: readonly OnlineBooking[],
+  phoneFees: readonly PhoneFee[] = [],
 ): DayTotals {
   const paidToday = online.filter((b) => b.paidToday);
   const onlineRefunds = sumOf(
@@ -59,13 +63,14 @@ export function dayTotals(
     (b) => b.refunded_cents,
   );
   const payments = entries.flatMap((entry) => entry.payments);
-  const paidBy = (method: PaymentMethod) =>
+  const paidBy = (method: SaleMethod) =>
     sumOf(
       payments.filter((p) => p.method === method),
       (p) => p.amount_cents,
     );
 
   const byMethod = {
+    phone: paidBy("phone"),
     cash: paidBy("cash"),
     own_card: paidBy("own_card"),
     cash_app: paidBy("cash_app"),
@@ -77,7 +82,8 @@ export function dayTotals(
   };
   return {
     byMethod,
-    receivedCents: sumOf(PAYMENT_METHODS, (method) => byMethod[method]) + byMethod.online,
+    receivedCents:
+      sumOf(PAYMENT_METHODS, (method) => byMethod[method]) + byMethod.phone + byMethod.online,
     taxCents: sumOf(entries, (e) => e.tax_cents),
     tipsCents: sumOf(entries, (e) => e.tip_cents),
     refundsCents:
@@ -86,7 +92,9 @@ export function dayTotals(
         entries.filter((e) => e.kind === "refund"),
         (e) => e.due_cents,
       ),
-    processingFeesCents: sumOf(paidToday, (b) => b.processing_fee_cents ?? 0),
+    processingFeesCents:
+      sumOf(paidToday, (b) => b.processing_fee_cents ?? 0) +
+      sumOf(phoneFees, (fee) => fee.processing_fee_cents),
     lateFeesKeptCents: sumOf(
       online.filter(keptLateFee),
       (b) => b.amount_paid_cents - b.refunded_cents,

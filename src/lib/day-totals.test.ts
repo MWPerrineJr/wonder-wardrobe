@@ -49,6 +49,7 @@ describe("dayTotals", () => {
   it("adds up each payment method, and the online deposit once", () => {
     const totals = dayTotals([SALE], [DEPOSIT]);
     assert.deepEqual(totals.byMethod, {
+      phone: 0,
       cash: 2_000,
       own_card: 4_699,
       cash_app: 0,
@@ -60,6 +61,15 @@ describe("dayTotals", () => {
     });
     assert.equal(totals.receivedCents, 7_949);
     assert.equal(totals.processingFeesCents, 67);
+  });
+
+  it("counts money paid by phone, and our fee on it", () => {
+    const payments = [{ method: "phone", amount_cents: 6_699 }];
+    const fees = [{ paid_at: "2026-12-24T18:00:00Z", processing_fee_cents: 225 }];
+    const totals = dayTotals([{ ...SALE, payments }], [DEPOSIT], fees);
+    assert.equal(totals.byMethod.phone, 6_699);
+    assert.equal(totals.receivedCents, 7_949);
+    assert.equal(totals.processingFeesCents, 292);
   });
 
   it("counts money paid to the shop's own payment apps", () => {

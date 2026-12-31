@@ -112,7 +112,7 @@ prepayments are recorded as money received.
 
 ## Settle before piece 1
 
-1. **Payment methods.** Decided 2026-12-23: checkout offers three. Pay by phone (a QR
+1. **Payment methods.** Decided 2026-12-23, built 2026-12-31 (spec R31, R37, R38): checkout offers three. Pay by phone (a QR
    code to a Stripe payment page, marked paid automatically); the owner's Cash App,
    Venmo or PayPal link as a QR code (the owner confirms); cash or the shop's own card
    reader (recorded only). Stripe's

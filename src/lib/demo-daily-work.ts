@@ -51,7 +51,16 @@ export function daySales(records: SampleRecords, date: string, today: string): D
   const online = onlineIn(records, (at) => toShopDate(at, ZONE) === date);
   const totals = dayTotals(entries, online);
   const closings = date < today ? closingsOf(entries, date, totals.byMethod.cash) : [];
-  return { date, today, timeZone: ZONE, totals, entries, corrections: [], closings };
+  return {
+    date,
+    today,
+    timeZone: ZONE,
+    totals,
+    entries,
+    corrections: [],
+    closings,
+    phoneOwed: { count: 0, cents: 0 },
+  };
 }
 
 function closingsOf(entries: SampleSale[], date: string, expected: number): DayClosing[] {
@@ -181,6 +190,7 @@ export function checkout({ providers }: SampleRecords): CheckoutContext {
     booking: null,
     // None: a code here would open a real person's payment page.
     paymentLinks: {},
+    canPayByPhone: false,
   };
 }
 
@@ -190,4 +200,4 @@ export const salesFile = ({ sales }: SampleRecords) => ({
 });
 
 export const accountantFile = ({ sales, bookings, expenses }: SampleRecords) =>
-  accountantCsv({ sales, payments: bookings, expenses }, ZONE);
+  accountantCsv({ sales, payments: bookings, phoneFees: [], expenses }, ZONE);

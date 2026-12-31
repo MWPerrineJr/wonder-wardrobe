@@ -32,14 +32,14 @@ const rows = (sales: CsvSale[]) => salesCsv(sales, "America/Chicago").trimEnd().
 describe("salesCsv", () => {
   it("has a heading row even with no sales", () => {
     assert.deepEqual(rows([]), [
-      "Date,Time,Type,Sale,Corrects sale,Items,Providers,Services and products,Discount,Cash discount,Tax,Tip,Tip for,Total,Paid online before,Cash,Own card reader,Other,Cash App,Venmo,PayPal,Square",
+      "Date,Time,Type,Sale,Corrects sale,Items,Providers,Services and products,Discount,Cash discount,Tax,Tip,Tip for,Total,Paid online before,Cash,Own card reader,Other,Cash App,Venmo,PayPal,Square,Pay by phone",
     ]);
   });
 
   it("writes one row for each sale, on the shop's clock", () => {
     assert.equal(
       rows([SALE])[1],
-      "2026-12-24,8:30 PM,Sale,sale-1,,Haircut; 2 x Beard oil,Sam,68.00,0.00,0.00,1.49,10.00,Sam,79.49,12.50,20.00,46.99,0.00,0.00,0.00,0.00,0.00",
+      "2026-12-24,8:30 PM,Sale,sale-1,,Haircut; 2 x Beard oil,Sam,68.00,0.00,0.00,1.49,10.00,Sam,79.49,12.50,20.00,46.99,0.00,0.00,0.00,0.00,0.00,0.00",
     );
   });
 
@@ -58,12 +58,16 @@ describe("salesCsv", () => {
     assert.match(row, /,-19\.49,/);
   });
 
-  it("has a column for each payment app", () => {
+  it("has a column for each payment app, and for pay by phone", () => {
     const payments = [
+      { method: "phone", amount_cents: 550 },
       { method: "cash_app", amount_cents: 6_000 },
       { method: "paypal", amount_cents: 699 },
     ];
-    assert.match(rows([{ ...SALE, payments }])[1], /,0\.00,0\.00,0\.00,60\.00,0\.00,6\.99,0\.00$/);
+    assert.match(
+      rows([{ ...SALE, payments }])[1],
+      /,0\.00,0\.00,0\.00,60\.00,0\.00,6\.99,0\.00,5\.50$/,
+    );
   });
 
   it("quotes commas, quotes and line breaks", () => {

@@ -6,7 +6,12 @@ import { accountantCsv } from "@/lib/accountant-csv";
 import { addDueExpenses, loadExpenses } from "@/lib/expenses.server";
 import { requireOwnedShop } from "@/lib/owned-shop.server";
 import { requireShopKind } from "@/lib/payments-request.server";
-import { loadPaidBookings, loadSales, shopTimeZone } from "@/lib/sales-records.server";
+import {
+  loadPaidBookings,
+  loadPhoneFees,
+  loadSales,
+  shopTimeZone,
+} from "@/lib/sales-records.server";
 
 /**
  * All the shop's money as one file. An offline shop's owner can still take their records
@@ -20,11 +25,12 @@ export const getAccountantFile = createServerFn({ method: "POST" })
     await requireOwnedShop(supabase, userId, data.shopId);
     await requireShopKind(data.shopId);
     await addDueExpenses(data.shopId);
-    const [sales, payments, expenses, timeZone] = await Promise.all([
+    const timeZone = await shopTimeZone(supabase, data.shopId);
+    const [sales, payments, phoneFees, expenses] = await Promise.all([
       loadSales(supabase, data.shopId),
       loadPaidBookings(supabase, data.shopId),
+      loadPhoneFees(data.shopId, timeZone),
       loadExpenses(supabase, data.shopId),
-      shopTimeZone(supabase, data.shopId),
     ]);
-    return accountantCsv({ sales, payments, expenses }, timeZone);
+    return accountantCsv({ sales, payments, phoneFees, expenses }, timeZone);
   });

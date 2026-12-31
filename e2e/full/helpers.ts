@@ -251,10 +251,19 @@ export async function fillSignUp(page: Page, email: string, fullName: string) {
 }
 
 /** Sends the app a signed event, exactly as Stripe would. */
-async function sendStripeEvent(type: string, object: Record<string, unknown>) {
+export async function sendStripeEvent(type: string, object: Record<string, unknown>, id?: string) {
+  const response = await postStripeEvent(type, object, id);
+  expect(await response.json()).toEqual({ received: true });
+}
+
+export async function postStripeEvent(
+  type: string,
+  object: Record<string, unknown>,
+  id = `evt_${randomUUID()}`,
+): Promise<Response> {
   const timestamp = Math.floor(Date.now() / 1000);
   const body = JSON.stringify({
-    id: `evt_${randomUUID()}`,
+    id,
     type,
     created: timestamp,
     data: { object },
@@ -262,11 +271,11 @@ async function sendStripeEvent(type: string, object: Record<string, unknown>) {
   const signature = createHmac("sha256", requiredEnv("PAYMENTS_SANDBOX_WEBHOOK_SECRET"))
     .update(`${timestamp}.${body}`)
     .digest("hex");
-  const response = await fetch(
-    `${requiredEnv("APP_URL")}/api/public/payments/webhook?env=sandbox`,
-    { method: "POST", body, headers: { "stripe-signature": `t=${timestamp},v1=${signature}` } },
-  );
-  expect(await response.json()).toEqual({ received: true });
+  return fetch(`${requiredEnv("APP_URL")}/api/public/payments/webhook?env=sandbox`, {
+    method: "POST",
+    body,
+    headers: { "stripe-signature": `t=${timestamp},v1=${signature}` },
+  });
 }
 
 export async function sendSubscriptionEvent(options: {
@@ -356,6 +365,15 @@ export function injectFault(
     | "plan-on-trial"
     // As on a database that doesn't have the table yet.
     | "contacts-lookup-fails"
+    // The client has paid on their phone (by phone payment id).
+    | "phone-paid"
+    // Stripe can't be asked about this phone payment's page.
+    | "phone-page-unreachable"
+    // Stripe refuses to refund this payment (by payment id), until it doesn't.
+    | "refund-fails"
+    | "refund-works-again"
+    // Stripe takes the first refund of this payment, then marks it failed.
+    | "refund-ends-failed"
     // The owner paid, but Stripe's message hasn't reached the app.
     | "plan-paid-in-stripe",
   id: string,
