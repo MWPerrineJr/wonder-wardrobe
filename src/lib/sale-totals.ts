@@ -40,7 +40,17 @@ export type SaleTotals = {
   lines: LineTotals[];
 };
 
-export type PaymentMethod = "cash" | "own_card" | "other";
+/** What an owner can say a sale was paid with. */
+export const PAYMENT_METHODS = [
+  "cash",
+  "own_card",
+  "cash_app",
+  "venmo",
+  "paypal",
+  "square",
+  "other",
+] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export type SalePayment = { method: PaymentMethod; amountCents: number };
 
 const THOUSANDTHS_PER_WHOLE = 100_000;

@@ -10,6 +10,7 @@ import { addDays, formatShopTime } from "@/lib/booking-time";
 import type { DaySales } from "@/lib/daily-totals.functions";
 import { formatMoney } from "@/lib/money";
 import { parseMoney } from "@/lib/money-input";
+import { PAYMENT_APPS } from "@/lib/payment-links";
 import { METHOD_NAMES, signedMoney } from "@/lib/sale-labels";
 import type { PaymentMethod } from "@/lib/sale-totals";
 
@@ -106,6 +107,9 @@ function TotalsCard({ totals }: { totals: DaySales["totals"] }) {
           rows={[
             [METHOD_NAMES.cash, byMethod.cash],
             [METHOD_NAMES.own_card, byMethod.own_card],
+            ...PAYMENT_APPS.filter(({ app }) => byMethod[app] !== 0).map(
+              ({ app, name }): [string, number] => [name, byMethod[app]],
+            ),
             [METHOD_NAMES.other, byMethod.other],
             ["Paid online", byMethod.online],
           ]}
@@ -350,8 +354,8 @@ function RefundDialog({
       <DialogContent>
         <DialogTitle>Refund</DialogTitle>
         <DialogDescription>
-          Choose what to give back. This records the refund: hand over the cash, or refund the card
-          on your own reader.
+          Choose what to give back. This records the refund: hand over the cash, refund the card on
+          your own reader, or send it back in your payment app.
           {sale.deposit_cents > 0 &&
             ` ${formatMoney(sale.deposit_cents)} of this sale was paid online. You give that part back yourself too: it isn't returned through Stripe.`}
         </DialogDescription>

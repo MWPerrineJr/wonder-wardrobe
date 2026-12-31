@@ -78,6 +78,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
       const expenses = await load("/src/lib/expenses.functions.ts");
       const month = await load("/src/lib/month-totals.functions.ts");
       const accountant = await load("/src/lib/accountant-file.functions.ts");
+      const links = await load("/src/lib/payment-links.functions.ts");
       const contacts = await load("/src/lib/client-contacts.functions.ts");
       const requestId = crypto.randomUUID();
       const expense = { shopId, amountCents: 100, category: "rent", supplier: "" };
@@ -115,6 +116,10 @@ test("on a live address, payment and booking actions refuse a test shop", async 
               payments: [{ method: "cash", amountCents: 4000 }],
               expectedDueCents: 4000,
             },
+          }),
+        savePaymentLinks: () =>
+          links.savePaymentLinks({
+            data: { shopId, links: { cash_app: "$x", venmo: "", paypal: "", square: "" } },
           }),
         getDaySales: () => totals.getDaySales({ data: { shopId } }),
         voidSale: () => totals.voidSale({ data: correction }),
@@ -169,6 +174,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
     acceptCurrentProcessingFee: `threw ${REFUSED}`,
     getCheckout: `threw ${REFUSED}`,
     completeSale: `threw ${REFUSED}`,
+    savePaymentLinks: `threw ${REFUSED}`,
     getDaySales: `threw ${REFUSED}`,
     voidSale: `threw ${REFUSED}`,
     refundSale: `threw ${REFUSED}`,

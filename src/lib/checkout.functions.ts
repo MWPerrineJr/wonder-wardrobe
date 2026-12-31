@@ -11,6 +11,8 @@ import {
   type CheckoutBooking,
 } from "@/lib/checkout.server";
 import { dbError } from "@/lib/db-error";
+import type { PaymentLinks } from "@/lib/payment-links";
+import { loadPaymentLinks } from "@/lib/payment-links.server";
 import {
   isPaidInCash,
   paymentsMatch,
@@ -24,6 +26,7 @@ export type CheckoutContext = {
   services: { id: string; name: string; price_cents: number }[];
   providers: { id: string; display_name: string; is_active: boolean }[];
   booking: CheckoutBooking | null;
+  paymentLinks: PaymentLinks;
 };
 
 /** What the ticket needs: prices, team, tax and the appointment. */
@@ -35,12 +38,13 @@ export const getCheckout = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<CheckoutContext> => {
     const { supabase, userId } = context;
     await requireCheckoutShop(supabase, userId, data.shopId);
-    const [settings, team, booking] = await Promise.all([
+    const [settings, team, booking, paymentLinks] = await Promise.all([
       loadSaleSettings(supabase, data.shopId),
       loadTeamAndServices(supabase, data.shopId),
       data.bookingId ? loadCheckoutBooking(supabase, data.shopId, data.bookingId) : null,
+      loadPaymentLinks(supabase, data.shopId),
     ]);
-    return { settings, ...team, booking };
+    return { settings, ...team, booking, paymentLinks };
   });
 
 /** Works the ticket out again from the server's own prices, then saves it in one step. */

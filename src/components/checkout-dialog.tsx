@@ -3,14 +3,17 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { PaymentCode } from "@/components/payment-code";
 import { useShopData } from "@/hooks/use-shop-data";
 import type { CheckoutContext } from "@/lib/checkout.functions";
 import { formatMoney } from "@/lib/money";
 import type { CheckoutLine } from "@/lib/checkout.schemas";
 import { parseMoney } from "@/lib/money-input";
+import { PAYMENT_APPS, type PaymentApp } from "@/lib/payment-links";
 import { METHOD_NAMES, signedMoney } from "@/lib/sale-labels";
 import {
   isPaidInCash,
+  PAYMENT_METHODS,
   paymentsMatch,
   saleTotals,
   type PaymentMethod,
@@ -19,7 +22,9 @@ import {
   type TicketLine,
 } from "@/lib/sale-totals";
 
-const METHODS = Object.keys(METHOD_NAMES) as PaymentMethod[];
+const APPS = PAYMENT_APPS.map(({ app }) => app);
+const isApp = (method: PaymentMethod | "split" | null): method is PaymentApp =>
+  APPS.some((app) => app === method);
 
 const inputClass =
   "bg-surface-container border border-border-subtle rounded px-3 py-2 text-on-surface focus:border-primary focus:outline-none";
@@ -84,7 +89,9 @@ function TicketForm({
 }) {
   const qc = useQueryClient();
   const shopData = useShopData();
-  const { booking } = context;
+  const { booking, paymentLinks } = context;
+  // An app is offered once the shop has saved its link.
+  const methods = PAYMENT_METHODS.filter((m) => !isApp(m) || paymentLinks[m]);
   // One per ticket: pressing Finish again after a lost connection can't sell it twice.
   const [requestId] = useState(() => crypto.randomUUID());
   const [lines, setLines] = useState<Line[]>(() =>
@@ -97,6 +104,10 @@ function TicketForm({
   const [split, setSplit] = useState<Record<PaymentMethod, string>>({
     cash: "",
     own_card: "",
+    cash_app: "",
+    venmo: "",
+    paypal: "",
+    square: "",
     other: "",
   });
 
@@ -111,7 +122,7 @@ function TicketForm({
   const ticket = (paidInCash: boolean) =>
     ticketTotals(priced, discountCents, tipCents, paidInCash, context);
 
-  const splitPayments = METHODS.map((m) => ({ method: m, amountCents: parseMoney(split[m]) }));
+  const splitPayments = methods.map((m) => ({ method: m, amountCents: parseMoney(split[m]) }));
   const splitIsValid = splitPayments.every((p) => p.amountCents !== null);
   const typedPayments = splitPayments.filter((p): p is SalePayment => Boolean(p.amountCents));
   const totals = ticket(method === "split" ? isPaidInCash(typedPayments) : method === "cash");
@@ -257,7 +268,7 @@ function TicketForm({
           <legend className="font-label-md text-label-md text-on-surface-variant mb-2">
             Paid with
           </legend>
-          {[...METHODS, "split" as const].map((m) => (
+          {[...methods, "split" as const].map((m) => (
             <button
               key={m}
               type="button"
@@ -279,7 +290,7 @@ function TicketForm({
       )}
       {method === "split" && (
         <div className="grid grid-cols-3 gap-2">
-          {METHODS.map((m) => (
+          {methods.map((m) => (
             <AmountInput
               key={m}
               label={`${METHOD_NAMES[m]} ($)`}
@@ -290,6 +301,14 @@ function TicketForm({
         </div>
       )}
 
+      {ready &&
+        payments.map(({ method: app, amountCents }) => {
+          const link = isApp(app) && paymentLinks[app];
+          return link ? (
+            <PaymentCode key={app} app={app} link={link} amountCents={amountCents} />
+          ) : null;
+        })}
+
       {/* Stays in reach while a long ticket scrolls behind it. */}
       <div className="sticky bottom-0 bg-background pt-3 pb-6 flex flex-col gap-2">
         {problem && <p className="text-error text-label-md">{problem}</p>}
@@ -298,7 +317,9 @@ function TicketForm({
           disabled={!ready || finish.isPending}
           className="bg-primary text-on-primary rounded-lg px-5 py-3 font-label-md font-bold disabled:opacity-50"
         >
-          {finish.isPending ? "Saving…" : `Finish sale: ${formatMoney(Math.max(0, due))}`}
+          {finish.isPending
+            ? "Saving…"
+            : `${isApp(method) && due > 0 ? "I got it" : "Finish sale"}: ${formatMoney(Math.max(0, due))}`}
         </button>
       </div>
     </form>
