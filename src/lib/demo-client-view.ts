@@ -5,7 +5,7 @@ import { addDays, toInstant } from "./booking-time.ts";
 import type { BookingContext, CreateBookingResult } from "./booking.functions.ts";
 import { DEFAULT_CANCELLATION_POLICY } from "./cancellation.ts";
 import type { SampleRecords } from "./demo-shop.ts";
-import { DEPOSIT_PERCENT, HOURS, SAMPLE_SHOP, SERVICES } from "./demo-story.ts";
+import { BARBER, DEPOSIT_PERCENT, HOURS, SAMPLE_SHOP, SERVICES } from "./demo-story.ts";
 import { freeSlotTimes, toMinutes } from "./slot-grid.ts";
 import type { SurveyInviteView } from "./survey.functions.ts";
 
@@ -13,7 +13,7 @@ const ZONE = SAMPLE_SHOP.timezone;
 const THIS_YEAR = 2;
 const LOOK_AHEAD_DAYS = 14;
 
-type Choice = { serviceId: string; providerId: string | null; date: string };
+type Choice = { serviceId: string; date: string };
 
 const SHOP_PAGE: Omit<BookingContext, "providers"> = {
   shop: {
@@ -38,9 +38,12 @@ const SHOP_PAGE: Omit<BookingContext, "providers"> = {
 
 export const bookingContext = ({ providers }: SampleRecords): BookingContext => ({
   ...SHOP_PAGE,
-  providers: providers
-    .map(({ id, display_name }) => ({ id, display_name, avatar_url: null, specialties: [] }))
-    .sort((a, b) => a.display_name.localeCompare(b.display_name)),
+  providers: providers.map(({ id, display_name }) => ({
+    id,
+    display_name,
+    avatar_url: null,
+    specialties: [],
+  })),
 });
 
 const serviceOf = (serviceId: string) => SHOP_PAGE.services.find(({ id }) => id === serviceId)!;
@@ -67,7 +70,7 @@ export function openSlots(records: SampleRecords, choice: Choice, now: Date) {
         holdExpiresAt: null,
       })),
     activeProviderCount: records.providers.length,
-    providerId: choice.providerId,
+    providerId: BARBER.id,
   });
   return { slots, closed: false };
 }
@@ -76,14 +79,12 @@ export function openSlots(records: SampleRecords, choice: Choice, now: Date) {
 export function firstBookingDate(records: SampleRecords, today: string, now: Date): string {
   const serviceId = SHOP_PAGE.services[0]!.id;
   const days = Array.from({ length: LOOK_AHEAD_DAYS }, (_, i) => addDays(today, i + 1));
-  const hasTimes = (date: string) =>
-    openSlots(records, { serviceId, providerId: null, date }, now).slots.length > 0;
+  const hasTimes = (date: string) => openSlots(records, { serviceId, date }, now).slots.length > 0;
   return days.find(hasTimes) ?? days[0]!;
 }
 
 /** The confirmation a real client would get. Nothing is kept, and there's nothing to pay. */
 export function book(
-  { providers }: SampleRecords,
   choice: Choice & {
     time: string;
     customerName: string;
@@ -93,7 +94,6 @@ export function book(
 ): CreateBookingResult {
   const { id, name, duration_minutes, price_cents } = serviceOf(choice.serviceId);
   const start = toInstant(choice.date, choice.time, ZONE);
-  const provider = providers.find((p) => p.id === choice.providerId);
   return {
     booking: {
       id: "sample-booking",
@@ -105,7 +105,7 @@ export function book(
       customer_phone: choice.customerPhone,
       notes: choice.notes ?? null,
       service: { id, name, duration_minutes },
-      provider: provider ? { id: provider.id, display_name: provider.display_name } : null,
+      provider: { id: BARBER.id, display_name: BARBER.name },
       shop: { id: SAMPLE_SHOP.id, name: SAMPLE_SHOP.name, slug: SAMPLE_SHOP.slug },
     },
     checkoutUrl: null,

@@ -274,9 +274,9 @@ test("sales by service and provider are what the tickets charged, each counted o
   expect(await cells("Test Cut")).toEqual(["$152", "$74.67", "4", "$38", "1.5"]);
   expect(await cells("Products")).toEqual(["$32", "—", "4", "$8", "—"]);
   expect(await cells("Oil")).toEqual(["$32", "—", "4", "$8", "—"]);
-  expect(await cells("Test Provider")).toEqual(["$184", "$74.67", "4", "$46", "—", "1.5"]);
   await expect(page.getByText("Test Cut brought in the most, $152.")).toBeVisible();
-  await expect(page.getByText("Test Provider brought in all of it, $184.")).toBeVisible();
+  // With one barber there is nobody to compare.
+  await expect(page.getByRole("heading", { name: "Sales by provider" })).toHaveCount(0);
 
   // The file holds the same figures, and nobody's name but the provider's.
   const download = page.waitForEvent("download");
@@ -450,6 +450,8 @@ test("the AI briefing is written again when sales move between providers", async
   await giveToSecond(visits[1]!.id);
   await openBriefing();
   expect(briefingRequests(name)).toHaveLength(2);
+  await page.goto("/owner/analytics");
+  await expect(page.getByRole("heading", { name: "Sales by provider" })).toBeVisible();
 });
 
 const ANALYTICS = ["/src/lib/analytics.functions.ts", "getShopAnalytics"] as const;

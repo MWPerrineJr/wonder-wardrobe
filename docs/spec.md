@@ -157,7 +157,8 @@ or explicitly accepted before Build. -->
   Extras on a ticket count for the appointment's own service and provider. A ticket without an
   appointment has no time, so it isn't in it, and the page says so.
   Booked revenue and the overall average ticket stay at list prices.
-  The tables of services and providers sort by any column. On a phone they show the name, sales and money
+  Sales by provider, here and on a day's Sales (R31), only show when more than one provider sold
+  something, as with a former one. The tables of services and providers sort by any column. On a phone they show the name, sales and money
   per hour, and the rest when it's held sideways.
   The owner can download these figures as a CSV file: a row for each service, product and provider,
   with the dates in it. It's made from what the page shows, so the two can't differ. It has no
@@ -513,7 +514,7 @@ Each needs a test.
 
 ### Demo
 
-- **R35 The demo.** `/demo` shows "The Sample Chair", a made-up barbershop, on the app's own analytics,
+- **R35 The demo.** `/demo` shows "The Sample Chair", a made-up barbershop with one barber, on the app's own analytics,
   sales, profit, expenses and clients screens, and on the two a shop's client sees, its page with
   booking and the survey, to anyone, without signing in. Its records cover the last 36 months up to today and are the
   same for everyone on the same day. They're made and added up in the browser, by the code the server

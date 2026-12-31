@@ -9,7 +9,7 @@ import type { ContactRow } from "./client-contacts.ts";
 import type { DaySales } from "./daily-totals.functions.ts";
 import {
   AREA_CODES,
-  BARBERS,
+  BARBER,
   demand,
   DEPOSIT_PERCENT,
   EXTRAS_AFTER_MONTHS,
@@ -24,12 +24,10 @@ import {
   SAMPLE_SHOP,
   SERVICES,
   TAX_RATE_THOUSANDTHS,
-  WAGES_SHARE,
   yearOf,
-  type Barber,
   type Service,
 } from "./demo-story.ts";
-import { addMonths, lastDayOf, monthOf } from "./months.ts";
+import { addMonths, monthOf } from "./months.ts";
 import { processingFeeCents } from "./processing-fee.ts";
 import { toMinutes } from "./slot-grid.ts";
 
@@ -109,7 +107,6 @@ type Client = {
   email: string | null;
   phone: string;
   walkIn: boolean;
-  barber: Barber;
   daysBetween: number;
   favourite: Service;
   visits: number;
@@ -166,16 +163,15 @@ class Simulation {
     expenses: [],
     hours: HOURS,
     services: SERVICES.map(({ id, name }) => ({ id, name })),
-    providers: BARBERS.map(({ id, name }) => ({ id, display_name: name, is_active: true })),
+    providers: [{ id: BARBER.id, display_name: BARBER.name, is_active: true }],
   };
   private readonly random = seededRandom(SEED);
   private readonly nowMs: number;
   private readonly clients: Client[] = [];
-  /** Who wants to come, by barber, longest waiting first. */
-  private readonly waiting = new Map<string, Client[]>(BARBERS.map((b) => [b.id, []]));
+  /** Who wants to come, longest waiting first. */
+  private readonly waiting: Client[] = [];
   /** Who wants to come from a day on, by its index. */
   private readonly dueOn = new Map<number, Client[]>();
-  private readonly wages = new Map<string, number>();
 
   constructor(now: Date) {
     this.nowMs = now.getTime();
@@ -183,12 +179,9 @@ class Simulation {
 
   run(): SampleRecords {
     for (const day of shopDays(new Date(this.nowMs))) {
-      for (const client of this.dueOn.get(day.index) ?? []) {
-        this.waiting.get(client.barber.id)!.push(client);
-      }
+      this.waiting.push(...(this.dueOn.get(day.index) ?? []));
       if (day.ahead <= 0) this.addExpenses(day);
       this.openShop(day);
-      if (day.ahead <= 0) this.payWages(day);
     }
     this.records.bookings.sort((a, b) => a.starts_at.localeCompare(b.starts_at));
     this.records.sales.sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -199,24 +192,22 @@ class Simulation {
   private openShop(day: Day) {
     if (HOURS[day.weekday]!.is_closed || HOLIDAYS.includes(day.date.slice(5))) return;
     if (day.ahead <= 0 && day.ahead > -CONTACTS_FOR_DAYS) this.contactClients(day);
-    for (const barber of BARBERS) {
-      if (day.monthsOpen >= barber.joinedAfterMonths) this.fillChair(day, barber);
-    }
+    this.fillChair(day);
   }
 
-  private fillChair(day: Day, barber: Barber) {
+  private fillChair(day: Day) {
     const hours = HOURS[day.weekday]!;
     const close = toMinutes(hours.close_time);
     let minute = toMinutes(hours.open_time);
     while (minute < close) {
       const chance =
-        demand({ ...day, hour: Math.floor(minute / 60), barber }) *
+        demand({ ...day, hour: Math.floor(minute / 60) }) *
         (1 - Math.max(day.ahead, 0) * FURTHER_AHEAD);
       const isTaken = this.random() < chance;
-      const client = isTaken ? this.nextClient(day, barber) : null;
+      const client = isTaken ? this.nextClient(day) : null;
       const service = client ? this.chooseService(client) : null;
       if (!client || !service || minute + service.minutes > close) {
-        if (client) this.waiting.get(barber.id)!.unshift(client);
+        if (client) this.waiting.unshift(client);
         minute += FREE_STEP_MINUTES;
         continue;
       }
@@ -225,25 +216,20 @@ class Simulation {
     }
   }
 
-  private nextClient(day: Day, barber: Barber): Client {
-    if (this.random() < NEW_SHARE) return this.newClient(barber);
-    return (
-      this.waiting.get(barber.id)!.shift() ??
-      this.earlyClient(day, barber) ??
-      this.newClient(barber)
-    );
+  private nextClient(day: Day): Client {
+    if (this.random() < NEW_SHARE) return this.newClient();
+    return this.waiting.shift() ?? this.earlyClient(day) ?? this.newClient();
   }
 
-  private earlyClient(day: Day, barber: Barber): Client | null {
+  private earlyClient(day: Day): Client | null {
     for (let index = day.index + 1; index <= day.index + DAYS_EARLY; index += 1) {
-      const due = this.dueOn.get(index) ?? [];
-      const found = due.findIndex((client) => client.barber.id === barber.id);
-      if (found !== -1) return due.splice(found, 1)[0]!;
+      const client = this.dueOn.get(index)?.shift();
+      if (client) return client;
     }
     return null;
   }
 
-  private newClient(barber: Barber): Client {
+  private newClient(): Client {
     const { random } = this;
     const number = this.clients.length;
     const first = pick(FIRST_NAMES, random);
@@ -256,7 +242,6 @@ class Simulation {
       email: walkIn ? null : `${first}.${last}${number}@example.com`.toLowerCase(),
       phone: `(${areaCode}) 555-01${String(number % 100).padStart(2, "0")}`,
       walkIn,
-      barber,
       daysBetween: 14 + Math.floor(random() * 25),
       favourite:
         SERVICES[
@@ -297,7 +282,7 @@ class Simulation {
       status: isOver ? outcome : "confirmed",
       price_cents: service.dollars[yearOf(day.monthsOpen)] * 100,
       service_id: service.id,
-      provider_id: client.barber.id,
+      provider_id: BARBER.id,
       // A walk-in's booking belongs to the owner's account, as in the app.
       customer_id: client.walkIn ? OWNER_LOGIN : client.id,
       customer_name: client.name,
@@ -374,7 +359,6 @@ class Simulation {
     booking: SampleBooking,
     sold: {
       day: Day;
-      client: Client;
       service: Service;
       endMs: number;
       tip: number;
@@ -383,8 +367,7 @@ class Simulation {
       cash: boolean;
     },
   ) {
-    const { barber } = sold.client;
-    const by = { provider_id: barber.id, provider_name: barber.name, quantity: 1 };
+    const by = { provider_id: BARBER.id, provider_name: BARBER.name, quantity: 1 };
     const cents = booking.price_cents;
     const saleId = `sale-${this.records.sales.length}`;
     const line = (position: number) => ({
@@ -427,14 +410,13 @@ class Simulation {
       due_cents: due,
       tax_cents: taxCents,
       tip_cents: tip,
-      tip_provider_id: barber.id,
-      tip_provider_name: barber.name,
+      tip_provider_id: BARBER.id,
+      tip_provider_name: BARBER.name,
       items,
       payments: [{ method: sold.cash ? "cash" : "own_card", amount_cents: due }],
     };
     booking.sales.push(sale);
     this.records.sales.push(sale);
-    this.wages.set(barber.id, (this.wages.get(barber.id) ?? 0) + cents * WAGES_SHARE + tip);
   }
 
   /** Sent the day after, and answered some hours later. */
@@ -510,20 +492,6 @@ class Simulation {
     for (const { category, supplier, day: dayOfMonth, dollars } of MONTHLY_EXPENSES) {
       if (Number(day.date.slice(8)) !== dayOfMonth) continue;
       this.addExpense(day, category, supplier, dollars[yearOf(day.monthsOpen)] * 100);
-    }
-  }
-
-  /**
-   * On Saturdays, and on the last day of a month, so wages fall in the month they were earned.
-   * The owner is the first barber and takes no wages.
-   */
-  private payWages(day: Day) {
-    const isPayday = day.weekday === 6 || day.date === lastDayOf(monthOf(day.date));
-    if (!isPayday || day.startMs + 17 * HOUR_MS > this.nowMs) return;
-    for (const { id, name } of BARBERS.slice(1)) {
-      const cents = Math.round(this.wages.get(id) ?? 0);
-      this.wages.set(id, 0);
-      if (cents > 0) this.addExpense(day, "wages", name, cents);
     }
   }
 

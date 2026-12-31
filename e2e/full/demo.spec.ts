@@ -44,13 +44,14 @@ test("a visitor who isn't signed in sees the sample shop's numbers, labelled as 
     "What's driving your numbers",
     "Kept and lost appointments",
     "Sales by service",
-    "Sales by provider",
     "How full each hour is",
     "Ratings",
     "Do new clients come back?",
   ]) {
     await expect(page.getByRole("heading", { name })).toBeVisible();
   }
+  // One barber, so there is nobody to compare.
+  await expect(page.getByRole("heading", { name: "Sales by provider" })).toHaveCount(0);
   await expect(page.getByText("A sample, written for this demo.")).toBeVisible();
   await expect(page.getByText(/couldn't load/)).toHaveCount(0);
   const trial = page.getByRole("link", { name: "Start your free trial" }).first();
@@ -231,7 +232,7 @@ test("a visitor can book like a client, up to the confirmation, and nothing is b
   await expect(booking.locator("input[type=date]")).toHaveValue("2026-12-31");
   await expect(booking.getByRole("link", { name: /sign in/i })).toHaveCount(0);
 
-  await expect(booking.getByText("With Dana Whitlock")).toBeVisible();
+  await expect(booking.getByText("With Marcus Bell")).toBeVisible();
   await booking.getByRole("button", { name: /^Haircut 30 mins/ }).click();
   await booking.locator("input[type=date]").fill("2027-01-03");
   await expect(booking.getByText("The shop is closed on this day.")).toBeVisible();
@@ -246,7 +247,7 @@ test("a visitor can book like a client, up to the confirmation, and nothing is b
   await expect(
     booking.getByText("This is a demo, so nothing was booked or charged."),
   ).toBeInViewport();
-  await expect(booking.getByText(/^Dana Whitlock • \$32/)).toBeVisible();
+  await expect(booking.getByText(/^Marcus Bell • \$32/)).toBeVisible();
   await booking.getByRole("button", { name: "View my bookings" }).click();
   await expect(page.getByText("In your own shop, this opens the client's bookings.")).toBeVisible();
   await booking.getByRole("button", { name: "Add to calendar" }).click();
@@ -293,6 +294,23 @@ test("links between the screens open the demo's own, also the second time", asyn
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(page.locator("#clients")).not.toBeInViewport();
   await menu.getByRole("link", { name: "Clients", exact: true }).click();
+  await expect(page.getByLabel("Search clients")).toBeInViewport();
+});
+
+test("a menu link followed twice, while the page still moves, gets there", async ({ page }) => {
+  await page.goto("/demo?tour=off#clients");
+  await expect(page.getByLabel("Search clients")).toBeInViewport({ timeout: 15_000 });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(page.locator("#clients")).not.toBeInViewport();
+  await page
+    .getByRole("navigation", { name: "Demo" })
+    .getByRole("link", { name: "Clients", exact: true })
+    .evaluate(async (link: HTMLAnchorElement) => {
+      const startedAt = window.scrollY;
+      link.click();
+      while (window.scrollY === startedAt) await new Promise(requestAnimationFrame);
+      link.click();
+    });
   await expect(page.getByLabel("Search clients")).toBeInViewport();
 });
 
@@ -548,7 +566,7 @@ test("the demo opens within 3 seconds on a slow phone", async ({ page }) => {
     answers.daySales(answers.startAt.date);
     answers.monthExpenses();
     answers.clients();
-    answers.openSlots({ serviceId: "service-1", providerId: null, date: answers.startAt.date });
+    answers.openSlots({ serviceId: "service-1", date: answers.startAt.date });
     return performance.now() - started;
   });
   expect(calculated).toBeLessThan(3_000);

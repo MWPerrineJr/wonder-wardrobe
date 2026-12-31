@@ -85,9 +85,9 @@ describe("the sample shop's records", () => {
         assert.ok(share > 0.06 && share < 0.11, String(share));
       });
 
-      it("fit the opening hours, with one client at a time for each barber", () => {
+      it("fit the opening hours, with one client at a time", () => {
         const week = openDays(records.hours);
-        const lastEnd = new Map<string, string>();
+        let lastEnd = "";
         for (const b of bookings.filter((b) => b.status !== "cancelled")) {
           const day = week[shopWeekdayAndHour(b.starts_at, ZONE).weekday]!;
           const clock = (at: string) =>
@@ -97,8 +97,8 @@ describe("the sample shop's records", () => {
           assert.ok(!day.closed, b.starts_at);
           assert.ok(clock(b.starts_at) >= day.openMinute, b.starts_at);
           assert.ok(clock(b.ends_at) <= day.closeMinute, b.ends_at);
-          assert.ok(b.starts_at >= (lastEnd.get(b.provider_id!) ?? ""), `${b.id} overlaps`);
-          lastEnd.set(b.provider_id!, b.ends_at);
+          assert.ok(b.starts_at >= lastEnd, `${b.id} overlaps`);
+          lastEnd = b.ends_at;
         }
       });
 
@@ -115,6 +115,12 @@ describe("the sample shop's records", () => {
         assert.ok(expenses.every((e) => e.expense_date <= toShopDate(now, ZONE)));
         const upcoming = bookings.filter((b) => new Date(b.ends_at) > now);
         assert.ok(upcoming.every((b) => b.status === "confirmed" && b.sales.length === 0));
+      });
+
+      it("are the work of one barber, who pays themselves no wages", () => {
+        assert.equal(records.providers.length, 1);
+        assert.deepEqual([...new Set(bookings.map((b) => b.provider_id))], ["barber-1"]);
+        assert.ok(expenses.every((e) => e.category !== "wages"));
       });
 
       it("name nobody real", () => {

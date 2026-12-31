@@ -170,7 +170,7 @@ test("starter services show whole minutes and prices on a phone", async ({ page 
 test("the note under the capacity chart can be read in full on a phone", async ({ page }) => {
   await openDashboard(page);
   await page.goto("/owner/analytics");
-  const note = page.getByText(/Time off and past team changes aren't counted/);
+  const note = page.getByText(/Time off isn't counted/);
   await expect(note).toBeVisible();
   const box = await note.boundingBox();
   expect(box!.x + box!.width).toBeLessThanOrEqual(PHONE.width);
@@ -186,6 +186,21 @@ test("sales per hour can be read on a phone without swiping, beside long names",
     admin.from("providers").update({ display_name: name }).eq("shop_id", shop.id),
   ]);
   for (const { error } of renamed) expect(error).toBeNull();
+  // The table by provider only shows with a former barber's sales beside the owner's.
+  const visit = await addBooking(shop, shop.owner.id, new Date(Date.now() - 3 * DAY_MS), {
+    status: "completed",
+  });
+  const former = await admin
+    .from("providers")
+    .insert({ shop_id: shop.id, display_name: `Former ${name}`, is_active: false })
+    .select("id")
+    .single();
+  if (former.error) throw former.error;
+  const moved = await admin
+    .from("bookings")
+    .update({ provider_id: former.data.id })
+    .eq("id", visit.id);
+  expect(moved.error).toBeNull();
   await page.goto("/owner/analytics");
   const headings = page.getByRole("columnheader", { name: "Per hour" });
   await expect(headings).toHaveCount(2);

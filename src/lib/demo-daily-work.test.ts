@@ -22,13 +22,13 @@ for (const now of DAYS.map((day) => new Date(day))) {
     const answers = sampleAnswers(now);
     const today = toShopDate(now, SAMPLE_SHOP.timezone);
 
-    it("opens Sales on the last full day, closed, with sales by everyone who worked", () => {
+    it("opens Sales on the last full day, closed, with a day's work for one barber", () => {
       const { date } = answers.startAt;
       const day = answers.daySales(date);
       assert.ok(date < today);
       assert.equal(day.today, today);
-      assert.ok(day.entries.length > 10, `${date}: ${day.entries.length}`);
-      assert.ok(day.totals.byProvider.length > 1);
+      assert.ok(day.entries.length >= 5, `${date}: ${day.entries.length}`);
+      assert.equal(day.totals.byProvider.length, 1);
       assert.equal(day.closings.length, 1);
       assert.equal(day.closings[0]!.expected_cash_cents, day.totals.byMethod.cash);
       assert.ok(new Date(day.closings[0]!.closed_at) < now);
@@ -97,7 +97,7 @@ for (const now of DAYS.map((day) => new Date(day))) {
 
     it("makes files for the owner and the accountant with every record", () => {
       const sales = answers.salesFile();
-      assert.ok(sales.count > 10_000);
+      assert.ok(sales.count > 5_000);
       assert.equal(sales.csv.trimEnd().split("\r\n").length, sales.count + 1);
       const accountant = answers.accountantFile();
       assert.ok(accountant.count > sales.count);
@@ -107,7 +107,7 @@ for (const now of DAYS.map((day) => new Date(day))) {
     it("can fill in a new sale at today's prices", () => {
       const { settings, services, providers, booking } = answers.checkout();
       assert.equal(booking, null);
-      assert.equal(providers.length, 4);
+      assert.equal(providers.length, 1);
       const [service] = services;
       const line = { kind: "service" as const, unitPriceCents: service!.price_cents, quantity: 1 };
       const totals = saleTotals(

@@ -56,9 +56,8 @@ const PlanChangeNoticeEmail = ({
           </Section>
           <Text style={text}>
             To keep it live after that, choose a plan. If you choose one now, you won't be charged
-            before {until}. The price is $120 a month or $1,000 a year for each barber taking
-            bookings. Plans renew automatically until you turn off auto-renew, and payments aren't
-            refundable.
+            before {until}. The price is $120 a month or $1,000 a year. Plans renew automatically
+            until you turn off auto-renew, and payments aren't refundable.
           </Text>
           {plansUrl ? (
             <Text style={text}>

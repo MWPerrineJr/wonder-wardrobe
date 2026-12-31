@@ -2,6 +2,9 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 const SEEN_KEY = "tsc.demo-tour";
 const LOOK_AGAIN_MS = 100;
+/** The parts above a linked one can still be loading, which moves it down. */
+const PAGE_GROWS_FOR_MS = 2_000;
+const VISITOR_MOVES = ["wheel", "touchmove", "pointerdown", "keydown"];
 const SCROLL_KEYS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"];
 
 function wasSeen(): boolean {
@@ -90,7 +93,23 @@ export function whenOnPage(selector: string, found: (element: HTMLElement) => vo
 }
 
 export function scrollToPart(id: string): () => void {
-  return whenOnPage(`#${id}`, (element) => {
+  const stop = new AbortController();
+  const stopLooking = whenOnPage(`#${id}`, (element) => scrollWhileGrowing(element, stop));
+  return () => {
+    stopLooking();
+    stop.abort();
+  };
+}
+
+/** Scrolls at once, and again each time the page grows, until the visitor moves it themselves. */
+function scrollWhileGrowing(element: HTMLElement, stop: AbortController) {
+  const page = new ResizeObserver(() => {
     element.scrollIntoView({ block: "start", behavior: prefersStill() ? "auto" : "smooth" });
   });
+  page.observe(document.body);
+  stop.signal.addEventListener("abort", () => page.disconnect());
+  window.setTimeout(() => stop.abort(), PAGE_GROWS_FOR_MS);
+  for (const move of VISITOR_MOVES) {
+    window.addEventListener(move, () => stop.abort(), { passive: true, signal: stop.signal });
+  }
 }

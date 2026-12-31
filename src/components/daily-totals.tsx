@@ -124,7 +124,7 @@ function TotalsCard({ totals }: { totals: DaySales["totals"] }) {
       <p className="text-label-sm text-text-muted">
         Tips and tax are part of the money received. Processing fees come out of your Stripe payout.
       </p>
-      {totals.byProvider.length > 0 && (
+      {totals.byProvider.length > 1 && (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-on-surface-variant">
             <caption className="text-left font-label-md text-on-surface pb-2">

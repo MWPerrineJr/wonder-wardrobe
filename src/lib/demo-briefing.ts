@@ -47,7 +47,7 @@ export function sampleBriefing(analytics: ShopAnalytics): AnalyticsBriefing {
       tone: "negative",
     },
     {
-      metric: "Open chairs",
+      metric: "Open time",
       movement: `${Math.round(utilization.capacityUsedPct)}% of your open time was booked.`,
       cause: `${quietTime} is the quietest, only ${quietPct}% full.`,
       tone: "watch",

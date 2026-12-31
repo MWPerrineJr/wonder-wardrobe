@@ -29,8 +29,8 @@ export function HoursChart(props: { utilization: Utilization; keptAppointments: 
         <HoursTable fullness={fullness} emptiest={emptiestHour(fullness, props.keptAppointments)} />
       )}
       <p className="text-label-sm text-on-surface-variant">
-        {inHours(bookedMinutes)} booked of ~{inHours(openMinutes)} open: your opening hours for each
-        provider who is active today. Time off and past team changes aren't counted.
+        {inHours(bookedMinutes)} booked of ~{inHours(openMinutes)} open, by your opening hours. Time
+        off isn't counted.
         {outsideMinutes > 0 &&
           ` ${Math.round((outsideMinutes / MINUTES_PER_HOUR) * 10) / 10}h were booked outside your opening hours, so no hour above has them.`}
       </p>

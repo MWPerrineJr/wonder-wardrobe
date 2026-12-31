@@ -31,7 +31,7 @@ export function OwnerLink({
   const part = DEMO_PARTS[search.tab];
   if (part) {
     return (
-      <Link to="/demo" search={true} hash={part} className={className}>
+      <Link to="/demo" search={true} hash={part} resetScroll={false} className={className}>
         {children}
       </Link>
     );
