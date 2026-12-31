@@ -67,7 +67,6 @@ function WalkInPage() {
   const slotsFn = useServerFn(getWalkInSlots);
   const createFn = useServerFn(createWalkInBooking);
 
-  const [providerId, setProviderId] = useState<string | null | undefined>(undefined);
   const [serviceId, setServiceId] = useState<string | null>(null);
   const [dayOffset, setDayOffset] = useState(0);
   const [time, setTime] = useState<string | null>(null);
@@ -86,9 +85,9 @@ function WalkInPage() {
   }, [timeZone]);
 
   const date = dates[dayOffset];
-  const ready = !!ctx && providerId !== undefined && !!serviceId && !!date;
+  const ready = !!ctx && !!serviceId && !!date;
   const slotsQ = useQuery({
-    queryKey: ["walk-in-slots", ctx?.shop.id, providerId, serviceId, date],
+    queryKey: ["walk-in-slots", ctx?.shop.id, serviceId, date],
     enabled: ready,
     refetchInterval: 30_000,
     queryFn: () =>
@@ -96,14 +95,12 @@ function WalkInPage() {
         data: {
           shopId: ctx!.shop.id,
           serviceId: serviceId!,
-          providerId: providerId ?? null,
           date: date!,
         },
       }),
   });
 
   const reset = () => {
-    setProviderId(undefined);
     setServiceId(null);
     setDayOffset(0);
     setTime(null);
@@ -130,7 +127,6 @@ function WalkInPage() {
         data: {
           shopId: ctx.shop.id,
           serviceId,
-          providerId: providerId ?? null,
           date,
           time,
           customerName: name,
@@ -187,61 +183,30 @@ function WalkInPage() {
         </header>
 
         <section className="flex flex-col gap-3">
-          <h2 className="font-headline-md text-headline-md">1. Who would you like?</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <button
-              type="button"
-              className={`${btn} ${providerId === null ? on : off}`}
-              onClick={() => {
-                setProviderId(null);
-                setTime(null);
-              }}
-            >
-              First available
-            </button>
-            {ctx.providers.map((p) => (
+          <h2 className="font-headline-md text-headline-md">1. Pick a service</h2>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {ctx.services.map((s) => (
               <button
-                key={p.id}
+                key={s.id}
                 type="button"
-                className={`${btn} ${providerId === p.id ? on : off}`}
+                className={`${btn} ${serviceId === s.id ? on : off}`}
                 onClick={() => {
-                  setProviderId(p.id);
+                  setServiceId(s.id);
                   setTime(null);
                 }}
               >
-                {p.display_name}
+                <div>{s.name}</div>
+                <div className="text-on-surface-variant text-body-sm">
+                  {s.duration_minutes} min · {money(s.price_cents)}
+                </div>
               </button>
             ))}
           </div>
         </section>
 
-        {providerId !== undefined && (
-          <section className="flex flex-col gap-3">
-            <h2 className="font-headline-md text-headline-md">2. Pick a service</h2>
-            <div className="grid sm:grid-cols-2 gap-3">
-              {ctx.services.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={`${btn} ${serviceId === s.id ? on : off}`}
-                  onClick={() => {
-                    setServiceId(s.id);
-                    setTime(null);
-                  }}
-                >
-                  <div>{s.name}</div>
-                  <div className="text-on-surface-variant text-body-sm">
-                    {s.duration_minutes} min · {money(s.price_cents)}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
         {ready && (
           <section className="flex flex-col gap-3">
-            <h2 className="font-headline-md text-headline-md">3. Pick an open time</h2>
+            <h2 className="font-headline-md text-headline-md">2. Pick an open time</h2>
             <div className="flex gap-2">
               {["Today", "Tomorrow", "Next day"].map((l, i) => (
                 <button
@@ -267,7 +232,7 @@ function WalkInPage() {
               <p className="text-on-surface-variant">Closed this day.</p>
             ) : (slotsQ.data?.slots.length ?? 0) === 0 ? (
               <p className="text-on-surface-variant">
-                No open times left this day. Try another day or provider.
+                No open times left this day. Try another day.
               </p>
             ) : (
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
@@ -288,7 +253,7 @@ function WalkInPage() {
 
         {time && (
           <section className="flex flex-col gap-3">
-            <h2 className="font-headline-md text-headline-md">4. Your details</h2>
+            <h2 className="font-headline-md text-headline-md">3. Your details</h2>
             <input
               aria-label="Your name"
               placeholder="Your name"

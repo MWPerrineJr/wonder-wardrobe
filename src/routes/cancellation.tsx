@@ -71,9 +71,8 @@ function CancellationPage() {
         <p>
           Payments are non-refundable. We don't give refunds or credits for the unused part of a
           term or for unused features, whether you turn off auto-renew, delete your account or stop
-          using the Service. The exceptions are a barber who stops taking bookings part-way through
-          a term, whose unused days are credited to your next bill (never paid out), where the law
-          requires a refund, and where we stop offering the Service as described in the{" "}
+          using the Service. The exceptions are where the law requires a refund, and where we stop
+          offering the Service as described in the{" "}
           <Link to="/terms" className="text-primary underline">
             Terms of Service
           </Link>

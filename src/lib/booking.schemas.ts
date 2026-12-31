@@ -3,7 +3,6 @@ import { z } from "zod";
 export const CreateBookingInput = z.object({
   shopId: z.string().uuid(),
   serviceId: z.string().uuid(),
-  providerId: z.string().uuid().nullable().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   time: z.string().regex(/^\d{2}:\d{2}$/),
   customerName: z.string().trim().min(2, "Enter your full name").max(80),

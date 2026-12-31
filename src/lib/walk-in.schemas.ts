@@ -5,7 +5,6 @@ export const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const WalkInInput = z.object({
   shopId: z.string().uuid(),
   serviceId: z.string().uuid(),
-  providerId: z.string().uuid().nullable().optional(),
   date: dateSchema,
   time: z.string().regex(/^\d{2}:\d{2}$/),
   customerName: z.string().trim().min(2, "Enter your name").max(80),

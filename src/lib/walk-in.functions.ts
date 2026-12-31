@@ -13,7 +13,6 @@ export const getWalkInSlots = createServerFn({ method: "POST" })
       .object({
         shopId: z.string().uuid(),
         serviceId: z.string().uuid(),
-        providerId: z.string().uuid().nullable().optional(),
         date: dateSchema,
       })
       .parse(input),
@@ -50,7 +49,7 @@ export const createWalkInBooking = createServerFn({ method: "POST" })
     if ((count ?? 0) >= 15)
       throw new Error("Too many sign-ins right now. Please ask the front desk.");
 
-    const { slots } = await computeSlots(data);
+    const { slots, barberId } = await computeSlots(data);
     if (!slots.includes(data.time))
       throw new Error("That time was just taken. Please pick another.");
 
@@ -70,7 +69,7 @@ export const createWalkInBooking = createServerFn({ method: "POST" })
       .insert({
         shop_id: shop.id,
         service_id: data.serviceId,
-        provider_id: data.providerId ?? null,
+        provider_id: barberId,
         customer_id: shop.owner_id,
         customer_name: data.customerName,
         customer_phone: data.customerPhone,

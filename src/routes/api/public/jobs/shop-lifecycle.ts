@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { runScheduledJob } from "@/lib/jobs.server";
-import { matchAllPlans } from "@/lib/plan-barbers.server";
 import {
   deletionDate,
   isShopDeletionEnabled,
@@ -22,7 +21,6 @@ const formatDate = (date: Date) =>
  * an email that day, a reminder 7 days before deletion, then permanent
  * deletion 30 days after going offline, unless the shop is live again first.
  * Deletion only happens when SHOP_DELETION_ENABLED=true; otherwise it is logged.
- * Then every running plan is checked against its shop's team (spec R12).
  */
 export const Route = createFileRoute("/api/public/jobs/shop-lifecycle")({
   staticData: { sitemap: false },
@@ -72,8 +70,7 @@ export const Route = createFileRoute("/api/public/jobs/shop-lifecycle")({
             }
           }
 
-          const plans = await matchAllPlans(admin);
-          return Response.json({ ...counts, deletionEnabled, plans });
+          return Response.json({ ...counts, deletionEnabled });
         }),
     },
   },

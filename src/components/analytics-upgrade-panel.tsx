@@ -13,7 +13,7 @@ import {
 } from "@/lib/billing.functions";
 import type { BillingCycle } from "@/lib/legal";
 import { hasCurrentPlan } from "@/lib/plan-summary";
-import { YEARLY_SAVINGS, barbersLabel, planPriceLabel, priceIdForCycle } from "@/lib/pricing";
+import { YEARLY_SAVINGS, planPriceLabel, priceIdForCycle } from "@/lib/pricing";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { TRIAL_DAYS } from "@/lib/trial";
 
@@ -23,7 +23,7 @@ const Icon = ({ name, className = "" }: { name: string; className?: string }) =>
 
 const PLAN_FEATURES = [
   "Public shop page and shareable booking link",
-  "Online bookings, services, hours and provider calendar",
+  "Online bookings, services, hours and your calendar",
   "Automated post-visit email surveys",
   "AI sentiment, emotion and urgency analysis",
   "Summaries, key phrases and recommended replies",
@@ -89,26 +89,16 @@ export function AnalyticsUpgradePanel({ shopId }: { shopId: string }) {
       <div className="w-full max-w-md mx-auto bg-surface rounded-xl p-6 flex flex-col gap-4 shadow-sm border-2 border-primary">
         <div>
           <p className="font-headline-md text-headline-md text-on-surface">
-            {planPriceLabel(cycle, 1)} per barber
+            {planPriceLabel(cycle)}
           </p>
-          {status && (
-            <p className="text-body-md text-on-surface">
-              {barbersLabel(status.barbers)} taking bookings:{" "}
-              {planPriceLabel(cycle, status.barbers)}
-            </p>
-          )}
           <p className="text-label-sm text-on-surface-variant">
             {cycle === "monthly"
               ? "Billed monthly, before tax. Turn off auto-renew anytime."
-              : `Billed yearly, before tax. Save ${YEARLY_SAVINGS} a year per barber.`}
+              : `Billed yearly, before tax. Save ${YEARLY_SAVINGS} a year.`}
           </p>
         </div>
 
         <FeatureList items={PLAN_FEATURES} />
-
-        <p className="text-label-sm text-on-surface-variant">
-          Booth renters run their own shop and pay for themselves.
-        </p>
 
         <Button
           className="font-bold mt-auto"
@@ -142,8 +132,7 @@ function LifetimeAccessPanel({ status, shopId }: { status: BillingStatus; shopId
           Lifetime access — complimentary
         </h2>
         <p className="text-on-surface-variant text-body-md max-w-xl">
-          Every paid feature is unlocked for this shop, for any number of providers, with nothing to
-          pay and no renewal date
+          Every paid feature is unlocked for this shop, with nothing to pay and no renewal date
           {since ? ` (active since ${new Date(since).toLocaleDateString()}).` : "."}
         </p>
         <div className="text-left">

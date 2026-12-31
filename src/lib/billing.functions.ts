@@ -3,7 +3,7 @@ import { z } from "zod";
 import { dbError } from "@/lib/db-error";
 import { POLICIES_LAST_UPDATED } from "@/lib/legal";
 import { prepareForCheckout } from "@/lib/plan-checkout-guard";
-import { PLAN_PRICE_IDS, barbersLabel, cycleForPriceId, planPriceLabel } from "@/lib/pricing";
+import { PLAN_PRICE_IDS } from "@/lib/pricing";
 import { RETURN_PATHS, resolveAppReturnUrl } from "@/lib/return-url";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -14,14 +14,13 @@ import {
   requireRequestPaymentsEnv,
   requireShopKind,
 } from "@/lib/payments-request.server";
-import { countBilledBarbers } from "@/lib/shop-barbers.server";
 import { TRIAL_DAYS } from "@/lib/trial";
 import { isShopLive } from "@/lib/shop-live";
 import { checkoutTrialEnd, signupTrialEndsAt } from "@/lib/trial-events";
 import { type StripeEnv, createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import type Stripe from "stripe";
 
-// Per-shop subscription, priced per barber (pricing.ts), free trial of TRIAL_DAYS. There is no
+// Per-shop subscription, at one price (pricing.ts), free trial of TRIAL_DAYS. There is no
 // free tier: the shop page and booking tool need a trial, paid term or comp
 // grant (shop_is_live), and surveys and analytics need the same in this
 // deployment's payments mode (shop_has_active_analytics).
@@ -37,8 +36,6 @@ const checkoutInput = z.object({
   shopId: z.string().uuid(),
   environment: envSchema,
   priceId: z.enum(PLAN_PRICE_IDS),
-  /** The number of barbers in the total the owner agreed to. Checked, never billed. */
-  agreedBarbers: z.number().int().optional(),
   /** The "last updated" date of the policies the owner ticked the box for. */
   agreedTermsVersion: z.string().max(64).optional(),
   returnUrl: z.string().max(2048).optional(),
@@ -71,8 +68,6 @@ export type BillingStatus = {
   priceId: string | null;
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
-  /** How many barbers the shop pays for. */
-  barbers: number;
   /** Whether the shop page and booking tool are on (any payments mode). */
   shopLive: boolean;
   /** Free notice window for shops that predate paid-only; null for newer shops. */
@@ -93,7 +88,6 @@ export const getBillingStatus = createServerFn({ method: "GET" })
     const [
       { data: active, error: fnErr },
       { data: sub, error: subErr },
-      barbers,
       { data: grant, error: grantErr },
       signedUpAt,
       freeUntil,
@@ -111,7 +105,6 @@ export const getBillingStatus = createServerFn({ method: "GET" })
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle(),
-      countBilledBarbers(supabase, data.shopId),
       supabase.from("comp_grants").select("redeemed_at").eq("shop_id", data.shopId).maybeSingle(),
       shopSignupDate(supabase, data.shopId),
       shopFreeUntil(supabase, data.shopId),
@@ -129,7 +122,6 @@ export const getBillingStatus = createServerFn({ method: "GET" })
       priceId: sub?.price_id ?? null,
       currentPeriodEnd: sub?.current_period_end ?? null,
       cancelAtPeriodEnd: sub?.cancel_at_period_end ?? false,
-      barbers,
       shopLive,
       freeUntil,
       signupTrialEndsAt: signedUpAt ? signupTrialEndsAt(signedUpAt) : null,
@@ -314,17 +306,6 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       };
     }
 
-    // Someone may have joined or left the team since the owner saw the total.
-    const barbers = await countBilledBarbers(supabase, shop.id);
-    if (data.agreedBarbers !== barbers) {
-      const total = planPriceLabel(cycleForPriceId(data.priceId) ?? "monthly", barbers);
-      return {
-        error:
-          `Your team changed while this page was open. Your plan is now ${barbersLabel(barbers)} ` +
-          `at ${total}. Refresh the page to agree to the new total.`,
-      };
-    }
-
     let returnUrl: string;
     try {
       returnUrl = resolveAppReturnUrl(data.returnUrl, {
@@ -362,7 +343,7 @@ export const createCheckoutSession = createServerFn({ method: "POST" })
       // Kept in Stripe as the record of what the owner agreed to; Stripe adds the time.
       const metadata = { userId, shop_id: shop.id, terms_version: data.agreedTermsVersion };
       const sessionParams = {
-        line_items: [{ price: price.id, quantity: barbers }],
+        line_items: [{ price: price.id, quantity: 1 }],
         mode: "subscription",
         ui_mode: "embedded_page",
         return_url: returnUrl,

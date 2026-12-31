@@ -468,16 +468,6 @@ async function upsertSubscription(
     ),
     stripe_subscription_id: payload.stripe_subscription_id || null,
   });
-
-  if (typeof item.quantity === "number") await matchPlanTo(admin, shopId, item.quantity);
-}
-
-/** The team can change during checkout, or the plan in Stripe's own pages. */
-async function matchPlanTo(admin: Admin, shopId: string, barbersOnPlan: number) {
-  const { countBilledBarbers } = await import("./shop-barbers.server.ts");
-  const { matchPlanAfterChange } = await import("./plan-barbers.server.ts");
-  const team = await countBilledBarbers(admin, shopId);
-  if (team !== barbersOnPlan) await matchPlanAfterChange(admin, shopId);
 }
 
 async function markCanceled(

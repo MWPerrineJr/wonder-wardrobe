@@ -13,21 +13,19 @@ import { getStripe } from "@/lib/stripe-loader";
 export function PlanCheckout({
   shopId,
   cycle,
-  barbers,
   trialDaysLeft,
 }: {
   shopId: string;
   cycle: BillingCycle;
-  barbers: number;
   trialDaysLeft: number;
 }) {
   const [agreed, setAgreed] = useState(false);
   return (
     <div className="bg-surface border border-border-subtle rounded-xl p-4 shadow-sm">
-      <CheckoutTerms cycle={cycle} barbers={barbers} trialDaysLeft={trialDaysLeft} />
+      <CheckoutTerms cycle={cycle} trialDaysLeft={trialDaysLeft} />
       <TermsAgreement agreed={agreed} onChange={setAgreed} />
       {agreed ? (
-        <CheckoutForm shopId={shopId} cycle={cycle} barbers={barbers} />
+        <CheckoutForm shopId={shopId} cycle={cycle} />
       ) : (
         <p className="text-body-md text-on-surface-variant">Tick the box to continue to payment.</p>
       )}
@@ -36,16 +34,8 @@ export function PlanCheckout({
 }
 
 /** Auto-renewal terms shown before payment, as state auto-renewal laws require. */
-function CheckoutTerms({
-  cycle,
-  barbers,
-  trialDaysLeft,
-}: {
-  cycle: BillingCycle;
-  barbers: number;
-  trialDaysLeft: number;
-}) {
-  const priceLabel = planPriceLabel(cycle, barbers);
+function CheckoutTerms({ cycle, trialDaysLeft }: { cycle: BillingCycle; trialDaysLeft: number }) {
+  const priceLabel = planPriceLabel(cycle);
   return (
     <div className="mb-4 rounded-lg border border-border-subtle bg-surface-container p-4 text-body-md text-on-surface">
       <p className="font-bold mb-1">Auto-renew is on for this plan</p>
@@ -92,15 +82,7 @@ function TermsAgreement({
   );
 }
 
-function CheckoutForm({
-  shopId,
-  cycle,
-  barbers,
-}: {
-  shopId: string;
-  cycle: BillingCycle;
-  barbers: number;
-}) {
+function CheckoutForm({ shopId, cycle }: { shopId: string; cycle: BillingCycle }) {
   const navigate = useNavigate();
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -110,7 +92,6 @@ function CheckoutForm({
         shopId,
         environment: getStripeEnvironment(),
         priceId: priceIdForCycle(cycle),
-        agreedBarbers: barbers,
         agreedTermsVersion: POLICIES_LAST_UPDATED,
         returnUrl: `/owner/subscribe?shop=${shopId}&billing=complete`,
       },
@@ -126,7 +107,7 @@ function CheckoutForm({
     if ("error" in result) throw new Error(result.error);
     if (!result.clientSecret) throw new Error("Checkout could not be started.");
     return result.clientSecret;
-  }, [navigate, shopId, cycle, barbers]);
+  }, [navigate, shopId, cycle]);
 
   // Stripe's form stays blank when this fails, so the page has to say why.
   const fetchClientSecret = useCallback(async () => {

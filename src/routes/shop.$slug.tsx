@@ -9,7 +9,6 @@ import { ThemeMenu } from "@/components/theme-menu";
 import { SocialLinks } from "@/components/social-links";
 import { sameAsUrls } from "@/lib/social-links";
 import { BookingPanel } from "@/components/booking-panel";
-import { BoothRentersList } from "@/components/booth-renters-list";
 import { getBookingContext } from "@/lib/booking.functions";
 import { PortfolioGallery } from "@/components/shop-portfolio";
 
@@ -109,7 +108,7 @@ function ShopPage() {
     );
   }
 
-  const { shop, renters } = data;
+  const { shop } = data;
 
   return (
     <div className="bg-background text-on-background min-h-screen flex flex-col font-body-md">
@@ -211,7 +210,6 @@ function ShopPage() {
             <ShopAbout shop={shop} />
           </div>
         </div>
-        <BoothRentersList renters={renters} />
         <PortfolioGallery shopId={shop.id} />
       </main>
 

@@ -30,9 +30,6 @@ const realFetch = globalThis.fetch;
 /** Plan checkouts by repeat-protection key, for every shop: the app must pick out its own. */
 const planCheckouts = new Map();
 
-/** Barbers on each running plan, by subscription. A plan starts with one. */
-const planBarbers = new Map();
-
 /** Pay by phone pages by id, and refunds by payment. */
 const phonePages = new Map();
 const refundsByPayment = new Map();
@@ -175,16 +172,6 @@ function stripeResponse(method, path, params, idempotencyKey) {
     return { id: path.split("/")[2], object: "checkout.session", status: "expired" };
   }
   if (resource === "subscriptions" && method === "DELETE") return { id, status: "canceled" };
-  if (resource === "subscriptions" && method === "GET") {
-    if (hasFault("plan-unreachable", id) && !hasFault("plan-reachable-again", id)) return null;
-    const items = [{ id: `si_${id}`, quantity: planBarbers.get(id) ?? 1 }];
-    const status = hasFault("plan-on-trial", id) ? "trialing" : "active";
-    return { id, object: "subscription", status, items: { data: items } };
-  }
-  if (resource === "subscriptions" && params["items[0][quantity]"]) {
-    planBarbers.set(id, Number(params["items[0][quantity]"]));
-    return { id, object: "subscription", status: "active" };
-  }
   if (resource === "subscriptions") {
     return { id, cancel_at_period_end: params["cancel_at_period_end"] === "true" };
   }

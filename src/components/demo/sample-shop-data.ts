@@ -23,6 +23,7 @@ async function savesNothing(): Promise<never> {
 /** Every answer is calculated here in the browser. Nothing goes to the server (R35). */
 export function sampleShopData(now: Date): ShopData & SampleScreens {
   const answers = sampleAnswers(now);
+  const barberId = answers.bookingContext.providers[0]!.id;
   return {
     isSample: true,
     client: {
@@ -31,8 +32,8 @@ export function sampleShopData(now: Date): ShopData & SampleScreens {
       booking: {
         isSample: true,
         firstDate: answers.startAt.bookingDate,
-        getSlots: async ({ data }) => answers.openSlots(data),
-        book: async ({ data }) => answers.book(data),
+        getSlots: async ({ data }) => answers.openSlots({ ...data, providerId: barberId }),
+        book: async ({ data }) => answers.book({ ...data, providerId: barberId }),
       },
     },
     startAt: answers.startAt,

@@ -167,9 +167,12 @@ test("only the owner can check out, see, correct or download a shop's sales", as
   const otherShop = await createShopOnTrial();
   const booking = await todaysBooking(shop);
   const provider = await createUser("provider");
-  await admin
-    .from("providers")
-    .insert({ shop_id: shop.id, user_id: provider.id, display_name: "Pat Provider" });
+  await admin.from("providers").insert({
+    shop_id: shop.id,
+    user_id: provider.id,
+    display_name: "Pat Provider",
+    is_active: false,
+  });
   const customer = await admin.auth.admin.getUserById(booking.customer_id!);
   const ids = { shopId: shop.id, saleId: randomUUID(), requestId: randomUUID() };
 

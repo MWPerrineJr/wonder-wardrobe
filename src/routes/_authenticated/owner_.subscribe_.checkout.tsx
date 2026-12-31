@@ -7,7 +7,7 @@ import { PlanCheckout } from "@/components/plan-checkout";
 import { getBillingStatus } from "@/lib/billing.functions";
 import type { BillingCycle } from "@/lib/legal";
 import { hasCurrentPlan } from "@/lib/plan-summary";
-import { barbersLabel, cycleForPriceId, planPriceLabel } from "@/lib/pricing";
+import { cycleForPriceId, planPriceLabel } from "@/lib/pricing";
 import { getMyShops } from "@/lib/shops.functions";
 import { getStripeEnvironment } from "@/lib/stripe";
 
@@ -106,19 +106,14 @@ function CheckoutForShop({ shopId, cycle }: { shopId: string; cycle: BillingCycl
   return (
     <>
       <div>
-        <p className="font-headline-md text-headline-md text-on-surface">
-          {planPriceLabel(cycle, status.barbers)}
-        </p>
-        <p className="text-body-md text-on-surface-variant">
-          {barbersLabel(status.barbers)} at {planPriceLabel(cycle, 1)} each, before tax
-        </p>
+        <p className="font-headline-md text-headline-md text-on-surface">{planPriceLabel(cycle)}</p>
+        <p className="text-body-md text-on-surface-variant">Before tax</p>
       </div>
       <PlanCheckout
-        // Agreeing to one total doesn't carry over to another total or shop.
-        key={`${shopId}-${cycle}-${status.barbers}`}
+        // Agreeing to one price doesn't carry over to another price or shop.
+        key={`${shopId}-${cycle}`}
         shopId={shopId}
         cycle={cycle}
-        barbers={status.barbers}
         trialDaysLeft={status.signupTrialDaysLeft}
       />
     </>

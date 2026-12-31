@@ -40,13 +40,12 @@ export type BookingActions = {
   /** The day it opens on. Without one, tomorrow. */
   firstDate?: string;
   getSlots: (request: {
-    data: { shopId: string; serviceId: string; providerId: string | null; date: string };
+    data: { shopId: string; serviceId: string; date: string };
   }) => Promise<{ slots: string[]; closed: boolean }>;
   book: (request: {
     data: {
       shopId: string;
       serviceId: string;
-      providerId: string | null;
       date: string;
       time: string;
       customerName: string;
@@ -83,7 +82,7 @@ export function BookingPanel({
     setMinDate(toShopDate(new Date(), timeZone));
   }, [timeZone]);
 
-  const [providerId, setProviderId] = useState<string | null>(null);
+  const barber = ctx.providers[0];
   const [serviceId, setServiceId] = useState<string | null>(ctx.services[0]?.id ?? null);
   const [date, setDate] = useState<string>(
     () => actions.firstDate ?? addDays(toShopDate(new Date(), timeZone), 1),
@@ -103,17 +102,16 @@ export function BookingPanel({
 
   useEffect(() => {
     setTime(null);
-  }, [providerId, serviceId, date]);
+  }, [serviceId, date]);
 
   const slotsQuery = useQuery({
-    queryKey: ["slots", ctx.shop.id, serviceId, providerId, date],
-    enabled: canBook && !!serviceId,
+    queryKey: ["slots", ctx.shop.id, serviceId, date],
+    enabled: canBook && !!barber && !!serviceId,
     queryFn: () =>
       actions.getSlots({
         data: {
           shopId: ctx.shop.id,
           serviceId: serviceId!,
-          providerId,
           date,
         },
       }),
@@ -125,7 +123,6 @@ export function BookingPanel({
         data: {
           shopId: ctx.shop.id,
           serviceId: serviceId!,
-          providerId,
           date,
           time: time!,
           customerName: customerName.trim(),
@@ -202,7 +199,7 @@ export function BookingPanel({
           • {confirmed.service?.duration_minutes} mins
         </p>
         <p className="text-on-surface-variant text-body-md">
-          {confirmed.provider?.display_name ?? "No provider preference"} •{" "}
+          {confirmed.provider && `${confirmed.provider.display_name} • `}
           {money(confirmed.price_cents)} • {confirmed.status}
         </p>
         {isSample && (
@@ -236,65 +233,22 @@ export function BookingPanel({
     );
   }
 
+  if (!barber) {
+    return (
+      <p className="glass-panel rounded-xl p-6 text-on-surface-variant text-body-md">
+        This shop isn't taking bookings right now.
+      </p>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-10">
-      {/* Step 1: provider */}
-      <section data-step="provider" className="glass-panel rounded-xl p-6 md:p-8">
-        <h2 className="font-headline-md text-headline-md text-on-surface mb-6">
-          1. Select provider
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-          <button
-            type="button"
-            onClick={() => setProviderId(null)}
-            className={`flex flex-col items-center gap-3 p-4 rounded-lg border bg-surface-container transition-all ${
-              providerId === null ? "border-primary" : "border-border-subtle hover:border-primary"
-            }`}
-          >
-            <span className="material-symbols-outlined text-[32px] text-on-surface-variant">
-              group
-            </span>
-            <span className="font-label-md text-label-md text-on-surface">No preference</span>
-          </button>
-          {ctx.providers.map((provider) => (
-            <button
-              key={provider.id}
-              type="button"
-              onClick={() => setProviderId(provider.id)}
-              className={`flex flex-col items-center gap-3 p-4 rounded-lg border bg-surface-container transition-all ${
-                providerId === provider.id
-                  ? "border-primary"
-                  : "border-border-subtle hover:border-primary"
-              }`}
-            >
-              <div className="w-16 h-16 rounded-full overflow-hidden bg-surface-container-high flex items-center justify-center text-primary">
-                {provider.avatar_url ? (
-                  <img
-                    src={provider.avatar_url}
-                    alt={provider.display_name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  provider.display_name.charAt(0)
-                )}
-              </div>
-              <span className="font-label-md text-label-md text-on-surface">
-                {provider.display_name}
-              </span>
-            </button>
-          ))}
-        </div>
-        {ctx.providers.length === 0 && (
-          <p className="mt-4 text-on-surface-variant text-body-md">
-            This shop hasn't added providers yet — book with no preference.
-          </p>
-        )}
-      </section>
+      <p className="text-body-md text-on-surface">With {barber.display_name}</p>
 
-      {/* Step 2: service */}
+      {/* Step 1: service */}
       <section data-step="service" className="glass-panel rounded-xl p-6 md:p-8">
         <h2 className="font-headline-md text-headline-md text-on-surface mb-6">
-          2. Choose a service
+          1. Choose a service
         </h2>
         <div className="flex flex-col gap-2">
           {ctx.services.length === 0 ? (
@@ -333,9 +287,9 @@ export function BookingPanel({
         </div>
       </section>
 
-      {/* Step 3: date & time */}
+      {/* Step 2: date & time */}
       <section data-step="time" className="glass-panel rounded-xl p-6 md:p-8 flex flex-col gap-6">
-        <h2 className="font-headline-md text-headline-md text-on-surface">3. Date &amp; time</h2>
+        <h2 className="font-headline-md text-headline-md text-on-surface">2. Date &amp; time</h2>
         <div>
           <label className="font-label-md text-label-md text-on-surface-variant block mb-1">
             Date
@@ -389,12 +343,12 @@ export function BookingPanel({
         )}
       </section>
 
-      {/* Step 4: details + confirm */}
+      {/* Step 3: details + confirm */}
       <section
         data-step="details"
         className="glass-panel rounded-xl p-6 md:p-8 flex flex-col gap-4"
       >
-        <h2 className="font-headline-md text-headline-md text-on-surface">4. Your details</h2>
+        <h2 className="font-headline-md text-headline-md text-on-surface">3. Your details</h2>
         {!canBook ? (
           <div className="flex flex-col gap-3">
             <p className="text-on-surface-variant text-body-md">

@@ -1,32 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { barbersLabel, billedBarbers, cycleForPriceId, planPriceLabel } from "./pricing.ts";
-
-describe("billedBarbers", () => {
-  it("counts the people taking bookings", () => {
-    assert.equal(billedBarbers(1), 1);
-    assert.equal(billedBarbers(3), 3);
-  });
-
-  it("never bills for fewer than one", () => {
-    assert.equal(billedBarbers(0), 1);
-  });
-});
+import { cycleForPriceId, planPriceLabel } from "./pricing.ts";
 
 describe("planPriceLabel", () => {
-  it("multiplies the price by the barbers", () => {
-    assert.equal(planPriceLabel("monthly", 1), "$120 / month");
-    assert.equal(planPriceLabel("monthly", 3), "$360 / month");
-    assert.equal(planPriceLabel("yearly", 1), "$1,000 / year");
-    assert.equal(planPriceLabel("yearly", 3), "$3,000 / year");
-  });
-});
-
-describe("barbersLabel", () => {
-  it("says one barber or several", () => {
-    assert.equal(barbersLabel(1), "1 barber");
-    assert.equal(barbersLabel(2), "2 barbers");
+  it("is the same for every shop", () => {
+    assert.equal(planPriceLabel("monthly"), "$120 / month");
+    assert.equal(planPriceLabel("yearly"), "$1,000 / year");
   });
 });
 

@@ -16,10 +16,10 @@ test("a walk-in signs in on the shop's clock and the owner marks them completed"
   await page.goto(`/shop/${shop.slug}/walk-in`);
   // Clicks before the page is interactive are lost, so click until the next step shows.
   await expect(async () => {
-    await page.getByRole("button", { name: "First available" }).click();
-    await expect(page.getByText("2. Pick a service")).toBeVisible({ timeout: 1_000 });
+    await page.getByRole("button", { name: /Test Cut/ }).click();
+    await expect(page.getByText("2. Pick an open time")).toBeVisible({ timeout: 1_000 });
   }).toPass();
-  await page.getByRole("button", { name: /Test Cut/ }).click();
+  await expect(page.getByText("First available")).toHaveCount(0);
   await page.getByRole("button", { name: "Tomorrow" }).click();
   await page.getByRole("button", { name: "9:00 AM", exact: true }).click();
   await page.getByLabel("Your name").fill("Wanda Walk-in");
@@ -29,6 +29,12 @@ test("a walk-in signs in on the shop's clock and the owner marks them completed"
   await expect(page.getByText(/9:00\sAM/)).toBeVisible();
 
   const { data: booking } = await walkIn();
+  const { data: barber } = await admin
+    .from("providers")
+    .select("id")
+    .eq("shop_id", shop.id)
+    .single();
+  expect(booking!.provider_id).toBe(barber!.id);
   expect(booking).toMatchObject({ source: "walk_in", status: "confirmed" });
   expect(new Date(booking!.starts_at)).toEqual(toInstant(tomorrow, "09:00", SHOP_ZONE));
 

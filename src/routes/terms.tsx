@@ -80,8 +80,8 @@ function TermsPage() {
             business.
           </li>
           <li>
-            <strong>Providers</strong> are staff a shop owner adds. The owner is responsible for
-            their providers' use of the Service.
+            <strong>Providers</strong> are the people customers book with. A shop has one, usually
+            its owner, who is responsible for how the shop uses the Service.
           </li>
         </ul>
       </LegalSection>
@@ -125,12 +125,8 @@ function TermsPage() {
             subscription. Current prices are shown in the app before you subscribe.
           </li>
           <li>
-            The price is for each barber or other provider taking bookings at your shop, with a
-            minimum of one. When you add one, we show you the new total first, and you pay for the
-            rest of the term: on your next bill with a monthly plan, or straight away with a yearly
-            plan. When one stops taking bookings, the unused days are credited to your next bill. If
-            your bill and your team ever differ, we correct the bill to match your team. Independent
-            professionals who rent a chair from you have their own shop and subscription.
+            Each shop is for one barber or other provider, at one price. Independent professionals
+            who work at the same place each have their own shop and subscription.
           </li>
           <li>
             New shops get a free trial of {TRIAL_DAYS} days from the day the shop is created.

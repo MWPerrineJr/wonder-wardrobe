@@ -131,9 +131,12 @@ test("only the owner can download a shop's records", async ({ page }) => {
   const other = await createShopOnTrial();
   const provider = await createUser("provider");
   const customer = await createUser("customer");
-  const seat = await admin
-    .from("providers")
-    .insert({ shop_id: shop.id, user_id: provider.id, display_name: "Pat Provider" });
+  const seat = await admin.from("providers").insert({
+    shop_id: shop.id,
+    user_id: provider.id,
+    display_name: "Pat Provider",
+    is_active: false,
+  });
   if (seat.error) throw seat.error;
   const get = () => callServerFn(page, FILE, "getAccountantFile", { shopId: shop.id });
 

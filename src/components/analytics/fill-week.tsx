@@ -42,10 +42,10 @@ function OpenHours(props: { days: OpenHoursDay[]; activeProviders: number; shopI
       {activeProviders === 0 ? (
         <>
           <p className="text-on-surface-variant">
-            Nobody on your team is taking bookings, so there are no open hours.
+            You aren't taking bookings, so there are no open hours.
           </p>
-          <OwnerLink search={{ tab: "team", shop: shopId }} opens="your team" className={LINK}>
-            Set up your team
+          <OwnerLink search={{ tab: "team", shop: shopId }} opens="your profile" className={LINK}>
+            Open your profile
           </OwnerLink>
         </>
       ) : (

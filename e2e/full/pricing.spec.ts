@@ -14,7 +14,7 @@ for (const [device, viewport] of [
     await links.locator("visible=true").first().click();
     await expect(page).toHaveURL("/pricing");
     await expect(page.getByRole("heading", { level: 1, name: "One simple price" })).toBeVisible();
-    await expect(page.getByText("$120 / month per barber")).toBeVisible();
+    await expect(page.getByText("$120 / month", { exact: true })).toBeVisible();
     const extraWidth = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
