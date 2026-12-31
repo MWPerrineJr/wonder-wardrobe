@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { amountDueCents } from "./booking-money.ts";
-import { addDays, toShopDate } from "./booking-time.ts";
+import { addDays, toInstant, toShopDate } from "./booking-time.ts";
 import { sampleAnswers } from "./demo-answers.ts";
+import { sampleShop } from "./demo-shop.ts";
 import { HOURS, SAMPLE_SHOP } from "./demo-story.ts";
 import { toMinutes } from "./slot-grid.ts";
 
@@ -22,8 +23,7 @@ for (const now of MOMENTS.map((moment) => new Date(moment))) {
     const { bookingContext, startAt } = answers;
     const today = toShopDate(now, SAMPLE_SHOP.timezone);
     const [service] = bookingContext.services;
-    const slots = (date: string, providerId: string | null = null) =>
-      answers.openSlots({ serviceId: service!.id, providerId, date });
+    const slots = (date: string) => answers.openSlots({ serviceId: service!.id, date });
 
     it("opens on a coming day that has times left", () => {
       assert.ok(startAt.bookingDate > today);
@@ -39,19 +39,21 @@ for (const now of MOMENTS.map((moment) => new Date(moment))) {
       }
     });
 
-    it("offers no time for one barber that isn't there for any, and only in opening hours", () => {
-      const { close_time } = HOURS[weekdayOf(startAt.bookingDate)]!;
-      const any = slots(startAt.bookingDate).slots;
-      for (const { id } of bookingContext.providers) {
-        const own = slots(startAt.bookingDate, id).slots;
-        assert.ok(own.every((time) => any.includes(time)));
+    it("offers only times when the barber is free, and only in opening hours", () => {
+      const date = startAt.bookingDate;
+      const lengthMs = service!.duration_minutes * 60_000;
+      const { close_time } = HOURS[weekdayOf(date)]!;
+      const taken = sampleShop(now).bookings.filter((b) => b.status === "confirmed");
+      const { slots: times } = slots(date);
+      for (const time of times) {
+        const start = toInstant(date, time, SAMPLE_SHOP.timezone).getTime();
+        const clash = taken.find(
+          (b) => Date.parse(b.starts_at) < start + lengthMs && Date.parse(b.ends_at) > start,
+        );
+        assert.equal(clash, undefined, time);
+        assert.ok(toMinutes(time) + service!.duration_minutes <= toMinutes(close_time));
       }
-      const [first] = bookingContext.providers;
-      const later = Array.from({ length: 7 }, (_, i) => addDays(startAt.bookingDate, i));
-      assert.ok(later.some((d) => slots(d, first!.id).slots.length < slots(d).slots.length));
-      assert.ok(
-        any.every((t) => toMinutes(t) + service!.duration_minutes <= toMinutes(close_time)),
-      );
+      assert.ok(taken.length > 0);
     });
 
     it("confirms the time that was chosen, without keeping it", () => {
@@ -60,7 +62,6 @@ for (const now of MOMENTS.map((moment) => new Date(moment))) {
       const before = answers.daySales(date);
       const { booking, checkoutUrl } = answers.book({
         serviceId: service!.id,
-        providerId: "barber-2",
         date,
         time: time!,
         customerName: "Ana Visitor",
@@ -70,7 +71,7 @@ for (const now of MOMENTS.map((moment) => new Date(moment))) {
       assert.equal(toShopDate(booking.starts_at, SAMPLE_SHOP.timezone), date);
       const minutes = (Date.parse(booking.ends_at) - Date.parse(booking.starts_at)) / 60_000;
       assert.equal(minutes, service!.duration_minutes);
-      assert.equal(booking.provider?.display_name, "Dana Whitlock");
+      assert.equal(booking.provider?.display_name, "Marcus Bell");
       assert.equal(booking.price_cents, service!.price_cents);
       assert.ok(slots(date).slots.includes(time!));
       assert.deepEqual(answers.daySales(date), before);

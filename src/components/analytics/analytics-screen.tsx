@@ -151,7 +151,8 @@ function Numbers({
       <KeptLostChart series={series} lost={lost} />
 
       <ServicePerformance services={services} products={products} />
-      <ProviderPerformance providers={providers} />
+      {/* With one barber there is nobody to compare; former ones still count. */}
+      {providers.length > 1 && <ProviderPerformance providers={providers} />}
 
       <div className="grid grid-cols-1 gap-gutter lg:grid-cols-2">
         <HoursChart utilization={utilization} keptAppointments={keptAppointments} />

@@ -29,7 +29,7 @@ for (const day of DAYS) {
       }
     });
 
-    it("make a profit in every finished month, after wages and rent", () => {
+    it("make a profit in every finished month, after rent and the other bills", () => {
       for (let ago = 1; ago <= 36; ago += 1) {
         const { month, totals } = answers.monthTotals(inMonth(ago).month);
         assert.ok(totals.expensesCents > 0 && totals.profitCents > 0, month);
@@ -50,7 +50,10 @@ for (const day of DAYS) {
         });
         assert.equal(locked, false);
         assert.ok(lost.cents > 0 && products.length > 0 && surveys.avgRating !== null);
-        assert.equal(providers.length, 4);
+        assert.deepEqual(
+          providers.map((p) => p.name),
+          ["Marcus Bell"],
+        );
         assert.ok(days === 7 || retention.topRepeat.length > 0);
       }
     });
@@ -65,7 +68,7 @@ for (const day of DAYS) {
       assert.ok(week.overdue.contacted.count > 0);
       assert.ok(week.overdue.results.booked > 0);
       // Far more would look like a shop nobody comes back to.
-      assert.ok(week.overdue.count > 100 && week.overdue.count < 350, String(week.overdue.count));
+      assert.ok(week.overdue.count > 25 && week.overdue.count < 120, String(week.overdue.count));
     });
 
     it("show new clients coming back", () => {

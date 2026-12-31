@@ -57,9 +57,8 @@ function DemoPage() {
             Look around a busy barbershop
           </h1>
           <p className="text-body-md text-on-surface-variant mt-2 max-w-2xl">
-            Three years at a made-up shop that grew from one chair to four, on the screens you'd use
-            for your own. The people and the numbers aren't real, and nothing you click is saved or
-            sent.
+            Three years at a made-up shop with one barber, on the screens you'd use for your own.
+            The people and the numbers aren't real, and nothing you click is saved or sent.
           </p>
         </div>
         <ClientOnly fallback={LOADING}>
@@ -98,6 +97,8 @@ function DemoBar() {
               to="/demo"
               search={true}
               hash={id}
+              // The page scrolls to the part itself. The router would put it back where it was.
+              resetScroll={false}
               className="py-1 text-on-surface-variant hover:text-primary"
             >
               {label}

@@ -8,7 +8,7 @@ export const SAMPLE_SHOP = {
   timezone: "America/Chicago",
   address: "100 Example Street, Sampletown, Texas",
   description:
-    "A made-up neighborhood barbershop. Four chairs, hot towels, and good conversation if you want it.",
+    "A made-up neighborhood barbershop. One chair, hot towels, and good conversation if you want it.",
 } as const;
 
 /** Whole months before this one. */
@@ -25,15 +25,8 @@ export const HOURS = Array.from({ length: 7 }, (_, weekday) => ({
 /** Month and day. */
 export const HOLIDAYS: readonly string[] = ["01-01", "07-04", "12-25"];
 
-export type Barber = { id: string; name: string; joinedAfterMonths: number };
-
-/** One chair in the first year, three in the second, four in the third. */
-export const BARBERS: readonly Barber[] = [
-  { id: "barber-1", name: "Marcus Bell", joinedAfterMonths: 0 },
-  { id: "barber-2", name: "Dana Whitlock", joinedAfterMonths: 11 },
-  { id: "barber-3", name: "Theo Ramos", joinedAfterMonths: 17 },
-  { id: "barber-4", name: "Priya Nolan", joinedAfterMonths: 25 },
-];
+/** The shop's one barber, and its owner. */
+export const BARBER = { id: "barber-1", name: "Marcus Bell" } as const;
 
 export type Service = {
   id: string;
@@ -63,7 +56,7 @@ export const PRODUCTS = [
 /** 8.25%, on products only. */
 export const TAX_RATE_THOUSANDTHS = 8_250;
 
-/** What the barbers wrote down about their regulars. */
+/** What the barber wrote down about regulars. */
 export const CLIENT_NOTES = [
   "Low fade, number 2 on the sides. Leave the front a little longer.",
   "Likes a quiet cut. Always asks for the matte clay.",
@@ -86,7 +79,7 @@ const YEAR_DEMAND = [0.6, 0.64, 0.7];
 const TUESDAY = 2;
 const QUIET_FROM_HOUR = 13;
 const QUIET_UNTIL_HOUR = 16;
-const NEW_BARBER_MONTHS = 4;
+const NEW_SHOP_MONTHS = 4;
 const FULLEST = 0.96;
 
 /** The chance that a free moment is taken. */
@@ -96,12 +89,10 @@ export function demand(at: {
   month: number;
   weekday: number;
   hour: number;
-  barber: Barber;
 }): number {
   const isQuiet =
     at.weekday === TUESDAY && at.hour >= QUIET_FROM_HOUR && at.hour < QUIET_UNTIL_HOUR;
-  const monthsHere = at.monthsOpen - at.barber.joinedAfterMonths;
-  const settledIn = Math.min(1, 0.6 + (0.4 * monthsHere) / NEW_BARBER_MONTHS);
+  const settledIn = Math.min(1, 0.6 + (0.4 * at.monthsOpen) / NEW_SHOP_MONTHS);
   const chance =
     YEAR_DEMAND[yearOf(at.monthsOpen)]! *
     MONTH_DEMAND[at.month]! *
@@ -123,14 +114,12 @@ export type MonthlyExpense = {
 };
 
 export const MONTHLY_EXPENSES: readonly MonthlyExpense[] = [
-  { category: "software_phone", supplier: "Phone and software", day: 5, dollars: [95, 210, 330] },
-  { category: "rent", supplier: "Building rent", day: 20, dollars: [1400, 1800, 2400] },
-  { category: "insurance", supplier: "Shop insurance", day: 14, dollars: [90, 160, 220] },
-  { category: "supplies", supplier: "Barber supplies", day: 24, dollars: [180, 420, 680] },
-  { category: "marketing", supplier: "Local ads", day: 21, dollars: [60, 150, 240] },
+  { category: "software_phone", supplier: "Phone and software", day: 5, dollars: [150, 165, 180] },
+  { category: "rent", supplier: "Chair rent", day: 20, dollars: [800, 900, 1000] },
+  { category: "insurance", supplier: "Shop insurance", day: 14, dollars: [35, 40, 45] },
+  { category: "supplies", supplier: "Barber supplies", day: 24, dollars: [110, 140, 170] },
+  { category: "marketing", supplier: "Local ads", day: 21, dollars: [40, 60, 80] },
 ];
-/** Of a barber's service sales, paid each week. The owner takes the profit instead. */
-export const WAGES_SHARE = 0.52;
 
 export const REVIEW_SENTIMENTS = [
   "very_negative",

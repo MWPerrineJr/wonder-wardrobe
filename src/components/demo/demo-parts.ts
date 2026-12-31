@@ -80,10 +80,6 @@ export const DEMO_PARTS: DemoPart[] = [
         text: "Tap any heading to sort by it.",
         below: true,
       },
-      {
-        at: "#providers",
-        text: "The same for each person on your team, with their average rating.",
-      },
     ],
   },
   {
@@ -152,10 +148,6 @@ export const DEMO_PARTS: DemoPart[] = [
       {
         at: "#sales section",
         text: "One day's money, added up for you: cash, cards, online payments and tips.",
-      },
-      {
-        at: "#sales table",
-        text: "What each person sold that day, and their tips.",
       },
       {
         at: "#sales li",
@@ -228,7 +220,7 @@ export const DEMO_PARTS: DemoPart[] = [
       },
       {
         at: "#booking [data-step=service]",
-        text: "They choose who they want and what they need, day or night.",
+        text: "They choose what they need, day or night.",
       },
       {
         at: "#booking [data-step=time] .grid",

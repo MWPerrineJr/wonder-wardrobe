@@ -43,7 +43,7 @@ export function sampleAnswers(now: Date) {
     bookingContext: clientView.bookingContext(records),
     openSlots: (choice: Parameters<typeof clientView.openSlots>[1]) =>
       clientView.openSlots(records, choice, now),
-    book: (choice: Parameters<typeof clientView.book>[1]) => clientView.book(records, choice),
+    book: clientView.book,
     surveyInvite: clientView.surveyInvite(records),
     daySales: (date = today) => dailyWork.daySales(records, date, today),
     monthTotals: (month = thisMonth) => dailyWork.monthMoney(records, month, thisMonth),
