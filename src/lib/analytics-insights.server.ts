@@ -5,6 +5,7 @@ import { briefingSchema } from "./ai-output-schemas";
 import { createGateway, FEEDBACK_MODEL } from "./ai.server";
 import type { Retention, ShopAnalytics } from "./analytics-types";
 import type { AnalyticsBriefing } from "./analytics-insights-types";
+import { formatMoney } from "./money";
 
 const SYSTEM = [
   "You are an operations analyst for a small beauty or wellness business (hair, nails, waxing, makeup, massage, skincare, brows, spa).",
@@ -17,7 +18,6 @@ const SYSTEM = [
   "If the data is thin, say so honestly in the headline instead of overstating a trend.",
 ].join(" ");
 
-const cents = (v: number) => `$${(v / 100).toFixed(2)}`;
 const pct = (v: number) => `${v.toFixed(1)}%`;
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -77,20 +77,20 @@ export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
       `Range: last ${a.range.days} days, bucketed by ${a.range.granularity}.`,
       "",
       "KPIs (current vs previous equal-length period):",
-      `- Booked revenue: ${cents(kpis.revenueBookedCents.current)} (prev ${cents(kpis.revenueBookedCents.previous)}, ${delta(kpis.revenueBookedCents.current, kpis.revenueBookedCents.previous)})`,
-      `- Money received, online and at checkout, with tips and tax: ${cents(kpis.revenueCollectedCents.current)} (prev ${cents(kpis.revenueCollectedCents.previous)}, ${delta(kpis.revenueCollectedCents.current, kpis.revenueCollectedCents.previous)})`,
+      `- Booked revenue: ${formatMoney(kpis.revenueBookedCents.current)} (prev ${formatMoney(kpis.revenueBookedCents.previous)}, ${delta(kpis.revenueBookedCents.current, kpis.revenueBookedCents.previous)})`,
+      `- Money received, online and at checkout, with tips and tax: ${formatMoney(kpis.revenueCollectedCents.current)} (prev ${formatMoney(kpis.revenueCollectedCents.previous)}, ${delta(kpis.revenueCollectedCents.current, kpis.revenueCollectedCents.previous)})`,
       `- Appointments: ${kpis.appointments.current} (prev ${kpis.appointments.previous}, ${delta(kpis.appointments.current, kpis.appointments.previous)})`,
-      `- Average ticket: ${cents(kpis.avgTicketCents.current)} (prev ${cents(kpis.avgTicketCents.previous)}, ${delta(kpis.avgTicketCents.current, kpis.avgTicketCents.previous)})`,
+      `- Average ticket: ${formatMoney(kpis.avgTicketCents.current)} (prev ${formatMoney(kpis.avgTicketCents.previous)}, ${delta(kpis.avgTicketCents.current, kpis.avgTicketCents.previous)})`,
       `- Completion rate: ${pct(kpis.completionRate.current)} (prev ${pct(kpis.completionRate.previous)})`,
       `- Average survey rating: ${kpis.avgRating.current === 0 ? "no ratings" : kpis.avgRating.current.toFixed(2)} out of 5 (prev ${kpis.avgRating.previous === 0 ? "no ratings" : kpis.avgRating.previous.toFixed(2)})`,
       "",
       "Momentum inside the range:",
-      `- First half booked revenue ${cents(sumRev(firstHalf))}, second half ${cents(sumRev(secondHalf))} (${delta(sumRev(secondHalf), sumRev(firstHalf))})`,
-      `- Strongest periods by volume: ${busiestPeriods.map((p) => `${p.label} (${p.total} appts, ${cents(p.revenueBookedCents)})`).join("; ") || "none"}`,
+      `- First half booked revenue ${formatMoney(sumRev(firstHalf))}, second half ${formatMoney(sumRev(secondHalf))} (${delta(sumRev(secondHalf), sumRev(firstHalf))})`,
+      `- Strongest periods by volume: ${busiestPeriods.map((p) => `${p.label} (${p.total} appts, ${formatMoney(p.revenueBookedCents)})`).join("; ") || "none"}`,
       "",
       "Lost bookings:",
       `- ${totals.cancelled} cancellations and ${totals.noShow} no-shows out of ${totals.total} appointments (${pct(totals.total === 0 ? 0 : (lostCount / totals.total) * 100)} lost)`,
-      `- Lost appointments at list prices: ${cents(a.lost.cents)}`,
+      `- Lost appointments at list prices: ${formatMoney(a.lost.cents)}`,
       "",
       "Services and products (charged at checkout after discounts and refunds, before tax and tips; list price if not checked out):",
       ...(services.length === 0
@@ -99,7 +99,7 @@ export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
             .slice(0, 8)
             .map(
               (s) =>
-                `- ${s.name}: ${s.bookings} sold, ${cents(s.revenueCents)}, avg ${cents(s.avgPriceCents)}, ${pct(s.sharePct)} of sales`,
+                `- ${s.name}: ${s.bookings} sold, ${formatMoney(s.revenueCents)}, avg ${formatMoney(s.avgPriceCents)}, ${pct(s.sharePct)} of sales`,
             )),
       `- Top line holds ${pct(topServiceShare)} of sales.`,
       "",
@@ -108,7 +108,7 @@ export function buildInsightFacts(a: Omit<ShopAnalytics, "locked">) {
         ? ["- none"]
         : providers.map(
             (p) =>
-              `- ${p.name}: ${p.appointments} visits, ${cents(p.revenueCents)}, avg ticket ${cents(p.avgTicketCents)}, rating ${p.avgRating === null ? "none yet" : p.avgRating.toFixed(2)}, ${pct(p.sharePct)} of sales`,
+              `- ${p.name}: ${p.appointments} visits, ${formatMoney(p.revenueCents)}, avg ticket ${formatMoney(p.avgTicketCents)}, rating ${p.avgRating === null ? "none yet" : p.avgRating.toFixed(2)}, ${pct(p.sharePct)} of sales`,
           )),
       `- Top provider holds ${pct(topProviderShare)} of sales.`,
       "",

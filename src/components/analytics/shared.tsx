@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-import { money, type Sentence } from "@/lib/analytics-sentences";
+import type { Sentence } from "@/lib/analytics-sentences";
+import { money } from "@/lib/money";
 import type { TrendValue } from "@/lib/analytics-types";
 
 export { money };

@@ -6,7 +6,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ExpenseFields, Field, inputClass } from "@/components/expense-fields";
 import { useExpenseFields } from "@/hooks/use-expense-fields";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { formatMoney } from "@/lib/cancellation";
+import { formatMoney } from "@/lib/money";
 import { CATEGORY_NAMES, type ExpenseCategory } from "@/lib/expense-categories";
 import {
   changeRepeatingExpense,

@@ -6,7 +6,7 @@
  * Raising it needs every owner to accept again (acceptanceCoversCurrentFee), and
  * POLICIES_LAST_UPDATED to move, because the Terms state it.
  */
-import { formatMoney } from "./cancellation.ts";
+import { formatMoney } from "./money.ts";
 
 export const PROCESSING_FEE = { basisPoints: 290, fixedCents: 30 } as const;
 

@@ -1,4 +1,4 @@
-import { formatMoney } from "./cancellation.ts";
+import { formatMoney } from "./money.ts";
 import type { PaymentMethod } from "./sale-totals.ts";
 
 export const METHOD_NAMES: Record<PaymentMethod, string> = {

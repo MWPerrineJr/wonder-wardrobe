@@ -11,6 +11,7 @@ import type {
   SurveyStats,
   TrendValue,
 } from "./analytics-types.ts";
+import { money } from "./money.ts";
 import { monthName } from "./months.ts";
 
 /** The second part is shown in bold. */
@@ -18,15 +19,6 @@ export type Sentence = readonly [before: string, strong?: string, after?: string
 
 /** Below this, a share or a pattern is mostly chance. */
 const ENOUGH_APPOINTMENTS = 10;
-
-/** Cents only when there are any: $40, $40.50. */
-export function money(cents: number): string {
-  return (cents / 100).toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
-  });
-}
 
 /** The highest one, or none when two tie or there's nothing to choose from. */
 function onlyHighest<Row>(rows: readonly Row[], valueOf: (row: Row) => number): Row | null {

@@ -7,7 +7,7 @@ import { MonthPicker } from "@/components/month-picker";
 import { RepeatingExpenses } from "@/components/repeating-expenses";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { formatShopTime } from "@/lib/booking-time";
-import { formatMoney } from "@/lib/cancellation";
+import { formatMoney } from "@/lib/money";
 import { CATEGORY_NAMES, type ExpenseCategory } from "@/lib/expense-categories";
 import { deleteExpense, getExpenses, type MonthExpenses } from "@/lib/expenses.functions";
 import { monthOf } from "@/lib/months";

@@ -6,7 +6,7 @@ import { AmountInput, CheckoutDialog } from "@/components/checkout-dialog";
 import { SalesDownload } from "@/components/sales-download";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { addDays, formatShopTime } from "@/lib/booking-time";
-import { formatMoney } from "@/lib/cancellation";
+import { formatMoney } from "@/lib/money";
 import {
   closeDay,
   getDaySales,
