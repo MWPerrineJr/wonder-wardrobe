@@ -271,7 +271,8 @@ or explicitly accepted before Build. -->
   can't change later. Locally and in CI
   `PAYMENTS_ENV` is `sandbox`, so there are no test requests and no test shops.
   Test shops are never listed or in the sitemap, and their page and booking
-  open only on the preview. The database refuses a `live` subscription or a
+  open only on the preview. On the owner's dashboard, their links and QR codes use the
+  preview's address, which needs a Lovable sign-in; a real shop's use the live site's. The database refuses a `live` subscription or a
   `live` payment for a test shop. The payments webhook takes events for both
   modes, verifies each with that mode's secret, and applies an event in the
   other mode only to test shops and an event in its own mode only to real
@@ -557,7 +558,8 @@ Each needs a test.
 ### The shop's own payment links
 
 - **R37 Payment links.** On the Payments tab a shop's owner can save the shop's own Cash App, Venmo, PayPal
-  and Square links. Each saved one is a way to pay at checkout (R31): the screen shows a QR code the client
+  and Square links. Each saved one is a way to pay at checkout (R31), and until there is one, checkout says
+  where to add them. The screen shows a QR code the client
   scans to pay the shop directly, with the amount and the account in words beside it. The Cash App, Venmo and
   PayPal codes ask for the amount; with Square the client types it. The app can't see these payments and
   says so: nothing is saved until the owner says the money arrived, and a refund is sent back by the owner.

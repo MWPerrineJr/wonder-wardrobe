@@ -285,6 +285,12 @@ function TicketForm({
           ))}
         </fieldset>
       )}
+      {due > 0 && !shopData.isSample && !methods.some(isApp) && (
+        <p className="text-body-md text-on-surface-variant">
+          To take Cash App, Venmo, PayPal or Square here, save your links on the dashboard&apos;s
+          Payments tab.
+        </p>
+      )}
       {method !== "cash" && cashDue !== undefined && cardDue !== undefined && cashDue < cardDue && (
         <p className="text-label-sm text-text-muted">All in cash: {formatMoney(cashDue)}</p>
       )}

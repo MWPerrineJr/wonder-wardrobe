@@ -132,6 +132,19 @@ test("a client pays the shop's own Cash App, and nothing is saved until the owne
   await expect(page.getByText("Refund saved.")).toBeVisible();
 });
 
+test("checkout says where to add payment links until the shop has one", async ({ page }) => {
+  const shop = await createShopOnTrial();
+  await openOwner(page, shop, "Sales");
+  const hint = page.getByText(/save your links on the dashboard's Payments tab/);
+  const dialog = await startSale(page);
+  await expect(hint).toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await saveLinks(shop, { venmo_url: "https://venmo.com/The-Cut" });
+  await startSale(page);
+  await expect(page.getByRole("button", { name: "Venmo" })).toBeVisible();
+  await expect(hint).toHaveCount(0);
+});
+
 test("a split sale shows a code for the part paid in an app", async ({ page }) => {
   const shop = await createShopOnTrial();
   await saveLinks(shop, { square_url: "https://square.link/u/AbC123" });

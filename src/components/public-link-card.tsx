@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 
-import { getPublicOrigin } from "@/lib/site-origin";
+import { getShopOrigin } from "@/lib/site-origin";
 
 export function PublicLinkCard({
   slug,
   shopName,
+  isTestShop,
   path,
   title = "Your public link",
   description,
@@ -15,6 +16,7 @@ export function PublicLinkCard({
 }: {
   slug: string;
   shopName: string;
+  isTestShop: boolean;
   path?: string;
   title?: string;
   description?: string;
@@ -26,8 +28,8 @@ export function PublicLinkCard({
   const [url, setUrl] = useState("");
 
   useEffect(() => {
-    setUrl(`${getPublicOrigin()}${pagePath}`);
-  }, [pagePath]);
+    setUrl(`${getShopOrigin(isTestShop)}${pagePath}`);
+  }, [pagePath, isTestShop]);
 
   useEffect(() => {
     if (!url || !canvasRef.current) return;

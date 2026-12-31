@@ -290,8 +290,13 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
                 />
               </section>
               <div data-tour="public-link">
-                <PublicLinkCard slug={selected.slug} shopName={selected.name} />
                 <PublicLinkCard
+                  slug={selected.slug}
+                  shopName={selected.name}
+                  isTestShop={selected.is_test}
+                />
+                <PublicLinkCard
+                  isTestShop={selected.is_test}
                   slug={selected.slug}
                   shopName={selected.name}
                   path={`/shop/${selected.slug}/walk-in`}
