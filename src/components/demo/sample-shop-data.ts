@@ -1,5 +1,19 @@
+import type { BookingActions } from "@/components/booking-panel";
 import type { ShopData } from "@/hooks/use-shop-data";
+import type { BookingContext } from "@/lib/booking.functions";
 import { sampleAnswers } from "@/lib/demo-answers";
+import type { SurveyInviteView } from "@/lib/survey.functions";
+
+/** What only the demo's own page needs. */
+type SampleScreens = {
+  startAt: { date: string; month: string };
+  /** The two screens a shop's client sees. */
+  client: {
+    bookingContext: BookingContext;
+    booking: BookingActions;
+    surveyInvite: SurveyInviteView;
+  };
+};
 
 /** Shown by the screens as the reason a save didn't happen. */
 async function savesNothing(): Promise<never> {
@@ -7,10 +21,20 @@ async function savesNothing(): Promise<never> {
 }
 
 /** Every answer is calculated here in the browser. Nothing goes to the server (R35). */
-export function sampleShopData(now: Date): ShopData & { startAt: { date: string; month: string } } {
+export function sampleShopData(now: Date): ShopData & SampleScreens {
   const answers = sampleAnswers(now);
   return {
     isSample: true,
+    client: {
+      bookingContext: answers.bookingContext,
+      surveyInvite: answers.surveyInvite,
+      booking: {
+        isSample: true,
+        firstDate: answers.startAt.bookingDate,
+        getSlots: async ({ data }) => answers.openSlots(data),
+        book: async ({ data }) => answers.book(data),
+      },
+    },
     startAt: answers.startAt,
     analytics: async (_shopId, period) => answers.analytics(period),
     fillWeek: async () => answers.fillWeek(),

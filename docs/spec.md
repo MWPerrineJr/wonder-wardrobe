@@ -497,7 +497,8 @@ Each needs a test.
 ### Demo
 
 - **R35 The demo.** `/demo` shows "The Sample Chair", a made-up barbershop, on the app's own analytics,
-  sales, profit, expenses and clients screens, to anyone, without signing in. Its records cover the last 36 months up to today and are the
+  sales, profit, expenses and clients screens, and on the two a shop's client sees, its page with
+  booking and the survey, to anyone, without signing in. Its records cover the last 36 months up to today and are the
   same for everyone on the same day. They're made and added up in the browser, by the code the server
   uses for a real shop, so the demo never asks the server, the database, Stripe, or the email or AI
   service for anything. "Sample data" and the trial link stay in view. The people are made up, with
@@ -506,13 +507,17 @@ Each needs a test.
   changes. Files are named `sample-…`. A client marked as contacted stays so until the page is closed.
   Sales open on the last day with sales, and profit on this month, or on the last one in a month's first
   7 days. The client list scrolls in its own box.
-  A tour of nine parts starts by itself once on each device; it can be skipped, finished and started
-  again. It plays by itself, about two and a half minutes: notes float one at a time beside what they
+  A visitor can book as a client would, without an account: the open times come from the sample
+  shop's own bookings, the deposit is 25%, and the confirmation says nothing was booked or charged. The
+  survey can be answered, and its thanks say nothing was sent. The map isn't shown, because it asks the
+  server.
+  A tour of eleven parts starts by itself once on each device; it can be skipped, finished and started
+  again. It plays by itself, about three minutes: notes float one at a time beside what they
   explain, the rest of the page is dimmed, bars grow and figures count up. Scrolling, tapping or typing
   on the page pauses it, and so does Pause; Next and Back go note by note. It waits while its tab is
   hidden. With motion turned off on the device, nothing moves and Next is the only way on.
   `/demo?tour=off` opens without it, and `#money`, `#kept-lost`, `#services`, `#hours`,
-  `#ratings`, `#overdue`, `#sales`, `#profit` and `#clients` open the page at that part. `/demo/embed`, for other websites, has the
+  `#ratings`, `#overdue`, `#sales`, `#profit`, `#clients`, `#booking` and `#survey` open the page at that part. `/demo/embed`, for other websites, has the
   six steps and the prices, and links to `/demo`.
 
 ## Architecture and deliverables
@@ -544,7 +549,7 @@ editor.
   `analytics-build.ts` and `fill-week-build.ts` calculate from them, for real shops and the
   demo. Screens ask through `src/hooks/use-shop-data.ts`, which the demo replaces (R35).
 - The demo (R35): `demo-story.ts` (the shop), `demo-shop.ts` (its records), `demo-answers.ts`,
-  `demo-daily-work.ts` and `demo-briefing.ts` (what the screens show), and `src/components/demo/` (the tour; its notes are in `demo-parts.ts`).
+  `demo-daily-work.ts`, `demo-client-view.ts` and `demo-briefing.ts` (what the screens show), and `src/components/demo/` (the tour; its notes are in `demo-parts.ts`).
 - `src/lib/mcp/`: the MCP server and its tools.
 - `src/integrations/supabase/`: Supabase clients, auth middleware and generated
   types.

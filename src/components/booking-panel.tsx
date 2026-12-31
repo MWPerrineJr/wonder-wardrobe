@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -9,12 +9,14 @@ import { categoryLabel } from "@/lib/categories";
 import { DEFAULT_CANCELLATION_POLICY, policySentences } from "@/lib/cancellation";
 import { money } from "@/lib/money";
 import { AddToCalendar } from "@/components/add-to-calendar";
+import { SampleButton } from "@/components/demo/sample-button";
 import type { CalendarEvent } from "@/lib/calendar";
 import {
   createBooking,
   getAvailableSlots,
   amountDueCents,
   type BookingContext,
+  type CreateBookingResult,
   type SavedBooking,
 } from "@/lib/booking.functions";
 
@@ -26,11 +28,53 @@ function label12h(time: string) {
   return `${h12}:${String(mm ?? 0).padStart(2, "0")} ${suffix}`;
 }
 
+const BOOKINGS_BUTTON = "bg-primary text-on-primary px-4 py-2 rounded font-bold text-label-md";
+const OUTLINE_BUTTON =
+  "border border-border-subtle text-on-surface px-4 py-2 rounded text-label-md";
 const inputClass =
   "w-full bg-surface-container border border-border-subtle rounded p-3 text-on-surface focus:border-primary focus:outline-none font-body-md text-body-md";
 
-export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string }) {
+/** Where the open times come from and what booking does. The demo has its own, which keep nothing. */
+export type BookingActions = {
+  isSample: boolean;
+  /** The day it opens on. Without one, tomorrow. */
+  firstDate?: string;
+  getSlots: (request: {
+    data: { shopId: string; serviceId: string; providerId: string | null; date: string };
+  }) => Promise<{ slots: string[]; closed: boolean }>;
+  book: (request: {
+    data: {
+      shopId: string;
+      serviceId: string;
+      providerId: string | null;
+      date: string;
+      time: string;
+      customerName: string;
+      customerPhone: string;
+      notes: string | null;
+      returnUrl: "/account";
+    };
+  }) => Promise<CreateBookingResult>;
+};
+
+const SERVER_ACTIONS: BookingActions = {
+  isSample: false,
+  getSlots: getAvailableSlots,
+  book: createBooking,
+};
+
+export function BookingPanel({
+  ctx,
+  slug,
+  actions = SERVER_ACTIONS,
+}: {
+  ctx: BookingContext;
+  slug: string;
+  actions?: BookingActions;
+}) {
   const { user, loading } = useAuth();
+  const { isSample } = actions;
+  const canBook = isSample || !!user;
   const { timeZone } = ctx.shop;
   // Computed once, after mount, so the server-rendered markup and the browser agree
   // even when a request straddles midnight at the shop.
@@ -41,12 +85,19 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
 
   const [providerId, setProviderId] = useState<string | null>(null);
   const [serviceId, setServiceId] = useState<string | null>(ctx.services[0]?.id ?? null);
-  const [date, setDate] = useState<string>(() => addDays(toShopDate(new Date(), timeZone), 1));
+  const [date, setDate] = useState<string>(
+    () => actions.firstDate ?? addDays(toShopDate(new Date(), timeZone), 1),
+  );
   const [time, setTime] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [notes, setNotes] = useState("");
   const [confirmed, setConfirmed] = useState<SavedBooking | null>(null);
+  // It's much shorter than the form it replaces, so it would be above what's on the screen.
+  const confirmation = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (confirmed) confirmation.current?.scrollIntoView({ block: "center" });
+  }, [confirmed]);
 
   const service = ctx.services.find((s) => s.id === serviceId) ?? null;
 
@@ -56,9 +107,9 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
 
   const slotsQuery = useQuery({
     queryKey: ["slots", ctx.shop.id, serviceId, providerId, date],
-    enabled: !!user && !!serviceId,
+    enabled: canBook && !!serviceId,
     queryFn: () =>
-      getAvailableSlots({
+      actions.getSlots({
         data: {
           shopId: ctx.shop.id,
           serviceId: serviceId!,
@@ -70,7 +121,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
 
   const mutation = useMutation({
     mutationFn: () =>
-      createBooking({
+      actions.book({
         data: {
           shopId: ctx.shop.id,
           serviceId: serviceId!,
@@ -93,7 +144,8 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
       setConfirmed(result.booking);
       setTime(null);
       slotsQuery.refetch();
-      toast.success("Appointment confirmed.");
+      if (isSample) toast("This is a demo, so nothing was booked or charged.");
+      else toast.success("Appointment confirmed.");
     },
     onError: (err) => {
       toast.error(err instanceof Error ? err.message : "Could not save booking");
@@ -110,7 +162,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
   const nameValid = customerName.trim().length >= 2;
   const phoneValid = /^[+()\d\s.-]{7,30}$/.test(customerPhone.trim());
   const canSubmit =
-    !!user && !!serviceId && !!time && nameValid && phoneValid && !mutation.isPending;
+    canBook && !!serviceId && !!time && nameValid && phoneValid && !mutation.isPending;
 
   if (confirmed) {
     const policy = ctx.cancellation ?? DEFAULT_CANCELLATION_POLICY;
@@ -132,7 +184,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
           : null,
     };
     return (
-      <div className="glass-panel rounded-xl p-6 md:p-8 flex flex-col gap-4">
+      <div ref={confirmation} className="glass-panel rounded-xl p-6 md:p-8 flex flex-col gap-4">
         <h2 className="font-headline-md text-headline-md text-primary">Booking confirmed</h2>
         <p className="text-on-surface text-body-md">
           {confirmed.service?.name} at {confirmed.shop?.name}
@@ -153,19 +205,30 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
           {confirmed.provider?.display_name ?? "No provider preference"} •{" "}
           {money(confirmed.price_cents)} • {confirmed.status}
         </p>
+        {isSample && (
+          <p className="text-on-surface text-body-md">
+            This is a demo, so nothing was booked or charged.
+          </p>
+        )}
         <div className="flex flex-wrap gap-3 mt-2">
-          <Link
-            to="/account"
-            className="bg-primary text-on-primary px-4 py-2 rounded font-bold text-label-md"
-          >
-            View my bookings
-          </Link>
-          <AddToCalendar event={calendarEvent} />
-          <button
-            type="button"
-            onClick={() => setConfirmed(null)}
-            className="border border-border-subtle text-on-surface px-4 py-2 rounded text-label-md"
-          >
+          {isSample ? (
+            <>
+              <SampleButton opens="the client's bookings" className={BOOKINGS_BUTTON}>
+                View my bookings
+              </SampleButton>
+              <SampleButton opens="the client's own calendar" className={OUTLINE_BUTTON}>
+                Add to calendar
+              </SampleButton>
+            </>
+          ) : (
+            <>
+              <Link to="/account" className={BOOKINGS_BUTTON}>
+                View my bookings
+              </Link>
+              <AddToCalendar event={calendarEvent} />
+            </>
+          )}
+          <button type="button" onClick={() => setConfirmed(null)} className={OUTLINE_BUTTON}>
             Book another
           </button>
         </div>
@@ -176,7 +239,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
   return (
     <div className="flex flex-col gap-10">
       {/* Step 1: provider */}
-      <section className="glass-panel rounded-xl p-6 md:p-8">
+      <section data-step="provider" className="glass-panel rounded-xl p-6 md:p-8">
         <h2 className="font-headline-md text-headline-md text-on-surface mb-6">
           1. Select provider
         </h2>
@@ -229,7 +292,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
       </section>
 
       {/* Step 2: service */}
-      <section className="glass-panel rounded-xl p-6 md:p-8">
+      <section data-step="service" className="glass-panel rounded-xl p-6 md:p-8">
         <h2 className="font-headline-md text-headline-md text-on-surface mb-6">
           2. Choose a service
         </h2>
@@ -271,7 +334,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
       </section>
 
       {/* Step 3: date & time */}
-      <section className="glass-panel rounded-xl p-6 md:p-8 flex flex-col gap-6">
+      <section data-step="time" className="glass-panel rounded-xl p-6 md:p-8 flex flex-col gap-6">
         <h2 className="font-headline-md text-headline-md text-on-surface">3. Date &amp; time</h2>
         <div>
           <label className="font-label-md text-label-md text-on-surface-variant block mb-1">
@@ -292,7 +355,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
             Times are on the shop's clock ({zoneName(timeZone)}).
           </p>
         </div>
-        {!user ? (
+        {!canBook ? (
           <p className="text-on-surface-variant text-body-md">
             {loading ? "Checking your session…" : "Sign in to see live availability and book."}
           </p>
@@ -327,9 +390,12 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
       </section>
 
       {/* Step 4: details + confirm */}
-      <section className="glass-panel rounded-xl p-6 md:p-8 flex flex-col gap-4">
+      <section
+        data-step="details"
+        className="glass-panel rounded-xl p-6 md:p-8 flex flex-col gap-4"
+      >
         <h2 className="font-headline-md text-headline-md text-on-surface">4. Your details</h2>
-        {!user ? (
+        {!canBook ? (
           <div className="flex flex-col gap-3">
             <p className="text-on-surface-variant text-body-md">
               Sign in to book this appointment.
@@ -427,6 +493,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
                   : "Confirm booking"}
             </button>
             <p className="font-label-sm text-label-sm text-center text-on-surface-variant">
+              {isSample && "This is a demo: nothing is booked or charged. A real client reads: "}
               {prepayActive
                 ? "You'll be taken to secure checkout to pay this shop. By booking, you agree to our cancellation policy."
                 : "By booking, you agree to our cancellation policy."}

@@ -14,7 +14,10 @@ function watchForRealRequests(page: Page, appUrl: string): string[] {
     const { pathname, hostname, origin } = new URL(request.url());
     const isOwnFile = origin === new URL(appUrl).origin && !pathname.startsWith("/_serverFn");
     const isFont = hostname.endsWith("googleapis.com") || hostname.endsWith("gstatic.com");
-    if (!isOwnFile && !isFont && request.url().startsWith("http")) requests.push(request.url());
+    // The cover of any shop without a picture of its own.
+    const isPhoto = hostname === "lh3.googleusercontent.com" && request.resourceType() === "image";
+    if (!isOwnFile && !isFont && !isPhoto && request.url().startsWith("http"))
+      requests.push(request.url());
   });
   return requests;
 }
@@ -212,6 +215,67 @@ test("on Clients, a visitor can find someone and see their history, and nothing 
   await withAccount.getByRole("link", { name: "Text" }).click();
   await expect(page.getByText("This is a demo, so no message was opened or sent.")).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/demo");
+  expect(requests).toEqual([]);
+});
+
+test("a visitor can book like a client, up to the confirmation, and nothing is booked", async ({
+  page,
+  baseURL,
+}) => {
+  const requests = watchForRealRequests(page, baseURL!);
+  await page.clock.install({ time: WEDNESDAY });
+  await page.goto("/demo?tour=off#booking");
+  const booking = page.locator("#booking");
+  const times = booking.getByRole("button", { name: /^\d+:\d\d [AP]M$/ });
+  await expect(times.first()).toBeVisible({ timeout: 15_000 });
+  await expect(booking.locator("input[type=date]")).toHaveValue("2026-12-31");
+  await expect(booking.getByRole("link", { name: /sign in/i })).toHaveCount(0);
+
+  await booking.getByRole("button", { name: /Marcus Bell/ }).click();
+  await booking.getByRole("button", { name: /^Haircut 30 mins/ }).click();
+  await booking.locator("input[type=date]").fill("2027-01-03");
+  await expect(booking.getByText("The shop is closed on this day.")).toBeVisible();
+  await booking.locator("input[type=date]").fill("2027-01-02");
+  await times.first().click();
+  await booking.getByPlaceholder("John Doe").fill("Ana Visitor");
+  await booking.getByPlaceholder("(555) 000-0000").fill("(210) 555-0100");
+  await expect(booking.getByText(/^This is a demo: nothing is booked or charged/)).toBeVisible();
+  await booking.getByRole("button", { name: "Pay $8 & book" }).click();
+
+  await expect(booking.getByRole("heading", { name: "Booking confirmed" })).toBeInViewport();
+  await expect(
+    booking.getByText("This is a demo, so nothing was booked or charged."),
+  ).toBeInViewport();
+  await expect(booking.getByText(/^Marcus Bell • \$32/)).toBeVisible();
+  await booking.getByRole("button", { name: "View my bookings" }).click();
+  await expect(page.getByText("In your own shop, this opens the client's bookings.")).toBeVisible();
+  await booking.getByRole("button", { name: "Add to calendar" }).click();
+  await expect(
+    page.getByText("In your own shop, this opens the client's own calendar."),
+  ).toBeVisible();
+  await booking.getByRole("button", { name: "Book another" }).click();
+  await expect(times.first()).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/demo");
+  expect(requests).toEqual([]);
+});
+
+test("a visitor can answer the survey like a client, and nothing is sent", async ({
+  page,
+  baseURL,
+}) => {
+  const requests = watchForRealRequests(page, baseURL!);
+  await page.goto("/demo?tour=off#survey");
+  const survey = page.locator("#survey");
+  await expect(survey.getByText(/how was your visit to The Sample Chair\?$/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await survey.getByRole("button", { name: "5 stars" }).click();
+  await survey.getByRole("textbox").fill("Great cut, thank you");
+  await survey.getByRole("button", { name: "Send feedback" }).click();
+  await expect(survey.getByRole("heading", { name: "Thank you!" })).toBeVisible();
+  await expect(survey.getByText(/^This is a demo, so nothing was sent/)).toBeVisible();
+  await survey.getByRole("button", { name: "Review on Google" }).click();
+  await expect(page.getByText("In your own shop, this opens your Google reviews.")).toBeVisible();
   expect(requests).toEqual([]);
 });
 
@@ -482,6 +546,7 @@ test("the demo opens within 3 seconds on a slow phone", async ({ page }) => {
     answers.daySales(answers.startAt.date);
     answers.monthExpenses();
     answers.clients();
+    answers.openSlots({ serviceId: "service-1", providerId: null, date: answers.startAt.date });
     return performance.now() - started;
   });
   expect(calculated).toBeLessThan(3_000);

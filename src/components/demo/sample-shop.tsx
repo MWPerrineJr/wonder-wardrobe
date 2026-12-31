@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { AnalyticsScreen } from "@/components/analytics/analytics-screen";
+import { BookingPanel } from "@/components/booking-panel";
 import { ClientsPanel } from "@/components/clients-panel";
 import { DailyTotals } from "@/components/daily-totals";
 import {
@@ -14,6 +15,8 @@ import { GuidedTour } from "@/components/demo/guided-tour";
 import { sampleShopData } from "@/components/demo/sample-shop-data";
 import { Expenses } from "@/components/expenses";
 import { MonthTotals } from "@/components/month-totals";
+import { ShopAbout, ShopHero } from "@/components/shop-front";
+import { SurveyForm } from "@/components/survey-form";
 import { scrollToPart, useGuidedTour } from "@/hooks/use-guided-tour";
 import { ShopDataContext } from "@/hooks/use-shop-data";
 import { SAMPLE_SHOP } from "@/lib/demo-story";
@@ -67,7 +70,7 @@ export default function SampleShop({ hasTour, part }: { hasTour: boolean; part: 
         <Screen
           key={`${shownPart.screen}-${timesStarted}`}
           name={shownPart.screen}
-          startAt={shopData.startAt}
+          shopData={shopData}
         />
         {tour.step !== null && (
           <GuidedTour key={`tour-${timesStarted}`} tour={{ ...tour, end, step: tour.step }} />
@@ -91,7 +94,14 @@ function useTimesFollowedAgain(part: string): number {
   return times;
 }
 
-function Screen({ name, startAt }: { name: DemoScreen; startAt: { date: string; month: string } }) {
+function Screen({
+  name,
+  shopData,
+}: {
+  name: DemoScreen;
+  shopData: ReturnType<typeof sampleShopData>;
+}) {
+  const { startAt, client } = shopData;
   const { id, name: shopName, slug, timezone } = SAMPLE_SHOP;
   switch (name) {
     case "analytics":
@@ -118,8 +128,28 @@ function Screen({ name, startAt }: { name: DemoScreen; startAt: { date: string; 
           </div>
         </OwnerScreen>
       );
+    case "booking":
+      return (
+        <div id="booking" className="flex scroll-mt-32 flex-col gap-10">
+          <ShopHero shop={SAMPLE_SHOP} title="h2" />
+          <ShopAbout shop={SAMPLE_SHOP} />
+          <BookingPanel ctx={client.bookingContext} slug={slug} actions={client.booking} />
+        </div>
+      );
+    case "survey":
+      return (
+        <section
+          id="survey"
+          aria-label="Survey"
+          className="glass-panel mx-auto flex w-full max-w-lg scroll-mt-32 flex-col gap-4 rounded-xl p-6 sm:p-8"
+        >
+          <SurveyForm invite={client.surveyInvite} title="h2" isSample send={sendNothing} />
+        </section>
+      );
   }
 }
+
+const sendNothing = async () => ({ promptGoogle: false, googleReviewUrl: null });
 
 /** On the owner's dashboard these are tabs, so they have no title of their own. */
 function OwnerScreen(props: { id: string; title: string; children: ReactNode }) {

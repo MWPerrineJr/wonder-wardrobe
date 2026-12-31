@@ -47,7 +47,7 @@ It can go live after this phase.
 2. Clients, with their history. Every button that would save or send says it's a demo.
 3. Two more tour stops: this month's profit, and a client's history.
 
-### Phase 3: what a client sees — to do
+### Phase 3: what a client sees — done
 
 1. The shop's own page and booking, up to "You're booked", with nothing saved.
 2. The survey a client gets the day after.
@@ -92,22 +92,27 @@ Solo: every phase builds on the same data and screens.
 
 ## Deviations log
 
-| Date       | What changed from the plan                                                    | Why                                                                                |
-| ---------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| 2026-12-30 | The demo's code is in `src/lib/demo-*.ts`, not a folder                       | The unit tests only run from `src/lib/` itself                                     |
-| 2026-12-30 | `booking-time.ts` reuses its time-zone formatters                             | A year of analytics took 6.7 seconds without, and 0.5 with. Owners' pages gain too |
-| 2026-12-30 | The Stripe loader moved to `stripe-loader.ts`                                 | Reading the plan prices loaded Stripe's script on `/demo`, against criterion 4     |
-| 2026-12-30 | A client contacted in the demo moves to "Contacted", until the page is closed | It shows how the feature works. Nothing is sent or saved                           |
-| 2026-12-30 | Phase 1's menu goes to the parts of the page, by `#part`                      | There's only one screen until phase 2                                              |
-| 2026-12-30 | The analytics page's content moved to `analytics-screen.tsx`                  | The demo and the owner's page show the same component                              |
-| 2026-12-30 | The tour plays by itself: 18 floating notes in six parts, about 90 seconds    | Michael asked for it after the first screenshots, and approved the design          |
-| 2026-12-30 | The money part has five notes and the last part four, not two or three        | They also cover the month, the AI briefing, the totals and the open week           |
-| 2026-12-30 | The figures count up by changing the page's text, not in the owner's screens  | Owners' screens only got ids and unseen markers (`data-figure`, `data-bar`)        |
-| 2026-12-30 | Phase 2 is on its own branch, `demo-daily-work`, with its plan in this folder | It continues this change, and phase 1's pull request was still open                |
-| 2026-12-30 | Three tour parts with 11 notes, not two stops: sales, profit and clients      | Each new screen explains itself, as the first ones do. The tour is longer for it   |
-| 2026-12-30 | Checkout works in the demo up to "Finish sale"                                | It opens from Sales, and an empty window would show less than the app does         |
-| 2026-12-30 | In the demo only, the client list scrolls in its own box                      | 859 clients made the page 54,000 pixels tall. The owner's screen isn't changed     |
-| 2026-12-30 | Every download in the demo is named `sample-…`, by the download button itself | There are three files now, and a new one can't forget it                           |
+| Date       | What changed from the plan                                                            | Why                                                                                |
+| ---------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 2026-12-30 | The demo's code is in `src/lib/demo-*.ts`, not a folder                               | The unit tests only run from `src/lib/` itself                                     |
+| 2026-12-30 | `booking-time.ts` reuses its time-zone formatters                                     | A year of analytics took 6.7 seconds without, and 0.5 with. Owners' pages gain too |
+| 2026-12-30 | The Stripe loader moved to `stripe-loader.ts`                                         | Reading the plan prices loaded Stripe's script on `/demo`, against criterion 4     |
+| 2026-12-30 | A client contacted in the demo moves to "Contacted", until the page is closed         | It shows how the feature works. Nothing is sent or saved                           |
+| 2026-12-30 | Phase 1's menu goes to the parts of the page, by `#part`                              | There's only one screen until phase 2                                              |
+| 2026-12-30 | The analytics page's content moved to `analytics-screen.tsx`                          | The demo and the owner's page show the same component                              |
+| 2026-12-30 | The tour plays by itself: 18 floating notes in six parts, about 90 seconds            | Michael asked for it after the first screenshots, and approved the design          |
+| 2026-12-30 | The money part has five notes and the last part four, not two or three                | They also cover the month, the AI briefing, the totals and the open week           |
+| 2026-12-30 | The figures count up by changing the page's text, not in the owner's screens          | Owners' screens only got ids and unseen markers (`data-figure`, `data-bar`)        |
+| 2026-12-30 | Phase 2 is on its own branch, `demo-daily-work`, with its plan in this folder         | It continues this change, and phase 1's pull request was still open                |
+| 2026-12-30 | Three tour parts with 11 notes, not two stops: sales, profit and clients              | Each new screen explains itself, as the first ones do. The tour is longer for it   |
+| 2026-12-30 | Checkout works in the demo up to "Finish sale"                                        | It opens from Sales, and an empty window would show less than the app does         |
+| 2026-12-30 | In the demo only, the client list scrolls in its own box                              | 859 clients made the page 54,000 pixels tall. The owner's screen isn't changed     |
+| 2026-12-30 | Every download in the demo is named `sample-…`, by the download button itself         | There are three files now, and a new one can't forget it                           |
+| 2026-12-30 | Phase 3 is on its own branch, `demo-client-view`, on top of phase 2                   | Phase 2's pull request was still open                                              |
+| 2026-12-30 | The shop's header and the survey form moved to `shop-front.tsx` and `survey-form.tsx` | The demo and the real pages show the same components                               |
+| 2026-12-30 | The sample shop's deposits are 25% of the price, not $10                              | The app only has deposits as a share, and the booking page shows it                |
+| 2026-12-30 | "Booking confirmed" scrolls into view, for real clients too                           | It replaces a much longer form, and was above the screen                           |
+| 2026-12-30 | The map, and the links to the client's account and calendar, aren't in the demo       | They ask the server, or open something real                                        |
 
 ## Review decisions
 
