@@ -26,6 +26,7 @@ import { TeamPanel } from "@/components/team-panel";
 import { ShopLinksPanel, type ShopLinkValues } from "@/components/shop-links-panel";
 import { ShopPlanGate } from "@/components/shop-plan-gate";
 import { SetupTour, useSetupTour, type TourStep } from "@/components/setup-tour";
+import { formatMoney } from "@/lib/money";
 import { parseCustomLinks } from "@/lib/social-links";
 import { getMyShops, getShopDetail } from "@/lib/shops.functions";
 import {
@@ -859,8 +860,8 @@ function ServicesPanel({ shopId }: { shopId: string }) {
                   )}
                 </p>
                 <p className="text-label-sm text-on-surface-variant">
-                  {categoryLabel(s.category)} · {s.duration_minutes} min · $
-                  {(s.price_cents / 100).toFixed(2)}
+                  {categoryLabel(s.category)} · {s.duration_minutes} min ·{" "}
+                  {formatMoney(s.price_cents)}
                 </p>
                 {s.description && (
                   <p className="text-label-sm text-on-surface-variant mt-1 line-clamp-2">

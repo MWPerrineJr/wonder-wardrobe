@@ -52,7 +52,7 @@ test("an owner adds, changes and deletes an expense", async ({ page }) => {
   await dialog.getByLabel("Amount ($)").fill("1,040");
   await dialog.getByLabel("Note (optional)").fill("Two months of towels");
   await dialog.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByTestId("expenses-total")).toHaveText("$1040.00");
+  await expect(page.getByTestId("expenses-total")).toHaveText("$1,040.00");
   await expect(row).toContainText("Two months of towels");
 
   await row.getByRole("button", { name: "Delete" }).click();
@@ -114,7 +114,7 @@ test("a repeating expense is added each month, changed for later months, and sto
   const dialog = page.getByRole("dialog", { name: "Change repeating expense" });
   await dialog.getByLabel("Amount ($)").fill("1600");
   await dialog.getByRole("button", { name: "Save changes" }).click();
-  await expect(repeating.getByText("$1600.00")).toBeVisible();
+  await expect(repeating.getByText("$1,600.00")).toBeVisible();
   expect((await savedExpenses(shop.id)).map((e) => e.amount_cents)).toEqual([
     150000, 150000, 150000,
   ]);

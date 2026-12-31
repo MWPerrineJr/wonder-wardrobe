@@ -312,7 +312,8 @@ or explicitly accepted before Build. -->
   entries show as added after closing, and the owner can close again; every count is
   kept. The owner can download all sales as a CSV file, also while the shop is
   offline. The file has no client names, and text a spreadsheet would run as a
-  formula is made safe.
+  formula is made safe. Everywhere in the app, amounts from $1,000 up are written with
+  commas; files and the boxes for typing an amount hold plain numbers.
 - **R33 Expenses and monthly profit.** The shop's owner, and nobody else, sees what the
   shop spent, in the Sales tab, a month at a time; only the server writes it. An expense
   can't be dated in the future. Unlike sales, expenses can be changed and

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { formatMoney } from "@/lib/cancellation";
+import { formatMoney } from "@/lib/money";
 import { completeSale, getCheckout, type CheckoutContext } from "@/lib/checkout.functions";
 import type { CheckoutLine } from "@/lib/checkout.schemas";
 import { parseMoney } from "@/lib/money-input";

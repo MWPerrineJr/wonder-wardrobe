@@ -24,11 +24,11 @@ import { useAuth } from "@/hooks/use-auth";
 import { DEFAULT_TIME_ZONE, formatShopTime } from "@/lib/booking-time";
 import {
   DEFAULT_CANCELLATION_POLICY,
-  formatMoney,
   policySentences,
   LATE_PAYMENT_REASON,
   refundForCancellation,
 } from "@/lib/cancellation";
+import { formatMoney } from "@/lib/money";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -316,7 +316,7 @@ function BookingRow({ b }: { b: MyBooking }) {
     minute: "2-digit",
     timeZoneName: "short",
   });
-  const price = b.price_cents != null ? `$${(b.price_cents / 100).toFixed(2)}` : null;
+  const price = b.price_cents != null ? formatMoney(b.price_cents) : null;
   const policy = b.cancellation ?? DEFAULT_CANCELLATION_POLICY;
   const canCancel =
     (b.status === "pending" || b.status === "confirmed") && start.getTime() > Date.now();
@@ -363,7 +363,7 @@ function BookingRow({ b }: { b: MyBooking }) {
           </span>
           {b.payment_status === "paid" && (
             <span className="text-label-sm font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
-              Paid ${((b.amount_paid_cents ?? 0) / 100).toFixed(2)}
+              Paid {formatMoney(b.amount_paid_cents ?? 0)}
             </span>
           )}
           {b.payment_status === "awaiting_payment" && (

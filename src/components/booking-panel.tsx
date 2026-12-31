@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { addDays, formatShopTime, toShopDate, zoneName } from "@/lib/booking-time";
 import { categoryLabel } from "@/lib/categories";
 import { DEFAULT_CANCELLATION_POLICY, policySentences } from "@/lib/cancellation";
+import { money } from "@/lib/money";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import type { CalendarEvent } from "@/lib/calendar";
 import {
@@ -16,10 +17,6 @@ import {
   type BookingContext,
   type SavedBooking,
 } from "@/lib/booking.functions";
-
-function formatPrice(cents: number) {
-  return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
-}
 
 function label12h(time: string) {
   const [hh, mm] = time.split(":").map(Number);
@@ -154,7 +151,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
         </p>
         <p className="text-on-surface-variant text-body-md">
           {confirmed.provider?.display_name ?? "No provider preference"} •{" "}
-          {formatPrice(confirmed.price_cents)} • {confirmed.status}
+          {money(confirmed.price_cents)} • {confirmed.status}
         </p>
         <div className="flex flex-wrap gap-3 mt-2">
           <Link
@@ -265,7 +262,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
                 <span
                   className={`font-headline-md text-headline-md ${serviceId === svc.id ? "text-primary" : "text-on-surface"}`}
                 >
-                  {formatPrice(svc.price_cents)}
+                  {money(svc.price_cents)}
                 </span>
               </button>
             ))
@@ -396,7 +393,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
               <div className="flex justify-between text-body-md text-on-surface">
                 <span>{service ? service.name : "No service selected"}</span>
                 <span className="text-primary font-bold">
-                  {service ? formatPrice(service.price_cents) : "—"}
+                  {service ? money(service.price_cents) : "—"}
                 </span>
               </div>
               <div className="text-on-surface-variant text-body-md">
@@ -413,7 +410,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
                       ? `Deposit due now (${ctx.prepay.depositPercent}%)`
                       : "Due now"}
                   </span>
-                  <span className="font-bold">{formatPrice(dueCents)}</span>
+                  <span className="font-bold">{money(dueCents)}</span>
                 </div>
               )}
             </div>
@@ -426,7 +423,7 @@ export function BookingPanel({ ctx, slug }: { ctx: BookingContext; slug: string 
               {mutation.isPending
                 ? "Saving…"
                 : prepayActive
-                  ? `Pay ${formatPrice(dueCents)} & book`
+                  ? `Pay ${money(dueCents)} & book`
                   : "Confirm booking"}
             </button>
             <p className="font-label-sm text-label-sm text-center text-on-surface-variant">

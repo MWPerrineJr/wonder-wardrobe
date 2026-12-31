@@ -59,10 +59,6 @@ export function refundForCancellation(
   return { refundCents: paid - fee, feeCents: fee, free: false };
 }
 
-export function formatMoney(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
-}
-
 /** Plain-language policy sentences shown to clients before they book. */
 export function policySentences(policy: CancellationPolicy): string[] {
   const lines: string[] = [];
