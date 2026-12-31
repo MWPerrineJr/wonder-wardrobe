@@ -211,6 +211,13 @@
       "when": 1798716621347,
       "tag": "0029_booth_links",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798722417514,
+      "tag": "0030_apply_pending_0029",
+      "breakpoints": true
     }
   ]
 }

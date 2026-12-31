@@ -219,51 +219,6 @@ export type Database = {
           },
         ]
       }
-      booth_links: {
-        Row: {
-          accepted_at: string | null
-          created_at: string
-          expires_at: string
-          host_shop_id: string
-          id: string
-          renter_shop_id: string | null
-          token: string
-        }
-        Insert: {
-          accepted_at?: string | null
-          created_at?: string
-          expires_at: string
-          host_shop_id: string
-          id?: string
-          renter_shop_id?: string | null
-          token?: string
-        }
-        Update: {
-          accepted_at?: string | null
-          created_at?: string
-          expires_at?: string
-          host_shop_id?: string
-          id?: string
-          renter_shop_id?: string | null
-          token?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "booth_links_host_shop_id_fkey"
-            columns: ["host_shop_id"]
-            isOneToOne: false
-            referencedRelation: "shops"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "booth_links_renter_shop_id_fkey"
-            columns: ["renter_shop_id"]
-            isOneToOne: false
-            referencedRelation: "shops"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       bookings: {
         Row: {
           amount_due_cents: number | null
@@ -377,6 +332,52 @@ export type Database = {
           {
             foreignKeyName: "bookings_shop_id_fkey"
             columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booth_links: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          expires_at: string
+          host_shop_id: string
+          id: string
+          renter_shop_id: string | null
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          expires_at: string
+          host_shop_id: string
+          id?: string
+          renter_shop_id?: string | null
+          token?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          expires_at?: string
+          host_shop_id?: string
+          id?: string
+          renter_shop_id?: string | null
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booth_links_host_shop_id_fkey"
+            columns: ["host_shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booth_links_renter_shop_id_fkey"
+            columns: ["renter_shop_id"]
             isOneToOne: false
             referencedRelation: "shops"
             referencedColumns: ["id"]
