@@ -43,6 +43,11 @@ const COLUMNS: Column[] = [
   ["Cash", (s) => paidBy(s, "cash")],
   ["Own card reader", (s) => paidBy(s, "own_card")],
   ["Other", (s) => paidBy(s, "other")],
+  // Last, so the columns before them stay where an owner's spreadsheet expects them.
+  ["Cash App", (s) => paidBy(s, "cash_app")],
+  ["Venmo", (s) => paidBy(s, "venmo")],
+  ["PayPal", (s) => paidBy(s, "paypal")],
+  ["Square", (s) => paidBy(s, "square")],
 ];
 
 export function salesCsv(sales: readonly CsvSale[], timeZone: string): string {

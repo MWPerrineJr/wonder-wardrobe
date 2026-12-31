@@ -1,12 +1,14 @@
 import { z } from "zod";
 
+import { PAYMENT_METHODS } from "./sale-totals.ts";
+
 const MAX_CENTS = 1_000_000;
 const MAX_QUANTITY = 99;
 
 const cents = z.number().int().nonnegative().max(MAX_CENTS);
 const quantity = z.number().int().positive().max(MAX_QUANTITY);
 const providerId = z.string().uuid().nullable();
-export const paymentMethodSchema = z.enum(["cash", "own_card", "other"]);
+export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
 
 /** Services carry no price: the server reads it. Only a product's is typed by the owner. */
 const checkoutLineSchema = z.discriminatedUnion("type", [
@@ -32,7 +34,7 @@ export const CompleteSaleInput = z.object({
   tipProviderId: providerId,
   payments: z
     .array(z.object({ method: paymentMethodSchema, amountCents: cents.positive() }))
-    .max(3),
+    .max(PAYMENT_METHODS.length),
   /** What the owner was shown. A different answer here saves nothing. */
   expectedDueCents: z.number().int(),
 });

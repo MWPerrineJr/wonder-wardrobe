@@ -303,8 +303,8 @@ or explicitly accepted before Build. -->
   appointment that is pending, confirmed or completed, or as a new sale. An
   appointment that is cancelled, a no-show or waiting for an online payment, a shop
   that is offline, and the other kind of shop (R28) are refused. The app takes no
-  payment here: the owner records cash, their own card reader or other, and can split
-  a sale between them. The server works out every total (`src/lib/sale-totals.ts`)
+  payment here: the owner records cash, their own card reader, one of the shop's own
+  payment links (R37) or other, and can split a sale between them. The server works out every total (`src/lib/sale-totals.ts`)
   from its own prices for the shop's services, and saves nothing if the owner was
   shown a different amount. Listed prices don't include tax. Tax is worked out after
   discounts, on services, products or both, at the rate the owner set, never on the
@@ -554,6 +554,20 @@ Each needs a test.
   linked to itself or twice to the same shop, and test and real shops can't be linked (R28). Only the server
   reads or writes `booth_links`, because a row holds the invite's secret address.
 
+### The shop's own payment links
+
+- **R37 Payment links.** On the Payments tab a shop's owner can save the shop's own Cash App, Venmo, PayPal
+  and Square links. Each saved one is a way to pay at checkout (R31): the screen shows a QR code the client
+  scans to pay the shop directly, with the amount and the account in words beside it. The Cash App, Venmo and
+  PayPal codes ask for the amount; with Square the client types it. The app can't see these payments and
+  says so: nothing is saved until the owner says the money arrived, and a refund is sent back by the owner.
+  There is no fee from us, and neither payouts nor the processing fee (R29) are needed.
+  Only the four companies' own addresses are accepted, checked on the server. For Cash App, Venmo and PayPal
+  the link is built again from the account name, so an amount in a pasted link is dropped. Only the owner
+  sees or changes the links, and only the server writes them; test and real shops stay apart (R28). Day
+  totals show each app that took money, and the sales file has a column for each. The demo has no links,
+  because its codes would open a real person's page.
+
 ## Architecture and deliverables
 
 A TanStack Start (React 19) app, built with Vite and run with Bun, and hosted
@@ -666,6 +680,8 @@ editor.
   one a day, and a deleted account or shop (database).
 - **Chrome on an iPhone (R34):** what scrolls sideways, upright and in Safari, opening a page, going back
   and dialogs (browser, full). Whether the address bar still hides the top can only be seen on a phone.
+- **Payment links (R37):** which links are accepted, refused and rebuilt, and the amount in each (unit);
+  saving, paying by code, a split, a refund, and who is refused (`e2e/full/payment-links.spec.ts`).
 - **Demo (R35):** the records on six dates, among them a leap day and clock changes, their story, and that
   Sales and analytics agree to the cent (unit); no request to a real service, every button, the tour by
   itself and with mouse and keyboard, pausing, motion turned off, every note beside its part on a

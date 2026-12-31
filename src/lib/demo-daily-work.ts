@@ -179,6 +179,8 @@ export function checkout({ providers }: SampleRecords): CheckoutContext {
     })),
     providers,
     booking: null,
+    // None: a code here would open a real person's payment page.
+    paymentLinks: {},
   };
 }
 

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 
+import { PaymentLinksCard } from "@/components/payment-links-card";
 import { ProcessingFeeNotice } from "@/components/processing-fee-notice";
 import { YourPlan } from "@/components/your-plan";
 import { useFeeAcceptance } from "@/hooks/use-fee-acceptance";
@@ -166,6 +167,7 @@ export function PaymentsPanel({
   return (
     <div className="flex flex-col gap-6">
       <YourPlan shopId={shopId} />
+      <PaymentLinksCard key={shopId} shopId={shopId} />
       <ProcessingFeeNotice shopId={shopId} />
 
       <section className="bg-surface border border-border-subtle rounded-xl p-6 flex flex-col gap-4 shadow-sm">

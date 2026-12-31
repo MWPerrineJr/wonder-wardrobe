@@ -48,9 +48,29 @@ const DEPOSIT: OnlineBooking = {
 describe("dayTotals", () => {
   it("adds up each payment method, and the online deposit once", () => {
     const totals = dayTotals([SALE], [DEPOSIT]);
-    assert.deepEqual(totals.byMethod, { cash: 2_000, own_card: 4_699, other: 0, online: 1_250 });
+    assert.deepEqual(totals.byMethod, {
+      cash: 2_000,
+      own_card: 4_699,
+      cash_app: 0,
+      venmo: 0,
+      paypal: 0,
+      square: 0,
+      other: 0,
+      online: 1_250,
+    });
     assert.equal(totals.receivedCents, 7_949);
     assert.equal(totals.processingFeesCents, 67);
+  });
+
+  it("counts money paid to the shop's own payment apps", () => {
+    const payments = [
+      { method: "venmo", amount_cents: 6_000 },
+      { method: "square", amount_cents: 699 },
+    ];
+    const totals = dayTotals([{ ...SALE, payments }], []);
+    assert.equal(totals.byMethod.venmo, 6_000);
+    assert.equal(totals.byMethod.square, 699);
+    assert.equal(totals.receivedCents, 6_699);
   });
 
   it("leaves a deposit paid another day out of today", () => {

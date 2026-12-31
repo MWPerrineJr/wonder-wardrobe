@@ -58,10 +58,10 @@ the sale couldn't be saved, it does.
 
 ## The shop's own links
 
-Only `https` links to the four companies' own addresses are accepted, checked on the server. Cash App
-and PayPal links are thought to accept an amount; that is checked by hand in phase 2. For any that
-don't, the screen tells the client what to type. These sales are saved like cash, with the company's
-name as the method.
+Only the four companies' own addresses are accepted, checked on the server. PayPal and Venmo describe
+how to add the amount to a link. For Cash App it's widely used but we found nothing official, and for
+Square we found nothing about saved links, so there the client types it. The amount is always shown in words too. These
+sales are saved like cash, with the company's name as the method.
 
 ## Three pull requests
 
@@ -71,7 +71,7 @@ name as the method.
 
 ## Order of work
 
-### Phase 1: database — built and tested, waiting for its pull request
+### Phase 1: database — done (#53, applied 2026-12-31)
 
 `drizzle/migrations/0031_phone_payments.sql`, tests in `supabase/tests/99_phone_payments.sql`.
 
@@ -83,10 +83,11 @@ name as the method.
 5. `settle_phone_payment`, the only way to mark one paid. It uses `record_sale`.
 6. `refund_sale` splits a refund by phone from the rest.
 
-### Phase 2: the shop's own links — to do
+### Phase 2: the shop's own links — built and tested, waiting for its pull request
 
-1. The link rules, the Payments tab, and the codes at checkout.
-2. The new method names in day totals, the CSV files and the accountant's file.
+1. The link rules (`src/lib/payment-links.ts`), the Payments tab, and the codes at checkout.
+2. The new method names in day totals, the sales file and the accountant's file.
+3. By hand, still to do: scan each company's code with a phone and check the amount.
 
 ### Phase 3: pay by phone — to do
 
@@ -160,3 +161,5 @@ name as the method.
 | ---------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | 2026-12-31 | Refunds are recorded before Stripe is asked, not after, in a new table, `phone_refunds` | The database's checks run before money moves, and an unfinished refund stays visible                   |
 | 2026-12-31 | `refund_sale` changed                                                                   | An appointment with an online deposit couldn't be refunded by phone: only part of it was paid that way |
+| 2026-12-31 | No "Back" button on a link's code, and a split sale shows a code too                    | Choosing another way to pay already goes back; a part paid in an app needs its code                    |
+| 2026-12-31 | Two existing tests changed (`day-totals`, `sales-csv`)                                  | They list every payment method, and there are four more                                                |

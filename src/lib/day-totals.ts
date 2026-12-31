@@ -1,5 +1,5 @@
 /** A day's money (spec R32). Voids and refunds are negative entries, so the sums just add. */
-import type { PaymentMethod } from "./sale-totals.ts";
+import { PAYMENT_METHODS, type PaymentMethod } from "./sale-totals.ts";
 
 export type DayEntry = {
   kind: string;
@@ -68,12 +68,16 @@ export function dayTotals(
   const byMethod = {
     cash: paidBy("cash"),
     own_card: paidBy("own_card"),
+    cash_app: paidBy("cash_app"),
+    venmo: paidBy("venmo"),
+    paypal: paidBy("paypal"),
+    square: paidBy("square"),
     other: paidBy("other"),
     online: sumOf(paidToday, (b) => b.amount_paid_cents) - onlineRefunds,
   };
   return {
     byMethod,
-    receivedCents: byMethod.cash + byMethod.own_card + byMethod.other + byMethod.online,
+    receivedCents: sumOf(PAYMENT_METHODS, (method) => byMethod[method]) + byMethod.online,
     taxCents: sumOf(entries, (e) => e.tax_cents),
     tipsCents: sumOf(entries, (e) => e.tip_cents),
     refundsCents:

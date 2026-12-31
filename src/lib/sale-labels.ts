@@ -4,6 +4,10 @@ import type { PaymentMethod } from "./sale-totals.ts";
 export const METHOD_NAMES: Record<PaymentMethod, string> = {
   cash: "Cash",
   own_card: "Own card reader",
+  cash_app: "Cash App",
+  venmo: "Venmo",
+  paypal: "PayPal",
+  square: "Square",
   other: "Other",
 };
 
