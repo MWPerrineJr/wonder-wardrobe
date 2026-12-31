@@ -3,10 +3,10 @@
 ## Plans
 
 There is no free plan. One price, with everything included: $120 a month or
-$1,000 a year for each barber taking bookings, with a minimum of one. The free
-trial is 30 days from signup. Booth renters have their own shop and plan.
+$1,000 a year. A shop has one barber, so each barber has their own plan. The
+free trial is 30 days from signup.
 
-Included: public shop page and booking link, services, hours, provider calendar,
+Included: public shop page and booking link, services, hours, calendar,
 bookings, post-visit surveys, AI feedback analysis and business analytics.
 
 One subscription per shop. Two database checks gate access:
@@ -37,15 +37,6 @@ shop is emailed at most once; shops already on a plan are skipped.
 In the Stripe Dashboard → Billing → Subscriptions and emails, set "If all
 retries for a payment fail" to **cancel the subscription**. Left as "unpaid" or
 "past due", the shop would go offline only after the 30-day cap.
-
-## When the team changes
-
-`src/lib/plan-barbers.server.ts` sets the plan's quantity in Stripe to the number of
-barbers taking bookings: after each team change, when Stripe confirms a plan, when a
-barber deletes their account, and daily in the `shop-lifecycle` job (its reply counts
-plans `checked`, `corrected` and `failed`). Changing the quantity in Stripe by hand
-doesn't last. More barbers on a yearly plan are invoiced at once; every other change
-is prorated on the next bill.
 
 ## When a term ends (shop lifecycle)
 
@@ -98,9 +89,9 @@ Revoke access by deleting the shop's `comp_grants` row.
 
 - Products/prices live in the built-in payments catalog with stable ids
   `analytics_monthly` / `analytics_yearly`, tax code `txcd_10103001` (SaaS). Both
-  charge per unit, and checkout sends the number of barbers as the quantity. The
+  charge per unit, and checkout always sends a quantity of 1. The
   old `analytics_team_*` and `analytics_enterprise_*` prices are no longer used.
-- `src/lib/pricing.ts` — the price, who counts and the total. Its amounts must
+- `src/lib/pricing.ts` — the price. Its amounts must
   match Stripe's.
 - `src/routes/_authenticated/owner_.subscribe.tsx` — `/owner/subscribe`, the
   subscription screen shown right after owner onboarding and from the
@@ -123,8 +114,8 @@ Revoke access by deleting the shop's `comp_grants` row.
   fails so Stripe retries. Booking Checkout is marked paid only when
   `payment_status` is `paid` (or `async_payment_succeeded` arrives), and only
   if booking id, shop id, session id, environment, amount, and currency match.
-- `src/components/analytics-upgrade-panel.tsx` — the price for the
-  shop's team, monthly/annual toggle, and Manage billing.
+- `src/components/analytics-upgrade-panel.tsx` — the price,
+  monthly/annual toggle, and Manage billing.
 
 ## Test vs live
 

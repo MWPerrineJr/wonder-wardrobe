@@ -185,9 +185,12 @@ test("only the owner of a live shop can see its month", async ({ page }) => {
   const other = await createShopOnTrial({ timeZone: ZONE });
   const customer = await createUser("customer");
   const provider = await createUser("provider");
-  const seat = await admin
-    .from("providers")
-    .insert({ shop_id: shop.id, user_id: provider.id, display_name: "Pat Provider" });
+  const seat = await admin.from("providers").insert({
+    shop_id: shop.id,
+    user_id: provider.id,
+    display_name: "Pat Provider",
+    is_active: false,
+  });
   if (seat.error) throw seat.error;
   const open = () => callServerFn(page, MONTH, "getMonthTotals", { shopId: shop.id });
 

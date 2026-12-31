@@ -28,7 +28,6 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } fr
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
 import { Route as AuthGoogleTestRouteImport } from './routes/auth_.google-test'
-import { Route as BoothInviteTokenRouteImport } from './routes/booth-invite.$token'
 import { Route as DemoIndexRouteImport } from './routes/demo.index'
 import { Route as DemoEmbedRouteImport } from './routes/demo.embed'
 import { Route as PayTokenRouteImport } from './routes/pay.$token'
@@ -158,11 +157,6 @@ const AuthenticatedOwnerRoute = AuthenticatedOwnerRouteImport.update({
 const AuthGoogleTestRoute = AuthGoogleTestRouteImport.update({
   id: '/auth_/google-test',
   path: '/auth/google-test',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BoothInviteTokenRoute = BoothInviteTokenRouteImport.update({
-  id: '/booth-invite/$token',
-  path: '/booth-invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DemoIndexRoute = DemoIndexRouteImport.update({
@@ -376,7 +370,6 @@ export interface FileRoutesByFullPath {
   '/account': typeof AuthenticatedAccountRoute
   '/owner': typeof AuthenticatedOwnerRoute
   '/auth/google-test': typeof AuthGoogleTestRoute
-  '/booth-invite/$token': typeof BoothInviteTokenRoute
   '/demo/embed': typeof DemoEmbedRoute
   '/pay/$token': typeof PayTokenRoute
   '/shop/$slug': typeof ShopSlugRoute
@@ -430,7 +423,6 @@ export interface FileRoutesByTo {
   '/account': typeof AuthenticatedAccountRoute
   '/owner': typeof AuthenticatedOwnerRoute
   '/auth/google-test': typeof AuthGoogleTestRoute
-  '/booth-invite/$token': typeof BoothInviteTokenRoute
   '/demo/embed': typeof DemoEmbedRoute
   '/pay/$token': typeof PayTokenRoute
   '/shop/$slug': typeof ShopSlugRoute
@@ -487,7 +479,6 @@ export interface FileRoutesById {
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRoute
   '/auth_/google-test': typeof AuthGoogleTestRoute
-  '/booth-invite/$token': typeof BoothInviteTokenRoute
   '/demo/embed': typeof DemoEmbedRoute
   '/pay/$token': typeof PayTokenRoute
   '/shop/$slug': typeof ShopSlugRoute
@@ -544,7 +535,6 @@ export interface FileRouteTypes {
     | '/account'
     | '/owner'
     | '/auth/google-test'
-    | '/booth-invite/$token'
     | '/demo/embed'
     | '/pay/$token'
     | '/shop/$slug'
@@ -598,7 +588,6 @@ export interface FileRouteTypes {
     | '/account'
     | '/owner'
     | '/auth/google-test'
-    | '/booth-invite/$token'
     | '/demo/embed'
     | '/pay/$token'
     | '/shop/$slug'
@@ -654,7 +643,6 @@ export interface FileRouteTypes {
     | '/_authenticated/account'
     | '/_authenticated/owner'
     | '/auth_/google-test'
-    | '/booth-invite/$token'
     | '/demo/embed'
     | '/pay/$token'
     | '/shop/$slug'
@@ -709,7 +697,6 @@ export interface RootRouteChildren {
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   AuthGoogleTestRoute: typeof AuthGoogleTestRoute
-  BoothInviteTokenRoute: typeof BoothInviteTokenRoute
   DemoEmbedRoute: typeof DemoEmbedRoute
   PayTokenRoute: typeof PayTokenRoute
   SurveyTokenRoute: typeof SurveyTokenRoute
@@ -867,13 +854,6 @@ declare module '@tanstack/react-router' {
       path: '/auth/google-test'
       fullPath: '/auth/google-test'
       preLoaderRoute: typeof AuthGoogleTestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/booth-invite/$token': {
-      id: '/booth-invite/$token'
-      path: '/booth-invite/$token'
-      fullPath: '/booth-invite/$token'
-      preLoaderRoute: typeof BoothInviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/demo/': {
@@ -1182,7 +1162,6 @@ const rootRouteChildren: RootRouteChildren = {
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   AuthGoogleTestRoute: AuthGoogleTestRoute,
-  BoothInviteTokenRoute: BoothInviteTokenRoute,
   DemoEmbedRoute: DemoEmbedRoute,
   PayTokenRoute: PayTokenRoute,
   SurveyTokenRoute: SurveyTokenRoute,

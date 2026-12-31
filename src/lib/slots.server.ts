@@ -3,13 +3,12 @@ import { addDays, toInstant } from "@/lib/booking-time";
 import { dbError } from "@/lib/db-error";
 import { DEFAULT_CLOSE, DEFAULT_OPEN, freeSlotTimes, toMinutes } from "@/lib/slot-grid";
 
-/** Shared calendar availability for online booking and the walk-in page. */
+/** The barber's open times, and who they are, for online booking and the walk-in page. */
 export async function computeSlots(input: {
   shopId: string;
   serviceId: string;
-  providerId?: string | null;
   date: string;
-}): Promise<{ slots: string[]; closed: boolean }> {
+}): Promise<{ slots: string[]; closed: boolean; barberId: string | null }> {
   const { data: shop, error: shopErr } = await supabaseAdmin
     .from("shops")
     .select("timezone")
@@ -37,7 +36,7 @@ export async function computeSlots(input: {
     .eq("weekday", weekday)
     .maybeSingle();
   if (hoursErr) throw dbError(hoursErr, "booking");
-  if (hours?.is_closed) return { slots: [], closed: true };
+  if (hours?.is_closed) return { slots: [], closed: true, barberId: null };
 
   const { data: providerRows, error: provErr } = await supabaseAdmin
     .from("providers")
@@ -45,8 +44,8 @@ export async function computeSlots(input: {
     .eq("shop_id", input.shopId)
     .eq("is_active", true);
   if (provErr) throw dbError(provErr, "booking");
-  if (input.providerId && !(providerRows ?? []).some((p) => p.id === input.providerId))
-    throw new Error("Provider not found for this shop");
+  // A shop has one barber taking bookings, or none while they've stopped (R7).
+  const barberId = providerRows[0]?.id ?? null;
 
   const dayStart = toInstant(input.date, "00:00", timeZone);
   const dayEnd = toInstant(addDays(input.date, 1), "00:00", timeZone);
@@ -60,9 +59,9 @@ export async function computeSlots(input: {
   if (error) throw dbError(error, "booking");
 
   let busy: Array<{ start: number; end: number }> = [];
-  if (input.providerId) {
+  if (barberId) {
     const { listGoogleBusy } = await import("@/server/googleCalendar.server");
-    busy = await listGoogleBusy(input.providerId, dayStart.toISOString(), dayEnd.toISOString());
+    busy = await listGoogleBusy(barberId, dayStart.toISOString(), dayEnd.toISOString());
   }
 
   const slots = freeSlotTimes({
@@ -79,9 +78,9 @@ export async function computeSlots(input: {
       status: r.status,
       holdExpiresAt: r.hold_expires_at,
     })),
-    activeProviderCount: (providerRows ?? []).length,
-    providerId: input.providerId ?? null,
+    activeProviderCount: providerRows.length,
+    providerId: barberId,
     busy,
   });
-  return { slots, closed: false };
+  return { slots, closed: false, barberId };
 }

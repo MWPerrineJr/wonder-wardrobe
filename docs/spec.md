@@ -12,7 +12,7 @@ Skills applied: none (no data or model work) · Changes that shaped it: see `doc
 ### The problem
 
 Small beauty and wellness businesses (hair, nails, waxing, makeup, massage,
-skincare, brows, spa) need online booking, payments, a team calendar and
+skincare, brows, spa) need online booking, payments, a calendar and
 honest customer feedback. Most can't run a separate tool for each, or tell
 which reviews are fake.
 
@@ -20,7 +20,8 @@ which reviews are fake.
 
 The Standing Chair (thestandingchair.com) is a paid SaaS web app. Customers
 find a shop, book and pay for an appointment, and leave feedback afterwards.
-Owners run the shop from a dashboard: services, team, hours, payments, billing,
+Each shop is one independent barber or other provider (R7).
+Owners run the shop from a dashboard: services, hours, payments, billing,
 analytics, AI briefings, feedback and client notes. It's judged by shops that
 stay live and paying, bookings that arrive without the owner's help, and
 feedback the owner can trust.
@@ -59,12 +60,12 @@ or explicitly accepted before Build. -->
   an account, with ways to sign in or reset the password: an address that's taken gets no email,
   and the screen doesn't say which case it is.
 - **R2 Public pages.** Anyone can open the landing pages (`/`, `/owners`), the price
-  (`/pricing`, linked from the home page: only what one barber pays and the processing fee's rate), the
+  (`/pricing`, linked from the home page: only the price and the processing fee's rate), the
   demo, the list of live shops (`/shop`), a shop's page (`/shop/<slug>`), the
   walk-in page (`/shop/<slug>/walk-in`), a survey link (`/survey/<token>`) and
   the policies (`/terms`, `/privacy`, `/cancellation`, linked from every
-  footer). An invite for a booth renter (`/booth-invite/<token>`, R36) opens too, but isn't in the
-  sitemap or search engines, and so does a client's payment page (`/pay/<token>`, R38).
+  footer). A client's payment page (`/pay/<token>`, R38) opens too, but isn't in the
+  sitemap or search engines.
   `/sitemap.xml` lists live shops.
 - **R3 Paid-only shops.** A shop is live only with a trial, a paid plan, a comp
   grant or the one-time 30-day free window. `shop_is_live()` gates the public
@@ -73,8 +74,9 @@ or explicitly accepted before Build. -->
   offline shop's dashboard is locked behind "Choose a plan", except for downloading
   its records (R32, R33), which a link at the top jumps to, sending a phone refund a
   client is still owed (R38), and deleting it.
-- **R4 Booking.** A customer picks a service, a provider or "any provider", a
-  date and a time. Times follow the shop's clock (`shops.timezone`), converted
+- **R4 Booking.** A customer picks a service, a date and a time. The page names the shop's
+  barber (R7), and the server saves the appointment as theirs; nobody is asked to choose. While the
+  barber isn't taking bookings, the page says so. Times follow the shop's clock (`shops.timezone`), converted
   and displayed only through `src/lib/booking-time.ts`. The server checks
   opening hours and holds the slot. A shop can ask for no prepayment, a
   deposit or full payment through Stripe, once payouts are connected and the
@@ -89,12 +91,16 @@ or explicitly accepted before Build. -->
   processing fee, except on that last kind (R29). A refund that fails
   shows "Refund failed" on the schedule, with no retry button.
 - **R6 Walk-ins.** The walk-in page books the next free slot without signing
-  in. Walk-ins get no survey.
+  in, or choosing a barber. Walk-ins get no survey.
 - **R7 Owner dashboard.** Onboarding creates a shop with up to 10 services.
-  The dashboard has tabs for services, Team (the owner is the first provider;
-  providers are added by name, renamed and paused; booth renters are invited, R36), hours and time zone,
+  A shop has one barber (a provider), its owner. Barbers who share a location are separate: each has
+  their own account, shop, clients, money and plan, and the app doesn't connect them. The database
+  refuses a second provider taking bookings (`providers_one_active_per_shop`). Anyone who no longer
+  takes bookings stays on past appointments and sales.
+  The dashboard has tabs for services, Your profile (the barber's name, and stopping or starting
+  bookings; it asks for the name if creating the shop didn't save it), hours and time zone,
   links, cancellation policy, payouts and prepayment, billing, analytics,
-  feedback, clients and support. Providers added by name can't sign in.
+  feedback, clients and support.
 - **R8 Providers.** The schedule opens on today at the shop (the first one, for
   someone with several), not on the device's date.
   A signed-in provider sees their schedule for a date range
@@ -186,21 +192,12 @@ or explicitly accepted before Build. -->
   Diagnostics. Below 768 px these links are in the account menu instead. The Payments tab
   shows the shop's plan and links to Billing. Both have the auto-renew switch while a plan is
   running; turning it off asks first, and the change shows at once, without waiting for Stripe's
-  message. There is one price: $120 a month or $1,000 a year for each barber taking bookings, and
-  never fewer than one (`src/lib/pricing.ts`). Booth renters (R36) aren't on the shop's team, so
-  they don't count. Choosing monthly or yearly opens
-  `/owner/subscribe/checkout`, with the total for the shop's team, the renewal terms and a box to
-  agree to the Terms and Cancellation Policy. The server counts the barbers itself; if the count
-  isn't the one the owner agreed to, no checkout starts and the page says the new total. If the
+  message. There is one price for every shop: $120 a month or $1,000 a year (`src/lib/pricing.ts`),
+  whether or not its barber is taking bookings. Choosing monthly or yearly opens
+  `/owner/subscribe/checkout`, with the price, the renewal terms and a box to
+  agree to the Terms and Cancellation Policy. If the
   shop's plan can't be checked, the page gives the reason.
-  The bill follows the team. Adding someone, or letting them take bookings again, shows the new
-  total first, and the server refuses it without agreement to that number of barbers. Added days
-  are charged on the next bill with a monthly plan and at once with a yearly one; unused days are
-  credited to the next bill. Nothing is asked or changed with lifetime access, without a running
-  plan, or for the first barber. The change to the team is saved even if Stripe can't be reached.
-  Stripe is also matched to the team when it confirms a plan, when a barber deletes their account,
-  and once a day in the `shop-lifecycle` job. From the preview, a real shop's bill can't be changed
-  (R28). The card form appears once it's ticked. The server refuses
+  The card form appears once it's ticked. The server refuses
   a checkout without agreement to the current version, and stores that version on the checkout and
   subscription in Stripe. A missing or unknown plan, a shop that isn't the owner's or one that already has a
   plan goes back to Billing. Stripe returns the owner to Billing, which looks for the plan
@@ -540,23 +537,6 @@ Each needs a test.
   `#ratings`, `#overdue`, `#sales`, `#profit`, `#clients`, `#booking` and `#survey` open the page at that part. `/demo/embed`, for other websites, has the
   six steps and the prices, and links to `/demo`.
 
-### Booth renters
-
-- **R36 Booth renters.** Someone who rents a chair is a separate business: they have their own account,
-  shop, plan, clients and money. On the Team tab the owner says whether the person they're adding works for
-  the shop (a provider, R7) or rents a booth. For a renter the server makes an invite link, which the owner
-  sends themselves. It works once, for 14 days, and can be cancelled; a shop has at most 20 open. Every plan
-  can invite. The invite page names the shop and says what will be shown. The renter signs up or signs in,
-  sets up a shop if they have none (and is brought back), picks their shop and accepts. A used, expired,
-  cancelled or unknown invite says so without naming the shop; a cancelled one reads like an unknown one.
-  The shop's public page then lists its renters under "Independent professionals here", each with their
-  name, photo and a button to their own page. A renter whose shop is offline isn't listed until it's live
-  again. A renter can be linked to several shops, and sees them under "You rent at". Either owner can end
-  the link; both shops keep all their records, and deleting either shop ends it. A link gives neither owner
-  access to the other's records. Only a shop's owner can invite, accept or end for it, a shop can't be
-  linked to itself or twice to the same shop, and test and real shops can't be linked (R28). Only the server
-  reads or writes `booth_links`, because a row holds the invite's secret address.
-
 ### The shop's own payment links
 
 - **R37 Payment links.** On the Payments tab a shop's owner can save the shop's own Cash App, Venmo, PayPal
@@ -702,9 +682,9 @@ editor.
   phone, upright and sideways (browser, full).
 - **Owner menu (R12):** the links on each page, on a phone and a computer, which ones only staff see,
   and that the bar fits a phone held sideways (browser, full).
-- **Booth renters (R36):** an invite's 14 days, its states and messages (unit); who can read, write and
-  link, and deleting either shop (database); inviting, signing up from an invite, accepting, ending from both
-  sides, refusals and the list on the shop's page (browser, full).
+- **One barber (R7):** a second one refused, for the owner and for the server, and an older appointment
+  without a barber still taking up their time (database); renaming, stopping and starting, a former
+  barber, a shop whose barber wasn't saved, and who a booking and a walk-in are saved for (browser, full).
 - **Contacted clients (R9, R11):** the 14, 30 and 90 days, what counts as a booking afterwards,
   walk-ins, and the wording (unit); saving from both pages, Undo, the next client moving up, another
   owner refused, a failed save and unreadable contacts (browser, full); who can read and write them,
@@ -726,9 +706,8 @@ editor.
   example text (unit); a new visitor, a saved choice after a reload, System
   following the device, no wrong theme while loading, and example text in empty
   fields in both themes (browser, smoke).
-- **One price (R12):** the total, the minimum of one, and the old plans refused (unit); who counts,
-  the quantity Stripe receives, a team that changed during checkout, and the bill following each
-  way the team can change (browser, full); the pricing page's price and fee (browser, smoke) and the way
+- **One price (R12):** the two prices, and the old plans refused (unit); one plan in Stripe whoever is on
+  the shop's records (browser, full); the pricing page's price and fee (browser, smoke) and the way
   there from the home page (browser, full).
 - **Sign-up (R1):** an address that already has an account is offered sign-in and a password reset
   (browser, smoke).
@@ -742,7 +721,6 @@ editor.
 
 ## Not in the project yet
 
-- Staff sign-in. Providers added by name can't sign in.
 - A retry button for failed refunds.
 - Tested against real Google Calendar, real Stripe refunds, or `/mcp` with a
   real signed-in user.

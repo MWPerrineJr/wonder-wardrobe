@@ -15,8 +15,8 @@ BEGIN
     ),
     '%only link your own login%'
   );
-  INSERT INTO public.providers (shop_id, display_name)
-  VALUES (tests.uid('shop_a'), 'Link Test') RETURNING id INTO own_seat;
+  INSERT INTO public.providers (shop_id, display_name, is_active)
+  VALUES (tests.uid('shop_a'), 'Link Test', false) RETURNING id INTO own_seat;
   PERFORM tests.throws(
     format($sql$UPDATE public.providers SET user_id = %L WHERE id = %L$sql$, tests.uid('customer_a'), own_seat),
     '%only link your own login%'

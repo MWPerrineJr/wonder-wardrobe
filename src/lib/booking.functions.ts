@@ -125,7 +125,6 @@ export const getBookingContext = createServerFn({ method: "GET" })
 const SlotsInput = z.object({
   shopId: z.string().uuid(),
   serviceId: z.string().uuid(),
-  providerId: z.string().uuid().nullable().optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
@@ -204,7 +203,7 @@ export const createBooking = createServerFn({ method: "POST" })
     // The page only offers open times, but a request can ask for any, and the shop's hours
     // can change while the customer is filling in the form.
     const { computeSlots } = await import("@/lib/slots.server");
-    const { slots } = await computeSlots(data);
+    const { slots, barberId } = await computeSlots(data);
     if (!slots.includes(data.time)) {
       throw new Error("That time isn't available. Please pick another.");
     }
@@ -221,7 +220,7 @@ export const createBooking = createServerFn({ method: "POST" })
       .insert({
         shop_id: data.shopId,
         service_id: data.serviceId,
-        provider_id: data.providerId ?? null,
+        provider_id: barberId,
         customer_id: userId,
         starts_at: startsAt.toISOString(),
         ends_at: endsAt.toISOString(),

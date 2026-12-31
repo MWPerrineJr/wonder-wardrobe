@@ -149,7 +149,7 @@ test("a busy shop's numbers include every appointment, invite, rating and client
   ]);
 });
 
-test("walk-ins, a second provider and cancellations are counted right on the page", async ({
+test("walk-ins, a former provider and cancellations are counted right on the page", async ({
   page,
 }) => {
   const shop = await createShopOnTrial();
@@ -167,7 +167,7 @@ test("walk-ins, a second provider and cancellations are counted right on the pag
   await addBooking(shop, customer.id, new Date(Date.now() - 2 * DAY_MS), { status: "cancelled" });
   const second = await admin
     .from("providers")
-    .insert({ shop_id: shop.id, display_name: "Pat Provider" });
+    .insert({ shop_id: shop.id, display_name: "Pat Provider", is_active: false });
   expect(second.error).toBeNull();
 
   await page.goto("/auth?next=/owner/analytics");
@@ -183,8 +183,8 @@ test("walk-ins, a second provider and cancellations are counted right on the pag
   const service = page.getByRole("row").filter({ hasText: "$120" }).first();
   await expect(service.getByRole("cell").nth(2)).toHaveText("3");
   await expect(service.getByRole("cell").nth(3)).toHaveText("$40");
-  // Thirty days of 9:00 to 18:00 for two providers.
-  await expect(page.getByText("2h booked of ~540h open", { exact: false })).toBeVisible();
+  // Thirty days of 9:00 to 18:00 for the one barber: a former one adds no hours.
+  await expect(page.getByText("2h booked of ~270h open", { exact: false })).toBeVisible();
 });
 
 test("the Clients tab shows every visit of a walk-in, however the number was typed", async ({
@@ -417,7 +417,7 @@ test("the AI briefing is written again when sales move between providers", async
   const name = `Provider ${randomUUID()}`;
   const second = await admin
     .from("providers")
-    .insert({ shop_id: shop.id, display_name: name })
+    .insert({ shop_id: shop.id, display_name: name, is_active: false })
     .select("id")
     .single();
   if (second.error) throw second.error;

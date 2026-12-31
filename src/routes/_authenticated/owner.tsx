@@ -21,8 +21,7 @@ import { Expenses } from "@/components/expenses";
 import { MonthTotals } from "@/components/month-totals";
 import { SalesDownload } from "@/components/sales-download";
 import { ClientsPanel } from "@/components/clients-panel";
-import { BoothRentersPanel } from "@/components/booth-renters-panel";
-import { TeamPanel } from "@/components/team-panel";
+import { BarberPanel } from "@/components/barber-panel";
 
 import { ShopLinksPanel, type ShopLinkValues } from "@/components/shop-links-panel";
 import { ShopPlanGate } from "@/components/shop-plan-gate";
@@ -246,14 +245,14 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
           {selected.providers_count === 0 && (
             <div className="bg-primary/10 border border-primary/30 rounded-xl p-4 flex flex-wrap items-center gap-3 mb-6">
               <p className="text-body-md text-on-surface flex-1">
-                Customers can't book yet: nobody on your team is taking bookings.
+                Customers can't book yet: you aren't taking bookings.
               </p>
               <button
                 type="button"
                 onClick={() => setTab("team")}
                 className="bg-primary text-on-primary font-label-md text-label-md px-4 py-2 rounded-lg font-bold hover:bg-primary/90 transition"
               >
-                Set up your team
+                Open your profile
               </button>
             </div>
           )}
@@ -264,7 +263,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
               <TabsTrigger value="clients">Clients</TabsTrigger>
               <TabsTrigger value="details">Shop details</TabsTrigger>
               <TabsTrigger value="services">Services</TabsTrigger>
-              <TabsTrigger value="team">Team</TabsTrigger>
+              <TabsTrigger value="team">Your profile</TabsTrigger>
               <TabsTrigger value="hours">Hours</TabsTrigger>
               <TabsTrigger value="payments">Payments</TabsTrigger>
               <TabsTrigger value="links">Links</TabsTrigger>
@@ -282,11 +281,6 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
                   icon="content_cut"
                   label="Active services"
                   value={selected.services_count}
-                />
-                <StatCard
-                  icon="groups"
-                  label="Providers taking bookings"
-                  value={selected.providers_count}
                 />
               </section>
               <div data-tour="public-link">
@@ -397,10 +391,7 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
 
             <TabsContent value="team" className="mt-6">
               <div data-tour="team">
-                <TeamPanel shopId={selected.id} />
-              </div>
-              <div className="mt-6">
-                <BoothRentersPanel shopId={selected.id} />
+                <BarberPanel shopId={selected.id} />
               </div>
             </TabsContent>
 
@@ -507,11 +498,9 @@ function buildTourSteps(
     {
       id: "team",
       tab: "team",
-      title: "Add your team",
-      body: "List everyone customers can book, including yourself. Each person adds one more appointment your shop can take at the same time.",
-      status: teamDone
-        ? `${shop.providers_count} provider(s) taking bookings`
-        : "Nobody is taking bookings yet",
+      title: "Check your profile",
+      body: "The name customers see when they book with you, and whether you're taking bookings.",
+      status: teamDone ? "You're taking bookings" : "You aren't taking bookings yet",
       done: teamDone,
     },
     {

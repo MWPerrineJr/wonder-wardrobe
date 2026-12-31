@@ -13,7 +13,6 @@ DECLARE
   leaving_provider uuid;
   second_chair uuid;
   their_booking uuid;
-  other_booking uuid;
 BEGIN
   IF to_regproc('public.anonymize_customer_records') IS NULL THEN
     RAISE NOTICE 'skipping 60_account_deletion: drizzle migrations are not applied';
@@ -109,7 +108,8 @@ BEGIN
   );
 
   -- A provider can delete their account at a fully booked shop: their booking
-  -- loses its provider without re-running the slot check.
+  -- loses its provider without re-running the slot check. A shop has one barber taking bookings.
+  UPDATE public.providers SET is_active = false WHERE id = tests.uid('chair_a');
   leaving_provider := tests.create_user('regression-leaving-provider@example.test');
   INSERT INTO public.providers (shop_id, user_id, display_name)
   VALUES (shop, leaving_provider, 'Leaving Provider') RETURNING id INTO second_chair;
@@ -119,12 +119,6 @@ BEGIN
     shop, second_chair, tests.uid('service_a'), tests.uid('customer_a'),
     '2031-02-01 15:00:00+00', '2031-02-01 16:00:00+00', 5000, 'confirmed', 'not_required'
   ) RETURNING id INTO their_booking;
-  INSERT INTO public.bookings (
-    shop_id, provider_id, service_id, customer_id, starts_at, ends_at, price_cents, status, payment_status
-  ) VALUES (
-    shop, tests.uid('chair_a'), tests.uid('service_a'), tests.uid('customer_b'),
-    '2031-02-01 15:00:00+00', '2031-02-01 16:00:00+00', 5000, 'confirmed', 'not_required'
-  ) RETURNING id INTO other_booking;
   DELETE FROM auth.users WHERE id = leaving_provider;
   PERFORM tests.assert(
     (SELECT provider_id IS NULL FROM public.bookings WHERE id = their_booking),
@@ -136,7 +130,8 @@ BEGIN
     'anonymize_customer_records is service-role only'
   );
 
-  DELETE FROM public.bookings WHERE id IN (old_booking, later_booking, their_booking, other_booking);
+  DELETE FROM public.bookings WHERE id IN (old_booking, later_booking, their_booking);
+  UPDATE public.providers SET is_active = true WHERE id = tests.uid('chair_a');
   DELETE FROM public.customer_feedback WHERE id = feedback_id;
   DELETE FROM public.survey_invites WHERE id = sent_invite;
 END $$;

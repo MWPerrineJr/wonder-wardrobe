@@ -45,8 +45,8 @@ BEGIN
   PERFORM set_config('request.jwt.claims', '', true);
 
   -- A shop can list a provider who has no login of their own.
-  INSERT INTO public.providers (shop_id, display_name)
-  VALUES (tests.uid('shop_a'), 'No Login Provider');
+  INSERT INTO public.providers (shop_id, display_name, is_active)
+  VALUES (tests.uid('shop_a'), 'No Login Provider', false);
 
   DELETE FROM public.providers WHERE display_name = 'No Login Provider';
   DELETE FROM public.bookings WHERE id = booking;

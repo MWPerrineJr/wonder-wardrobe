@@ -1,5 +1,4 @@
-// One price: each barber who works for the shop and takes bookings (spec R12). Booth renters
-// have their own shop and pay for themselves, so they are never on this shop's team.
+// One price for every shop, which has one barber (spec R12).
 import type { BillingCycle } from "./legal.ts";
 import { money } from "./money.ts";
 
@@ -9,7 +8,7 @@ export type PlanPriceId = (typeof PLAN_PRICE_IDS)[number];
 
 type Price = { priceId: PlanPriceId; cents: number; term: "month" | "year" };
 
-/** What one barber costs. Must match Stripe, which charges these amounts times the barbers. */
+/** Must match the prices in Stripe. */
 const PRICES: Record<BillingCycle, Price> = {
   monthly: { priceId: "analytics_monthly", cents: 12_000, term: "month" },
   yearly: { priceId: "analytics_yearly", cents: 100_000, term: "year" },
@@ -25,17 +24,11 @@ export function cycleForPriceId(priceId: string | null): BillingCycle | null {
   return null;
 }
 
-/** How many barbers a shop pays for: the ones taking bookings, and never fewer than one. */
-export const billedBarbers = (takingBookings: number): number => Math.max(1, takingBookings);
-
-export const barbersLabel = (barbers: number): string =>
-  barbers === 1 ? "1 barber" : `${barbers} barbers`;
-
-/** The whole plan's price as the owner reads it: "$360 / month". */
-export function planPriceLabel(cycle: BillingCycle, barbers: number): string {
+/** The price as the owner reads it: "$120 / month". */
+export function planPriceLabel(cycle: BillingCycle): string {
   const { cents, term } = PRICES[cycle];
-  return `${money(cents * barbers)} / ${term}`;
+  return `${money(cents)} / ${term}`;
 }
 
-/** What each barber saves the shop by paying yearly. */
+/** What a shop saves by paying yearly. */
 export const YEARLY_SAVINGS = money(PRICES.monthly.cents * MONTHS_PER_YEAR - PRICES.yearly.cents);

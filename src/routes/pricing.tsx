@@ -8,7 +8,7 @@ import { PROCESSING_FEE_LABEL } from "@/lib/processing-fee";
 import { TRIAL_DAYS } from "@/lib/trial";
 
 const TITLE = "Pricing — The Standing Chair";
-const DESCRIPTION = `One price per barber, with everything included. Free for ${TRIAL_DAYS} days.`;
+const DESCRIPTION = `One price, with everything included. Free for ${TRIAL_DAYS} days.`;
 
 export const Route = createFileRoute("/pricing")({
   staticData: { sitemap: true },
@@ -48,10 +48,10 @@ function PricingPage() {
         <section className="w-full max-w-md mx-auto bg-surface border-2 border-primary rounded-xl p-6 md:p-8 shadow-sm flex flex-col items-center text-center gap-6">
           <div>
             <p className="font-headline-md text-headline-md text-on-surface">
-              {planPriceLabel("monthly", 1)} per barber
+              {planPriceLabel("monthly")}
             </p>
             <p className="text-body-md text-on-surface-variant">
-              Or {planPriceLabel("yearly", 1)} per barber, which saves {YEARLY_SAVINGS} a year
+              Or {planPriceLabel("yearly")}, which saves {YEARLY_SAVINGS}
             </p>
           </div>
           <div className="flex flex-col items-center gap-4">

@@ -23,7 +23,7 @@ export function YourPlan({ shopId }: { shopId: string }) {
         ...status,
         endsOn: formatDate(status.currentPeriodEnd),
         freeUntil: inFreeWindow(status) ? formatDate(status.freeUntil) : null,
-        priceLabel: cycle && planPriceLabel(cycle, status.barbers),
+        priceLabel: cycle && planPriceLabel(cycle),
       })
     : null;
 

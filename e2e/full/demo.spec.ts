@@ -231,7 +231,7 @@ test("a visitor can book like a client, up to the confirmation, and nothing is b
   await expect(booking.locator("input[type=date]")).toHaveValue("2026-12-31");
   await expect(booking.getByRole("link", { name: /sign in/i })).toHaveCount(0);
 
-  await booking.getByRole("button", { name: /Marcus Bell/ }).click();
+  await expect(booking.getByText("With Dana Whitlock")).toBeVisible();
   await booking.getByRole("button", { name: /^Haircut 30 mins/ }).click();
   await booking.locator("input[type=date]").fill("2027-01-03");
   await expect(booking.getByText("The shop is closed on this day.")).toBeVisible();
@@ -246,7 +246,7 @@ test("a visitor can book like a client, up to the confirmation, and nothing is b
   await expect(
     booking.getByText("This is a demo, so nothing was booked or charged."),
   ).toBeInViewport();
-  await expect(booking.getByText(/^Marcus Bell • \$32/)).toBeVisible();
+  await expect(booking.getByText(/^Dana Whitlock • \$32/)).toBeVisible();
   await booking.getByRole("button", { name: "View my bookings" }).click();
   await expect(page.getByText("In your own shop, this opens the client's bookings.")).toBeVisible();
   await booking.getByRole("button", { name: "Add to calendar" }).click();

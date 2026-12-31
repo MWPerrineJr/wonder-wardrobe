@@ -41,7 +41,7 @@ export function renewalDisclosure(input: {
       : "Your";
   return (
     `${trial} plan renews automatically every ${term} at ${input.priceLabel} until you turn ` +
-    `off auto-renew in Billing. The total follows the number of barbers taking bookings. ` +
+    `off auto-renew in Billing. ` +
     `Payments are non-refundable. When you turn off auto-renew you ` +
     `won't be charged again, and your shop stays live until the end of the ${term} you paid ` +
     `for. Then it goes offline, and its data is deleted ${SHOP_DELETION_GRACE_DAYS} days later.`

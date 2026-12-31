@@ -103,10 +103,10 @@ export function DemoSteps() {
         <h2 className="font-headline-md text-headline-md text-on-surface">Simple pricing</h2>
         <div className="bg-surface border border-border-subtle rounded-xl p-6">
           <p className="font-headline-md text-headline-md text-on-surface">
-            {planPriceLabel("monthly", 1)} per barber
+            {planPriceLabel("monthly")}
           </p>
           <p className="text-label-sm text-on-surface-variant">
-            Or {planPriceLabel("yearly", 1)} per barber. Everything included.
+            Or {planPriceLabel("yearly")}. Everything included.
           </p>
           <p className="text-label-sm text-on-surface-variant mt-1">
             {TRIAL_DAYS}-day free trial. Turn off auto-renew any time.

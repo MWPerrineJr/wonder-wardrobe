@@ -284,8 +284,6 @@ export async function sendSubscriptionEvent(options: {
   cancelAtPeriodEnd?: boolean;
   status?: "trialing" | "active";
   price?: "analytics_monthly" | "analytics_yearly";
-  /** Left out unless a test is about it, so other tests' plans aren't corrected. */
-  barbers?: number;
 }) {
   const now = Math.floor(Date.now() / 1000);
   const trialEnd = now + 30 * SECONDS_PER_DAY;
@@ -302,7 +300,6 @@ export async function sendSubscriptionEvent(options: {
         {
           price: { lookup_key: options.price ?? "analytics_monthly" },
           current_period_end: trialEnd,
-          quantity: options.barbers,
         },
       ],
     },
@@ -358,11 +355,6 @@ export function injectFault(
     | "owner-has-no-email"
     | "plan-lookup-fails"
     | "plan-status-fails"
-    // Stripe can't be reached about this plan (by subscription id), until it can again.
-    | "plan-unreachable"
-    | "plan-reachable-again"
-    // Stripe says this plan (by subscription id) is still on its free trial.
-    | "plan-on-trial"
     // As on a database that doesn't have the table yet.
     | "contacts-lookup-fails"
     // The client has paid on their phone (by phone payment id).

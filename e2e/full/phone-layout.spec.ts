@@ -11,7 +11,7 @@ const DASHBOARD_TABS = [
   "Clients",
   "Shop details",
   "Services",
-  "Team",
+  "Your profile",
   "Hours",
   "Payments",
   "Links",

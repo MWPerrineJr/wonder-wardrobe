@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/owner_/subscribe")({
       { property: "og:title", content: "Billing — The Standing Chair" },
       {
         property: "og:description",
-        content: "One price per barber, with everything included.",
+        content: "One price, with everything included.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
