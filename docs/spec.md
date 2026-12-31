@@ -560,8 +560,8 @@ Each needs a test.
 - **R37 Payment links.** On the Payments tab a shop's owner can save the shop's own Cash App, Venmo, PayPal
   and Square links. Each saved one is a way to pay at checkout (R31), and until there is one, checkout says
   where to add them. The screen shows a QR code the client
-  scans to pay the shop directly, with the amount and the account in words beside it. The Cash App, Venmo and
-  PayPal codes ask for the amount; with Square the client types it. The app can't see these payments and
+  scans to pay the shop directly, with the amount and the account in words beside it. The Venmo and
+  PayPal codes ask for the amount; with Cash App and Square the client types it, and the screen says so. The app can't see these payments and
   says so: nothing is saved until the owner says the money arrived, and a refund is sent back by the owner.
   There is no fee from us, and neither payouts nor the processing fee (R29) are needed.
   Only the four companies' own addresses are accepted, checked on the server. For Cash App, Venmo and PayPal

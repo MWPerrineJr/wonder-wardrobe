@@ -2,7 +2,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 
 import { formatMoney } from "@/lib/money";
-import { paymentLinkFor, payTo, type PaymentApp } from "@/lib/payment-links";
+import { clientTypesAmount, paymentLinkFor, payTo, type PaymentApp } from "@/lib/payment-links";
 import { METHOD_NAMES } from "@/lib/sale-labels";
 
 const CODE_SIZE = 220;
@@ -62,10 +62,12 @@ export function PaymentCode({
           {payTo(app, link)}
         </a>
       </p>
+      <p className="text-on-surface">
+        {clientTypesAmount(app)
+          ? `Your client types ${formatMoney(amountCents)} after scanning.`
+          : "Ask your client to check the amount after scanning."}
+      </p>
       <p className="text-body-md text-on-surface-variant">
-        {app === "square"
-          ? "Your client types the amount after scanning."
-          : "Ask your client to check the amount after scanning."}{" "}
         We can&apos;t see this payment: look for it in {name} before you finish.
       </p>
     </div>

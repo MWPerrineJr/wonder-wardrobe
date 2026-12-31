@@ -107,9 +107,11 @@ test("a client pays the shop's own Cash App, and nothing is saved until the owne
 
   await expect(dialog.getByRole("img", { name: "Cash App code for $45.00" })).toBeVisible();
   const link = dialog.getByRole("link", { name: "$thecut" });
-  await expect(link).toHaveAttribute("href", "https://cash.app/$thecut/45.00");
+  // Cash App ignores an amount in the link, so the client is told to type it.
+  await expect(link).toHaveAttribute("href", "https://cash.app/$thecut");
+  await expect(dialog.getByText("Your client types $45.00 after scanning.")).toBeVisible();
   await dialog.getByLabel("Tip ($)").fill("5");
-  await expect(link).toHaveAttribute("href", "https://cash.app/$thecut/50.00");
+  await expect(dialog.getByText("Your client types $50.00 after scanning.")).toBeVisible();
   await expect(dialog.getByText(/We can't see this payment/)).toBeVisible();
   expect(await salesOf(shop)).toEqual([]);
 
@@ -154,7 +156,7 @@ test("a split sale shows a code for the part paid in an app", async ({ page }) =
   await dialog.getByLabel("Cash ($)").fill("20");
   await dialog.getByLabel("Square ($)").fill("25");
   await expect(dialog.getByRole("img", { name: "Square code for $25.00" })).toBeVisible();
-  await expect(dialog.getByText(/Your client types the amount/)).toBeVisible();
+  await expect(dialog.getByText("Your client types $25.00 after scanning.")).toBeVisible();
   await dialog.getByRole("button", { name: "Finish sale: $45.00" }).click();
   await expect(page.getByText("Sale saved.")).toBeVisible();
   const [sale] = await salesOf(shop);

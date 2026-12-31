@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { normalizePaymentLink, payTo, paymentLinkFor, type PaymentApp } from "./payment-links.ts";
+import {
+  clientTypesAmount,
+  normalizePaymentLink,
+  payTo,
+  paymentLinkFor,
+  type PaymentApp,
+} from "./payment-links.ts";
 
 describe("normalizePaymentLink", () => {
   const accepted: [PaymentApp, string, string][] = [
@@ -60,10 +66,6 @@ describe("normalizePaymentLink", () => {
 describe("paymentLinkFor", () => {
   it("asks for the amount where the company's links can", () => {
     assert.equal(
-      paymentLinkFor("cash_app", "https://cash.app/$thecut", 4_505),
-      "https://cash.app/$thecut/45.05",
-    );
-    assert.equal(
       paymentLinkFor("paypal", "https://paypal.me/thecut", 123_400),
       "https://paypal.me/thecut/1234.00USD",
     );
@@ -73,11 +75,16 @@ describe("paymentLinkFor", () => {
     );
   });
 
-  it("leaves a Square link as it is: the client types the amount", () => {
-    assert.equal(
-      paymentLinkFor("square", "https://square.link/u/A", 4_500),
-      "https://square.link/u/A",
-    );
+  it("leaves Cash App and Square links as they are: the client types the amount", () => {
+    for (const [app, link] of [
+      ["cash_app", "https://cash.app/$thecut"],
+      ["square", "https://square.link/u/A"],
+    ] as const) {
+      assert.equal(paymentLinkFor(app, link, 4_500), link);
+      assert.equal(clientTypesAmount(app), true);
+    }
+    assert.equal(clientTypesAmount("venmo"), false);
+    assert.equal(clientTypesAmount("paypal"), false);
   });
 });
 

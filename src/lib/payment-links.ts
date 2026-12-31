@@ -94,10 +94,14 @@ function squareLink(value: string): string {
   return url.href;
 }
 
-/** The link in the QR code. Square's can't carry an amount, so there the client types it. */
+/** Cash App opened at $0 when a link carried an amount (tried 2026-12-31); Square's can't carry one. */
+export function clientTypesAmount(app: PaymentApp): boolean {
+  return app === "cash_app" || app === "square";
+}
+
+/** The link in the QR code, asking for the amount where the company's links can. */
 export function paymentLinkFor(app: PaymentApp, link: string, amountCents: number): string {
   const amount = (amountCents / 100).toFixed(2);
-  if (app === "cash_app") return `${link}/${amount}`;
   if (app === "paypal") return `${link}/${amount}USD`;
   if (app === "venmo") return `${link}?txn=pay&amount=${amount}`;
   return link;
