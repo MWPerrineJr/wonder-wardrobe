@@ -157,6 +157,8 @@ sales are saved like cash, with the company's name as the method.
 
 - Codex, 2026-12-31 (pay by phone): trying a failed refund again reused Stripe's repeat key, which gives
   back the failure. Fixed: an earlier refund is looked for first, and each later try has its own key.
+- Codex, 2026-12-31 (pull request #57): an offline shop's owner couldn't try a failed refund again. Fixed,
+  and further than it asked: the offline screen locks the Sales tab, so it now shows the money owed too.
 
 ## Deviations log
 

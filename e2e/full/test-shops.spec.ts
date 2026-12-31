@@ -155,6 +155,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
         openPhonePaymentPage: () => phone.openPhonePaymentPage({ data: { token, tipCents: 0 } }),
         refundPhoneSale: () =>
           totals.refundPhoneSale({ data: { ...correction, itemIds: [], tipCents: 1 } }),
+        getPhoneMoneyOwed: () => totals.getPhoneMoneyOwed({ data: { shopId } }),
         retryPhoneRefunds: () => totals.retryPhoneRefunds({ data: { shopId } }),
         savePaymentLinks: () =>
           links.savePaymentLinks({
@@ -220,6 +221,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
     getPhoneTicket: "returned null",
     openPhonePaymentPage: "threw This payment link isn't valid.",
     refundPhoneSale: `threw ${REFUSED}`,
+    getPhoneMoneyOwed: `threw ${REFUSED}`,
     retryPhoneRefunds: `threw ${REFUSED}`,
     savePaymentLinks: `threw ${REFUSED}`,
     getDaySales: `threw ${REFUSED}`,

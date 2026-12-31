@@ -16,6 +16,7 @@ import { requireCheckoutShop } from "@/lib/checkout.server";
 import { dayTotals, type DayTotals } from "@/lib/day-totals";
 import { dbError } from "@/lib/db-error";
 import { requireOwnedShop } from "@/lib/owned-shop.server";
+import { requireShopKind } from "@/lib/payments-request.server";
 import {
   phoneMoneyOwed,
   sendOwedPhoneMoney,
@@ -119,12 +120,25 @@ export const refundPhoneSale = createServerFn({ method: "POST" })
     return { entryId, refundError: await trySendingPhoneRefund(entryId) };
   });
 
+/** For the offline screen; a live shop's Sales tab gets it with the day's sales. */
+export const getPhoneMoneyOwed = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ shopId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await requireOwnedShop(context.supabase, context.userId, data.shopId);
+    await requireShopKind(data.shopId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return phoneMoneyOwed(supabaseAdmin, data.shopId);
+  });
+
 /** Sends the refunds Stripe hasn't taken yet. */
 export const retryPhoneRefunds = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ shopId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }): Promise<{ refundError: string | null }> => {
-    await requireCheckoutShop(context.supabase, context.userId, data.shopId);
+    // Not requireCheckoutShop: a client is still owed their money when the shop goes offline.
+    await requireOwnedShop(context.supabase, context.userId, data.shopId);
+    await requireShopKind(data.shopId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     return { refundError: await sendOwedPhoneMoney(supabaseAdmin, data.shopId) };
   });

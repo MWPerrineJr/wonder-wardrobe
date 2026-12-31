@@ -71,7 +71,8 @@ or explicitly accepted before Build. -->
   page, listings, the sitemap and, by trigger, every new booking. Test shops never
   show on the live site, whatever `shop_is_live()` says (R28). An
   offline shop's dashboard is locked behind "Choose a plan", except for downloading
-  its records (R32, R33), which a link at the top jumps to, and deleting it.
+  its records (R32, R33), which a link at the top jumps to, sending a phone refund a
+  client is still owed (R38), and deleting it.
 - **R4 Booking.** A customer picks a service, a provider or "any provider", a
   date and a time. Times follow the shop's clock (`shops.timezone`), converted
   and displayed only through `src/lib/booking-time.ts`. The server checks
@@ -593,8 +594,8 @@ Each needs a test.
     full, and the shop gets the fee back.
   - **Refunds and voids** of a phone sale go back to the card. They're saved first, then sent, once each; the fee
     isn't returned. At most what was paid by phone goes back that way; the shop hands back the rest. Until
-    Stripe has taken a refund, the Sales tab says so on every day and offers to try again. A shop can't be
-    deleted while a client is still owed money.
+    Stripe has taken a refund, the Sales tab says so on every day and offers to try again, and so does an
+    offline shop's locked dashboard. A shop can't be deleted while a client is still owed money.
   - Day totals, the month's profit and both files show the method and the fee (R32, R33). The demo has no pay by
     phone.
 

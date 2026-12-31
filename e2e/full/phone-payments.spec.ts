@@ -596,6 +596,39 @@ test("a refund Stripe marks as failed stays owed, and trying again sends a new o
   expect(refundsSent(payment)).toHaveLength(2);
 });
 
+test("an offline shop's owner still sees a refund that failed, and can send it", async ({
+  page,
+}) => {
+  const shop = await createPhoneShop();
+  await signIn(page, shop.owner.email);
+  const payment = await paidTicket(page, shop);
+  const paymentId = `pi_${payment.processor_checkout_id}`;
+  injectFault("refund-fails", paymentId);
+  await callServerFn(page, TOTALS, "voidSale", {
+    shopId: shop.id,
+    saleId: payment.sale_id,
+    requestId: randomUUID(),
+  });
+  await admin.from("subscriptions").delete().eq("shop_id", shop.id);
+
+  await page.goto("/owner");
+  await expect(page.getByRole("heading", { name: "Your shop is offline" })).toBeVisible();
+  await page.getByRole("button", { name: "Skip tour" }).click();
+  const alert = page.getByRole("alert").filter({ hasText: "$54.00" });
+  await expect(alert).toBeVisible();
+  injectFault("refund-works-again", paymentId);
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Sent back to the card.")).toBeVisible();
+  await expect(alert).toHaveCount(0);
+
+  const stranger = await createPhoneShop();
+  for (const name of ["getPhoneMoneyOwed", "retryPhoneRefunds"]) {
+    expect(await callServerFn(page, TOTALS, name, { shopId: stranger.id })).toBe(
+      "threw You don't own this shop.",
+    );
+  }
+});
+
 test("only a sale paid by phone can be refunded to the card", async ({ page }) => {
   const shop = await createPhoneShop();
   await signIn(page, shop.owner.email);

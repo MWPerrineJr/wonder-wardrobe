@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { AmountInput, CheckoutDialog } from "@/components/checkout-dialog";
+import { PhoneMoneyOwed } from "@/components/phone-money-owed";
 import { SalesDownload } from "@/components/sales-download";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useShopData } from "@/hooks/use-shop-data";
@@ -79,39 +80,6 @@ export function DailyTotals({ shopId, firstDate }: { shopId: string; firstDate?:
         <CheckoutDialog shopId={shopId} bookingId={null} onClose={() => setSelling(false)} />
       )}
     </>
-  );
-}
-
-/** On every day, so a refund Stripe refused yesterday isn't missed today. */
-function PhoneMoneyOwed({ shopId, owed }: { shopId: string; owed: DaySales["phoneOwed"] }) {
-  const qc = useQueryClient();
-  const shopData = useShopData();
-  const retry = useMutation({
-    mutationFn: () => shopData.retryPhoneRefunds({ data: { shopId } }),
-    onSuccess: ({ refundError }) => {
-      if (refundError) toast.error(refundError);
-      else toast.success("Sent back to the card.");
-    },
-    onError: (e: Error) => toast.error(e.message),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["day-sales", shopId] }),
-  });
-  if (owed.count === 0) return null;
-  return (
-    <section role="alert" className={`${cardClass} border-error`}>
-      <p className="text-on-surface">
-        {owed.count === 1
-          ? `A refund of ${formatMoney(owed.cents)} hasn't gone back to your client's card yet.`
-          : `${owed.count} refunds, ${formatMoney(owed.cents)} in all, haven't gone back to your clients' cards yet.`}
-      </p>
-      <button
-        type="button"
-        onClick={() => retry.mutate()}
-        disabled={retry.isPending}
-        className={`${buttonClass} self-start`}
-      >
-        {retry.isPending ? "Trying…" : "Try again"}
-      </button>
-    </section>
   );
 }
 
