@@ -218,6 +218,13 @@
       "when": 1798722417514,
       "tag": "0030_apply_pending_0029",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798732530036,
+      "tag": "0031_phone_payments",
+      "breakpoints": true
     }
   ]
 }
