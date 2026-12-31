@@ -21,6 +21,7 @@ import { Expenses } from "@/components/expenses";
 import { MonthTotals } from "@/components/month-totals";
 import { SalesDownload } from "@/components/sales-download";
 import { ClientsPanel } from "@/components/clients-panel";
+import { BoothRentersPanel } from "@/components/booth-renters-panel";
 import { TeamPanel } from "@/components/team-panel";
 
 import { ShopLinksPanel, type ShopLinkValues } from "@/components/shop-links-panel";
@@ -392,6 +393,9 @@ function OwnerDashboard({ shops }: { shops: Awaited<ReturnType<typeof getMyShops
             <TabsContent value="team" className="mt-6">
               <div data-tour="team">
                 <TeamPanel shopId={selected.id} />
+              </div>
+              <div className="mt-6">
+                <BoothRentersPanel shopId={selected.id} />
               </div>
             </TabsContent>
 

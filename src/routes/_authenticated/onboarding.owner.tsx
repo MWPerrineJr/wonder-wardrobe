@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 
 import {
   HEARD_ABOUT_SOURCES,
@@ -20,6 +21,8 @@ import { SERVICE_CATEGORIES, type ServiceCategory } from "@/lib/categories";
 
 export const Route = createFileRoute("/_authenticated/onboarding/owner")({
   staticData: { sitemap: false },
+  /** A booth renter's invite, to go back to once their shop exists (R36). */
+  validateSearch: z.object({ invite: z.string().uuid().optional().catch(undefined) }),
   head: () => ({
     meta: [
       { title: "Become a shop owner — The Standing Chair" },
@@ -48,6 +51,7 @@ function accountName(metadata: Record<string, unknown> | undefined): string {
 
 function OnboardingOwnerPage() {
   const navigate = useNavigate();
+  const { invite } = Route.useSearch();
   const [name, setName] = useState("");
   // Until they type a name, offer the one on their account.
   const { user } = useAuth();
@@ -135,7 +139,8 @@ function OnboardingOwnerPage() {
       });
       clearCampaign();
       toast.success(`${shop.name} is live. Welcome, owner.`);
-      navigate({ to: "/owner/subscribe" });
+      if (invite) navigate({ to: "/booth-invite/$token", params: { token: invite } });
+      else navigate({ to: "/owner/subscribe" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not create shop");
     } finally {
