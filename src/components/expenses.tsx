@@ -8,7 +8,7 @@ import { RepeatingExpenses } from "@/components/repeating-expenses";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useShopData } from "@/hooks/use-shop-data";
 import { formatShopTime } from "@/lib/booking-time";
-import { formatMoney } from "@/lib/cancellation";
+import { formatMoney } from "@/lib/money";
 import { CATEGORY_NAMES, type ExpenseCategory } from "@/lib/expense-categories";
 import type { MonthExpenses } from "@/lib/expenses.functions";
 import { monthOf } from "@/lib/months";

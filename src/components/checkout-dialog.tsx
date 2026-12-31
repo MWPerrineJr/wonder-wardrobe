@@ -4,8 +4,8 @@ import { toast } from "sonner";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useShopData } from "@/hooks/use-shop-data";
-import { formatMoney } from "@/lib/cancellation";
 import type { CheckoutContext } from "@/lib/checkout.functions";
+import { formatMoney } from "@/lib/money";
 import type { CheckoutLine } from "@/lib/checkout.schemas";
 import { parseMoney } from "@/lib/money-input";
 import { METHOD_NAMES, signedMoney } from "@/lib/sale-labels";

@@ -8,9 +8,9 @@ import { formatShopTime, toShopDate } from "@/lib/booking-time";
 import { contactedLabel } from "@/lib/client-contacts";
 import { RecallButtons } from "@/components/recall-buttons";
 import { LAPSED_DAYS } from "@/lib/clients";
+import { money } from "@/lib/money";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-const money = (c: number) => `$${(c / 100).toFixed(c % 100 === 0 ? 0 : 2)}`;
 const day = (iso: string | null, timeZone: string) =>
   iso ? formatShopTime(iso, timeZone, { dateStyle: "short" }) : "—";
 

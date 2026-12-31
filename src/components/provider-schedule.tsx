@@ -16,7 +16,8 @@ import {
 import { CheckoutDialog } from "@/components/checkout-dialog";
 import { useAuth } from "@/hooks/use-auth";
 import { formatShopTime, toShopDate } from "@/lib/booking-time";
-import { formatMoney, isClosedPrepaidBooking } from "@/lib/cancellation";
+import { isClosedPrepaidBooking } from "@/lib/cancellation";
+import { formatMoney, money } from "@/lib/money";
 import {
   getMyProviderRange,
   setBookingStatus,
@@ -62,10 +63,6 @@ function startOfWeekMonday(iso: string) {
 /** First cell (a Monday) of the 6-week month grid containing the given date. */
 function monthGridStart(iso: string) {
   return startOfWeekMonday(`${iso.slice(0, 8)}01`);
-}
-
-function money(cents: number) {
-  return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
 }
 
 function formatTime(iso: string, b: ProviderBooking) {

@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 
 import { addDays, formatShopTime, toShopDate } from "@/lib/booking-time";
 import { getBookingContext } from "@/lib/booking.functions";
+import { money } from "@/lib/money";
 import { createWalkInBooking, getWalkInSlots } from "@/lib/walk-in.functions";
 
 const ctxQuery = (slug: string) =>
@@ -230,7 +231,7 @@ function WalkInPage() {
                 >
                   <div>{s.name}</div>
                   <div className="text-on-surface-variant text-body-sm">
-                    {s.duration_minutes} min · ${(s.price_cents / 100).toFixed(0)}
+                    {s.duration_minutes} min · {money(s.price_cents)}
                   </div>
                 </button>
               ))}
