@@ -4,16 +4,17 @@ import { useState } from "react";
 
 import { AccountantDownload } from "@/components/accountant-download";
 import { MonthPicker } from "@/components/month-picker";
+import { useShopData } from "@/hooks/use-shop-data";
 import type { MonthTotals as Totals } from "@/lib/month-totals";
-import { getMonthTotals } from "@/lib/month-totals.functions";
 import { signedMoney } from "@/lib/sale-labels";
 
 /** What the shop made, a month at a time (R33). */
-export function MonthTotals({ shopId }: { shopId: string }) {
-  const [chosenMonth, setChosenMonth] = useState<string | undefined>();
+export function MonthTotals({ shopId, firstMonth }: { shopId: string; firstMonth?: string }) {
+  const shopData = useShopData();
+  const [chosenMonth, setChosenMonth] = useState(firstMonth);
   const query = useQuery({
     queryKey: ["month-totals", shopId, chosenMonth ?? "this-month"],
-    queryFn: () => getMonthTotals({ data: { shopId, month: chosenMonth } }),
+    queryFn: () => shopData.getMonthTotals({ data: { shopId, month: chosenMonth } }),
     placeholderData: keepPreviousData,
   });
 
@@ -66,12 +67,14 @@ function ProfitList({ totals }: { totals: Totals }) {
       {rows.map(([label, cents]) => (
         <div key={label} className="flex justify-between gap-4">
           <dt>{label}</dt>
-          <dd className="text-on-surface">{signedMoney(cents)}</dd>
+          <dd data-figure className="text-on-surface">
+            {signedMoney(cents)}
+          </dd>
         </div>
       ))}
       <div className="flex justify-between gap-4 border-t border-border-subtle pt-3 font-headline-md text-headline-md font-bold text-on-surface">
         <dt>Profit</dt>
-        <dd className={totals.profitCents < 0 ? "text-error" : "text-primary"}>
+        <dd data-figure className={totals.profitCents < 0 ? "text-error" : "text-primary"}>
           {signedMoney(totals.profitCents)}
         </dd>
       </div>

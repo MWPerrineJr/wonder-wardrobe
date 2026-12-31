@@ -1,6 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useShopData } from "@/hooks/use-shop-data";
+
 /** A browser may still read the file after the click, as Chrome on an iPhone might (not proven). */
 const KEEP_FILE_MS = 60_000;
 
@@ -16,6 +18,8 @@ export function DownloadButton({
   emptyMessage: string;
   load: () => Promise<{ csv: string; count: number }>;
 }) {
+  const { isSample } = useShopData();
+  const savedName = isSample ? `sample-${fileName}` : fileName;
   const download = useMutation({
     mutationFn: load,
     onSuccess: ({ csv, count }) => {
@@ -23,9 +27,11 @@ export function DownloadButton({
         toast.info(emptyMessage);
         return;
       }
-      saveFile(csv, fileName);
+      saveFile(csv, savedName);
       // Some browsers save without a sign, or ask where in a window that's easy to miss.
-      toast.success(`Your file is ready: ${fileName}`);
+      toast.success(`Your file is ready: ${savedName}`, {
+        description: isSample ? "This is a demo, so the file has made-up numbers." : undefined,
+      });
     },
     onError: (e: Error) => toast.error(e.message),
   });

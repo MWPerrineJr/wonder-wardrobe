@@ -5,14 +5,11 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ExpenseFields, Field, inputClass } from "@/components/expense-fields";
 import { useExpenseFields } from "@/hooks/use-expense-fields";
+import { useShopData } from "@/hooks/use-shop-data";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { formatMoney } from "@/lib/cancellation";
 import { CATEGORY_NAMES, type ExpenseCategory } from "@/lib/expense-categories";
-import {
-  changeRepeatingExpense,
-  stopRepeatingExpense,
-  type MonthExpenses,
-} from "@/lib/expenses.functions";
+import type { MonthExpenses } from "@/lib/expenses.functions";
 import { monthName, monthOf } from "@/lib/months";
 
 type Repeating = MonthExpenses["repeating"][number];
@@ -30,6 +27,7 @@ export function RepeatingExpenses({
   repeating: Repeating[];
   onChanged: () => void;
 }) {
+  const shopData = useShopData();
   const [toChange, setToChange] = useState<Repeating | null>(null);
   const [toStop, setToStop] = useState<Repeating | null>(null);
   if (repeating.length === 0) return null;
@@ -85,7 +83,7 @@ export function RepeatingExpenses({
           keepLabel="Keep repeating"
           confirmLabel="Stop repeating"
           doneMessage="Repeating expense stopped."
-          action={() => stopRepeatingExpense({ data: { shopId, repeatingId: toStop.id } })}
+          action={() => shopData.stopRepeatingExpense({ data: { shopId, repeatingId: toStop.id } })}
           onDone={onChanged}
           onClose={() => setToStop(null)}
         />
@@ -108,13 +106,14 @@ function ChangeDialog({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const shopData = useShopData();
   const fields = useExpenseFields(item);
   const { details } = fields;
   const [dayOfMonth, setDayOfMonth] = useState(item.day_of_month);
   const save = useMutation({
     mutationFn: async () => {
       if (!details) return;
-      await changeRepeatingExpense({
+      await shopData.changeRepeatingExpense({
         data: { shopId, repeatingId: item.id, ...details, dayOfMonth },
       });
     },

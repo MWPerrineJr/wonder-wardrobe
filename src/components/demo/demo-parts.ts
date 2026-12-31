@@ -6,12 +6,22 @@ type Note = {
   below?: true;
 };
 
-type DemoPart = { id: string; label: string; title: string; notes: Note[] };
+export type DemoScreen = "analytics" | "sales" | "profit" | "clients";
+
+type DemoPart = {
+  id: string;
+  screen: DemoScreen;
+  /** In the menu. */
+  label: string;
+  title: string;
+  notes: Note[];
+};
 
 /** The parts of the sample shop that the menu and the tour go to, by the id on the page. */
 export const DEMO_PARTS: DemoPart[] = [
   {
     id: "money",
+    screen: "analytics",
     label: "Money",
     title: "See what came in",
     notes: [
@@ -41,6 +51,7 @@ export const DEMO_PARTS: DemoPart[] = [
   },
   {
     id: "kept-lost",
+    screen: "analytics",
     label: "Lost appointments",
     title: "Know what no-shows cost you",
     notes: [
@@ -56,6 +67,7 @@ export const DEMO_PARTS: DemoPart[] = [
   },
   {
     id: "services",
+    screen: "analytics",
     label: "Services",
     title: "Find what earns the most per hour",
     notes: [
@@ -76,6 +88,7 @@ export const DEMO_PARTS: DemoPart[] = [
   },
   {
     id: "hours",
+    screen: "analytics",
     label: "Quiet hours",
     title: "Spot your emptiest hours",
     notes: [
@@ -91,6 +104,7 @@ export const DEMO_PARTS: DemoPart[] = [
   },
   {
     id: "ratings",
+    screen: "analytics",
     label: "Ratings",
     title: "Hear from clients after every visit",
     notes: [
@@ -106,6 +120,7 @@ export const DEMO_PARTS: DemoPart[] = [
   },
   {
     id: "overdue",
+    screen: "analytics",
     label: "Win clients back",
     title: "Bring back clients who stopped coming",
     notes: [
@@ -128,6 +143,79 @@ export const DEMO_PARTS: DemoPart[] = [
       },
     ],
   },
+  {
+    id: "sales",
+    screen: "sales",
+    label: "Sales",
+    title: "Know what every day brought in",
+    notes: [
+      {
+        at: "#sales section",
+        text: "One day's money, added up for you: cash, cards, online payments and tips.",
+      },
+      {
+        at: "#sales table",
+        text: "What each person sold that day, and their tips.",
+      },
+      {
+        at: "#sales li",
+        text: "Every sale is listed. If one is wrong, you can refund it right here.",
+        below: true,
+      },
+      {
+        at: "#sales > :last-child",
+        text: "At closing time, count the cash. The app tells you if the drawer is over or short.",
+      },
+    ],
+  },
+  {
+    id: "profit",
+    screen: "profit",
+    label: "Profit",
+    title: "See what you really made",
+    notes: [
+      {
+        at: "#profit [data-testid=month-totals]",
+        text: "From money received to real profit: tax, tips, fees and expenses are taken off.",
+      },
+      {
+        at: "#profit [aria-label='Previous month']",
+        text: "Look back month by month.",
+        below: true,
+      },
+      {
+        at: "#profit [data-testid=month-totals] > :last-child",
+        text: "One file for your accountant, with every sale and every expense.",
+      },
+      {
+        at: "#profit form",
+        text: "Add what you spend. Rent and other monthly bills can repeat by themselves.",
+      },
+    ],
+  },
+  {
+    id: "clients",
+    screen: "clients",
+    label: "Clients",
+    title: "Know every client",
+    notes: [
+      {
+        at: "#clients > div > div > :first-child",
+        text: "All your clients in one place, and what they've spent with you.",
+      },
+      {
+        at: "#clients input",
+        text: "Search for anyone, or list only the clients who need a reminder to come back.",
+        below: true,
+      },
+      {
+        // Only clients with an account have notes, and so an email address.
+        at: "#clients tbody tr:has(a[href^=mailto]) td",
+        text: "Tap a name to see their visits, and notes that only your shop can read.",
+        below: true,
+      },
+    ],
+  },
 ];
 
 /** Every note, in the order of the tour. */
@@ -139,3 +227,6 @@ export type TourStep = (typeof TOUR_STEPS)[number];
 
 export const firstStepOf = (partId: string): number =>
   TOUR_STEPS.findIndex(({ part }) => part.id === partId);
+
+export const partOf = (partId: string): DemoPart | undefined =>
+  DEMO_PARTS.find(({ id }) => id === partId);

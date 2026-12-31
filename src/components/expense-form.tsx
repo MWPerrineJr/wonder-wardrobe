@@ -4,12 +4,8 @@ import { toast } from "sonner";
 
 import { ExpenseFields, Field, inputClass } from "@/components/expense-fields";
 import { useExpenseFields } from "@/hooks/use-expense-fields";
-import {
-  addExpense,
-  addRepeatingExpense,
-  changeExpense,
-  type MonthExpenses,
-} from "@/lib/expenses.functions";
+import { useShopData } from "@/hooks/use-shop-data";
+import type { MonthExpenses } from "@/lib/expenses.functions";
 
 /** Adds an expense, once or every month, or changes a saved one. */
 export function ExpenseForm({
@@ -23,6 +19,7 @@ export function ExpenseForm({
   expense?: MonthExpenses["expenses"][number];
   onSaved: (date: string) => void;
 }) {
+  const shopData = useShopData();
   const fields = useExpenseFields(expense);
   const [date, setDate] = useState(expense?.expense_date ?? today);
   const [note, setNote] = useState(expense?.note ?? "");
@@ -35,11 +32,13 @@ export function ExpenseForm({
     mutationFn: async () => {
       if (!details) return;
       if (expense) {
-        await changeExpense({ data: { shopId, expenseId: expense.id, ...details, date, note } });
+        await shopData.changeExpense({
+          data: { shopId, expenseId: expense.id, ...details, date, note },
+        });
       } else if (repeats) {
-        await addRepeatingExpense({ data: { shopId, ...details, startDate: date } });
+        await shopData.addRepeatingExpense({ data: { shopId, ...details, startDate: date } });
       } else {
-        await addExpense({ data: { shopId, ...details, date, note } });
+        await shopData.addExpense({ data: { shopId, ...details, date, note } });
       }
     },
     onSuccess: () => {

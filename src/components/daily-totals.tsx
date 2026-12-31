@@ -5,15 +5,10 @@ import { toast } from "sonner";
 import { AmountInput, CheckoutDialog } from "@/components/checkout-dialog";
 import { SalesDownload } from "@/components/sales-download";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useShopData } from "@/hooks/use-shop-data";
 import { addDays, formatShopTime } from "@/lib/booking-time";
 import { formatMoney } from "@/lib/cancellation";
-import {
-  closeDay,
-  getDaySales,
-  refundSale,
-  voidSale,
-  type DaySales,
-} from "@/lib/daily-totals.functions";
+import type { DaySales } from "@/lib/daily-totals.functions";
 import { parseMoney } from "@/lib/money-input";
 import { METHOD_NAMES, signedMoney } from "@/lib/sale-labels";
 import type { PaymentMethod } from "@/lib/sale-totals";
@@ -27,13 +22,14 @@ const buttonClass =
 const primaryClass =
   "bg-primary text-on-primary rounded-lg px-4 py-2 font-label-md font-bold disabled:opacity-50";
 
-export function DailyTotals({ shopId }: { shopId: string }) {
+export function DailyTotals({ shopId, firstDate }: { shopId: string; firstDate?: string }) {
+  const shopData = useShopData();
   // Undefined is today at the shop, which only the server knows for sure.
-  const [chosenDate, setChosenDate] = useState<string | undefined>();
+  const [chosenDate, setChosenDate] = useState(firstDate);
   const [selling, setSelling] = useState(false);
   const day = useQuery({
     queryKey: ["day-sales", shopId, chosenDate ?? "today"],
-    queryFn: () => getDaySales({ data: { shopId, date: chosenDate } }),
+    queryFn: () => shopData.getDaySales({ data: { shopId, date: chosenDate } }),
   });
 
   if (day.isPending) return <p className="text-on-surface-variant">Loading sales…</p>;
@@ -99,6 +95,7 @@ function TotalsCard({ totals }: { totals: DaySales["totals"] }) {
         <h2 className="font-headline-md text-headline-md text-on-surface">Money received</h2>
         <span
           data-testid="received"
+          data-figure
           className="font-headline-md text-headline-md text-primary font-bold"
         >
           {signedMoney(totals.receivedCents)}
@@ -282,8 +279,9 @@ function VoidDialog({
   onClose: () => void;
 }) {
   const [requestId] = useState(() => crypto.randomUUID());
+  const shopData = useShopData();
   const undo = useMutation({
-    mutationFn: () => voidSale({ data: { shopId, saleId: sale.id, requestId } }),
+    mutationFn: () => shopData.voidSale({ data: { shopId, saleId: sale.id, requestId } }),
     ...useSaleChange(shopId, "Sale voided.", onClose),
   });
   return (
@@ -338,9 +336,10 @@ function RefundDialog({
       : tipCents > left.tipCents
         ? `The tip left to refund is ${formatMoney(left.tipCents)}.`
         : null;
+  const shopData = useShopData();
   const refund = useMutation({
     mutationFn: () =>
-      refundSale({
+      shopData.refundSale({
         data: { shopId, saleId: sale.id, requestId, itemIds, tipCents: tipCents ?? 0, method },
       }),
     ...useSaleChange(shopId, "Refund saved.", onClose),
@@ -415,9 +414,10 @@ function CloseDayCard({ shopId, day }: { shopId: string; day: DaySales }) {
   const [note, setNote] = useState("");
   const countedCents = parseMoney(counted);
   const expected = day.totals.byMethod.cash;
+  const shopData = useShopData();
   const close = useMutation({
     mutationFn: () =>
-      closeDay({
+      shopData.closeDay({
         data: { shopId, date: day.date, countedCashCents: countedCents ?? 0, note },
       }),
     ...useSaleChange(shopId, "Day closed.", () => {

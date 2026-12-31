@@ -3,8 +3,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useShopData } from "@/hooks/use-shop-data";
 import { formatMoney } from "@/lib/cancellation";
-import { completeSale, getCheckout, type CheckoutContext } from "@/lib/checkout.functions";
+import type { CheckoutContext } from "@/lib/checkout.functions";
 import type { CheckoutLine } from "@/lib/checkout.schemas";
 import { parseMoney } from "@/lib/money-input";
 import { METHOD_NAMES, signedMoney } from "@/lib/sale-labels";
@@ -34,9 +35,10 @@ export function CheckoutDialog({
   bookingId: string | null;
   onClose: () => void;
 }) {
+  const shopData = useShopData();
   const checkout = useQuery({
     queryKey: ["checkout", shopId, bookingId],
-    queryFn: () => getCheckout({ data: { shopId, bookingId } }),
+    queryFn: () => shopData.getCheckout({ data: { shopId, bookingId } }),
     // Prices and the deposit must be today's, not the last ticket's.
     gcTime: 0,
     refetchOnWindowFocus: false,
@@ -81,6 +83,7 @@ function TicketForm({
   onClose: () => void;
 }) {
   const qc = useQueryClient();
+  const shopData = useShopData();
   const { booking } = context;
   // One per ticket: pressing Finish again after a lost connection can't sell it twice.
   const [requestId] = useState(() => crypto.randomUUID());
@@ -131,7 +134,7 @@ function TicketForm({
 
   const finish = useMutation({
     mutationFn: () =>
-      completeSale({
+      shopData.completeSale({
         data: {
           shopId,
           bookingId: booking?.id ?? null,

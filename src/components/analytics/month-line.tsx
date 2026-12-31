@@ -11,7 +11,7 @@ export function MonthLine({ shopId }: { shopId: string }) {
   const shopData = useShopData();
   const query = useQuery({
     queryKey: ["month-totals", shopId, "this-month"],
-    queryFn: () => shopData.thisMonth(shopId),
+    queryFn: () => shopData.getMonthTotals({ data: { shopId } }),
   });
   if (query.isPending) return <p className="text-on-surface-variant">Loading the month…</p>;
   if (query.isError) {

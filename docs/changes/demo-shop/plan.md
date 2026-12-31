@@ -41,7 +41,7 @@ So the demo shows the real app, stays up to date with it, and can't reach anyone
 
 It can go live after this phase.
 
-### Phase 2: the shop's daily work — to do
+### Phase 2: the shop's daily work — done
 
 1. Sales by day and by month, three years back. Expenses and profit.
 2. Clients, with their history. Every button that would save or send says it's a demo.
@@ -103,6 +103,11 @@ Solo: every phase builds on the same data and screens.
 | 2026-12-30 | The tour plays by itself: 18 floating notes in six parts, about 90 seconds    | Michael asked for it after the first screenshots, and approved the design          |
 | 2026-12-30 | The money part has five notes and the last part four, not two or three        | They also cover the month, the AI briefing, the totals and the open week           |
 | 2026-12-30 | The figures count up by changing the page's text, not in the owner's screens  | Owners' screens only got ids and unseen markers (`data-figure`, `data-bar`)        |
+| 2026-12-30 | Phase 2 is on its own branch, `demo-daily-work`, with its plan in this folder | It continues this change, and phase 1's pull request was still open                |
+| 2026-12-30 | Three tour parts with 11 notes, not two stops: sales, profit and clients      | Each new screen explains itself, as the first ones do. The tour is longer for it   |
+| 2026-12-30 | Checkout works in the demo up to "Finish sale"                                | It opens from Sales, and an empty window would show less than the app does         |
+| 2026-12-30 | In the demo only, the client list scrolls in its own box                      | 859 clients made the page 54,000 pixels tall. The owner's screen isn't changed     |
+| 2026-12-30 | Every download in the demo is named `sample-…`, by the download button itself | There are three files now, and a new one can't forget it                           |
 
 ## Review decisions
 
