@@ -59,7 +59,7 @@ or explicitly accepted before Build. -->
   an account, with ways to sign in or reset the password: an address that's taken gets no email,
   and the screen doesn't say which case it is.
 - **R2 Public pages.** Anyone can open the landing pages (`/`, `/owners`), the price
-  (`/pricing`, linked from the home page), the
+  (`/pricing`, linked from the home page: only what one barber pays and the processing fee's rate), the
   demo, the list of live shops (`/shop`), a shop's page (`/shop/<slug>`), the
   walk-in page (`/shop/<slug>/walk-in`), a survey link (`/survey/<token>`) and
   the policies (`/terms`, `/privacy`, `/cancellation`, linked from every
@@ -728,7 +728,7 @@ editor.
   fields in both themes (browser, smoke).
 - **One price (R12):** the total, the minimum of one, and the old plans refused (unit); who counts,
   the quantity Stripe receives, a team that changed during checkout, and the bill following each
-  way the team can change (browser, full); the pricing page's total (browser, smoke) and the way
+  way the team can change (browser, full); the pricing page's price and fee (browser, smoke) and the way
   there from the home page (browser, full).
 - **Sign-up (R1):** an address that already has an account is offered sign-in and a password reset
   (browser, smoke).

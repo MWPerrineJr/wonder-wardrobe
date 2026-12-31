@@ -1,11 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
 
 import { AccountNav } from "@/components/account-nav";
 import { LegalLinks } from "@/components/legal-page";
 import { SiteBrand } from "@/components/site-brand";
-import { YEARLY_SAVINGS, barbersLabel, planPriceLabel } from "@/lib/pricing";
-import { PROCESSING_FEE_TERMS } from "@/lib/processing-fee";
+import { YEARLY_SAVINGS, planPriceLabel } from "@/lib/pricing";
+import { PROCESSING_FEE_LABEL } from "@/lib/processing-fee";
 import { TRIAL_DAYS } from "@/lib/trial";
 
 const TITLE = "Pricing — The Standing Chair";
@@ -25,23 +24,6 @@ export const Route = createFileRoute("/pricing")({
   }),
   component: PricingPage,
 });
-
-const MOST_BARBERS = 50;
-
-const NOTES = [
-  {
-    title: "You pay for barbers taking bookings",
-    body: "An owner who doesn't take bookings isn't counted. Every shop pays for at least one.",
-  },
-  {
-    title: "Rent a chair?",
-    body: "You run your own shop here, with your own clients and payments, and pay for yourself.",
-  },
-  {
-    title: "Rent chairs out?",
-    body: "Your renters pay their own way. Listing them on your page is free.",
-  },
-];
 
 function PricingPage() {
   return (
@@ -72,7 +54,6 @@ function PricingPage() {
               Or {planPriceLabel("yearly", 1)} per barber, which saves {YEARLY_SAVINGS} a year
             </p>
           </div>
-          <ShopTotal />
           <div className="flex flex-col items-center gap-4">
             <Link
               to="/onboarding/owner"
@@ -86,18 +67,10 @@ function PricingPage() {
           </div>
         </section>
 
-        <ul className="grid md:grid-cols-3 gap-gutter">
-          {NOTES.map(({ title, body }) => (
-            <li key={title} className="bg-surface border border-border-subtle rounded-xl p-6">
-              <h2 className="font-headline-md text-[20px] text-on-surface">{title}</h2>
-              <p className="text-body-md text-on-surface-variant mt-2">{body}</p>
-            </li>
-          ))}
-        </ul>
-
         <p className="text-center text-body-md text-on-surface-variant">
           Prices are before tax. A card is needed to start the trial. Your plan renews automatically
-          until you turn off auto-renew. {PROCESSING_FEE_TERMS.title} {PROCESSING_FEE_TERMS.cost}
+          until you turn off auto-renew. The processing fee is {PROCESSING_FEE_LABEL} for each
+          payment taken through The Standing Chair.
         </p>
       </main>
 
@@ -106,46 +79,6 @@ function PricingPage() {
           <LegalLinks className="text-text-muted hover:text-primary transition-colors font-label-sm text-label-sm" />
         </nav>
       </footer>
-    </div>
-  );
-}
-
-const stepCls =
-  "size-11 rounded-full border border-border-subtle text-on-surface text-headline-sm hover:border-primary disabled:opacity-40";
-
-/** What a shop with a given number of barbers pays. */
-function ShopTotal() {
-  const [barbers, setBarbers] = useState(1);
-  return (
-    <div className="flex flex-col items-center gap-3">
-      <p className="text-body-md text-on-surface">How many barbers work for your shop?</p>
-      <div className="flex items-center gap-4">
-        <button
-          type="button"
-          aria-label="One barber fewer"
-          disabled={barbers === 1}
-          onClick={() => setBarbers(barbers - 1)}
-          className={stepCls}
-        >
-          −
-        </button>
-        <span className="font-headline-md text-headline-md text-on-surface min-w-10">
-          {barbers}
-        </span>
-        <button
-          type="button"
-          aria-label="One barber more"
-          disabled={barbers === MOST_BARBERS}
-          onClick={() => setBarbers(barbers + 1)}
-          className={stepCls}
-        >
-          +
-        </button>
-      </div>
-      <p role="status" className="text-body-md text-on-surface">
-        {barbersLabel(barbers)}: <strong>{planPriceLabel("monthly", barbers)}</strong> or{" "}
-        {planPriceLabel("yearly", barbers)}
-      </p>
     </div>
   );
 }
