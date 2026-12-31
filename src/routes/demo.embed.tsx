@@ -1,17 +1,9 @@
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { DemoTour } from "@/components/demo-tour";
-import { listPublicShops } from "@/lib/shops.functions";
-
-const shopsQuery = queryOptions({
-  queryKey: ["public", "shops"],
-  queryFn: () => listPublicShops(),
-});
 
 export const Route = createFileRoute("/demo/embed")({
   staticData: { sitemap: false },
-  loader: ({ context }) => context.queryClient.ensureQueryData(shopsQuery),
   head: () => ({
     meta: [
       { title: "The Standing Chair — embedded demo" },
@@ -38,10 +30,9 @@ export const Route = createFileRoute("/demo/embed")({
 });
 
 function DemoEmbedPage() {
-  const { data: shops } = useSuspenseQuery(shopsQuery);
   return (
     <div className="bg-background text-on-background font-body-md p-6">
-      <DemoTour sampleSlug={shops[0]?.slug ?? null} compact />
+      <DemoTour />
     </div>
   );
 }

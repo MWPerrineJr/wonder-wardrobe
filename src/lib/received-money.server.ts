@@ -2,11 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 import { allPages } from "@/lib/all-pages";
+import type { Receipt } from "@/lib/analytics-build";
 
 type Client = SupabaseClient<Database>;
-
-/** Money in, or out when it's less than zero, at a moment. */
-export type Receipt = { at: string; cents: number };
 
 /**
  * What the shop received from one moment until just before another: sales, voids and refunds at checkout, and

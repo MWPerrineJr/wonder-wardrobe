@@ -23,9 +23,19 @@ export function deviceTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+/** Kept, because making one takes far longer than using it, and a year of analytics needs thousands. */
+function formatterFor(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = JSON.stringify(options);
+  const formatter = formatters.get(key) ?? new Intl.DateTimeFormat("en-US", options);
+  formatters.set(key, formatter);
+  return formatter;
+}
+
 /** How far the zone is ahead of UTC at a moment, in milliseconds. */
 function offsetMs(instantMs: number, timeZone: string): number {
-  const name = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" })
+  const name = formatterFor({ timeZone, timeZoneName: "longOffset" })
     .formatToParts(instantMs)
     .find((part) => part.type === "timeZoneName")?.value;
   // "GMT-05:00", or just "GMT" when there is no offset.
@@ -66,7 +76,7 @@ export function formatShopTime(
   timeZone: string,
   options: Intl.DateTimeFormatOptions,
 ): string {
-  return new Intl.DateTimeFormat("en-US", { ...options, timeZone }).format(new Date(instant));
+  return formatterFor({ ...options, timeZone }).format(new Date(instant));
 }
 
 /** What people call the zone, such as "Central Time". */

@@ -1,16 +1,13 @@
-import { loadStripe, type Stripe } from "@stripe/stripe-js";
-
-import { clientTokenForMode, paymentsModeForHost } from "@/lib/payments-mode";
+import { paymentsModeForHost } from "@/lib/payments-mode";
 import { TRIAL_DAYS } from "@/lib/trial";
 
 type StripeEnv = "sandbox" | "live";
 
 const clientToken = import.meta.env.VITE_PAYMENTS_CLIENT_TOKEN as string | undefined;
-const sandboxClientToken = import.meta.env.VITE_PAYMENTS_SANDBOX_CLIENT_TOKEN as string | undefined;
 const vitePaymentsEnv = import.meta.env.VITE_PAYMENTS_ENV as string | undefined;
 
 /** The deployment's own mode, as built into this bundle (PAYMENTS_ENV's twin). */
-function configuredEnvironment(): StripeEnv {
+export function configuredEnvironment(): StripeEnv {
   if (vitePaymentsEnv === "sandbox" || vitePaymentsEnv === "live") {
     return vitePaymentsEnv;
   }
@@ -30,19 +27,6 @@ function configuredEnvironment(): StripeEnv {
 function paymentsEnvironment(): StripeEnv {
   const host = typeof window === "undefined" ? undefined : window.location.hostname;
   return paymentsModeForHost(host, configuredEnvironment());
-}
-
-let stripePromise: Promise<Stripe | null> | null = null;
-
-export function getStripe(): Promise<Stripe | null> {
-  if (!stripePromise) {
-    const token = clientTokenForMode(paymentsEnvironment(), configuredEnvironment(), {
-      configuredToken: clientToken,
-      sandboxToken: sandboxClientToken,
-    });
-    stripePromise = loadStripe(token);
-  }
-  return stripePromise;
 }
 
 export function getStripeEnvironment(): StripeEnv {

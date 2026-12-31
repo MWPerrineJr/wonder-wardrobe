@@ -39,7 +39,11 @@ export function KeptLostChart({ series, lost }: { series: SeriesPoint[]; lost: L
     lost: -(point.cancelled + point.noShow),
   }));
   return (
-    <Panel title="Kept and lost appointments" says={keptLostSentence({ total, lost })}>
+    <Panel
+      id="kept-lost"
+      title="Kept and lost appointments"
+      says={keptLostSentence({ total, lost })}
+    >
       {total === 0 ? (
         <EmptyState message="No appointments booked in this period." />
       ) : (
@@ -96,6 +100,7 @@ export function KeptLostChart({ series, lost }: { series: SeriesPoint[]; lost: L
                 )}
                 <Bar
                   isAnimationActive={false}
+                  className="below-the-line"
                   stackId="s"
                   name="Lost"
                   dataKey="lost"

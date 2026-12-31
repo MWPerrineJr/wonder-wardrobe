@@ -2,25 +2,25 @@ import { useQuery } from "@tanstack/react-query";
 
 import { analyticsQuery } from "@/components/analytics/analytics-query";
 import { money, Panel, pct } from "@/components/analytics/shared";
+import { useShopData } from "@/hooks/use-shop-data";
 import type { AnalyticsPeriod } from "@/lib/analytics-range";
 import { RETURN_DAYS } from "@/lib/analytics-return";
 import { clientsSentence } from "@/lib/analytics-sentences";
 import type { Retention, ReturnMonth } from "@/lib/analytics-types";
-import { getClientReturn } from "@/lib/client-return.functions";
 import { monthName } from "@/lib/months";
-import { getStripeEnvironment } from "@/lib/stripe";
 
 /**
  * New and returning clients in the chosen dates, and by month who came back. Those are always the
  * last 12 months: in a short or recent period nobody has had time to come back.
  */
 export function ClientReturn({ shopId, period }: { shopId: string; period: AnalyticsPeriod }) {
+  const shopData = useShopData();
   const query = useQuery({
     queryKey: ["owner", "analytics", "client-return", shopId],
-    queryFn: () => getClientReturn({ data: { shopId, environment: getStripeEnvironment() } }),
+    queryFn: () => shopData.clientReturn(shopId),
   });
   // When these fail, "Your numbers" already says so.
-  const { data: numbers } = useQuery(analyticsQuery(shopId, period));
+  const { data: numbers } = useQuery(analyticsQuery(shopData, shopId, period));
   // Without a plan, the upgrade panel says so.
   if (query.data?.locked || numbers?.locked) return null;
   const months = query.data?.months ?? null;
@@ -30,7 +30,7 @@ export function ClientReturn({ shopId, period }: { shopId: string; period: Analy
     months,
   });
   return (
-    <Panel title="Do new clients come back?" says={says}>
+    <Panel id="client-return" title="Do new clients come back?" says={says}>
       <div className="grid gap-x-12 gap-y-6 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
           <h3 className="text-on-surface font-semibold">The last 12 months</h3>

@@ -3,6 +3,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* A phone held sideways: little height to spare. */
+@custom-variant short (@media (max-height: 500px));
 
 /*
  * The Standing Chair design tokens — Carbon Rust dark theme.
@@ -273,6 +275,49 @@
 }
 
 /* Shared component styles */
+/* The part of the page the demo's tour is talking about. While it plays, the rest is dimmed. */
+[data-tour-stop] {
+  position: relative;
+  z-index: 30;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+[data-tour-playing] [data-tour-stop] {
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.45);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-tour-stop] .recharts-bar-rectangle path,
+  [data-tour-stop] [data-bar] {
+    animation: tour-grow-up 0.9s 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    transform-box: fill-box;
+    transform-origin: bottom;
+  }
+  [data-tour-stop] .below-the-line .recharts-bar-rectangle path {
+    transform-origin: top;
+  }
+  [data-tour-stop] [data-bar] {
+    animation-name: tour-grow-across;
+    transform-origin: left;
+  }
+  [data-tour-stop] :is(tbody tr, li) {
+    animation: tour-appear 0.5s 0.3s both;
+  }
+}
+@keyframes tour-grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes tour-grow-across {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes tour-appear {
+  from {
+    opacity: 0;
+  }
+}
 .glass-panel {
   background: color-mix(in srgb, var(--color-surface) 90%, transparent);
   backdrop-filter: blur(16px);

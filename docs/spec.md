@@ -493,6 +493,25 @@ Each needs a test.
   still open at their top, and going back returns to the same place. Turning the phone can lose the
   place on the page.
 
+### Demo
+
+- **R35 The demo.** `/demo` shows "The Sample Chair", a made-up barbershop, on the app's own analytics
+  screen, to anyone, without signing in. Its records cover the last 36 months up to today and are the
+  same for everyone on the same day. They're made and added up in the browser, by the code the server
+  uses for a real shop, so the demo never asks the server, the database, Stripe, or the email or AI
+  service for anything. "Sample data" and the trial link stay in view. The people are made up, with
+  `example.com` addresses and 555-01xx numbers, and the AI briefing is written by a person and says so.
+  Buttons that would send, save or open another page say it's a demo. A client marked as contacted
+  stays so until the page is closed.
+  A tour of six parts starts by itself once on each device; it can be skipped, finished and started
+  again. It plays by itself, about a minute and a half: notes float one at a time beside what they
+  explain, the rest of the page is dimmed, bars grow and figures count up. Scrolling, tapping or typing
+  on the page pauses it, and so does Pause; Next and Back go note by note. It waits while its tab is
+  hidden. With motion turned off on the device, nothing moves and Next is the only way on.
+  `/demo?tour=off` opens without it, and `#money`, `#kept-lost`, `#services`, `#hours`,
+  `#ratings` and `#overdue` open the page at that part. `/demo/embed`, for other websites, has the
+  six steps and the prices, and links to `/demo`.
+
 ## Architecture and deliverables
 
 A TanStack Start (React 19) app, built with Vite and run with Bun, and hosted
@@ -515,8 +534,14 @@ editor.
   shop-kind rule (R28); `src/lib/payments-env.ts` reads `PAYMENTS_ENV` and the
   settings each mode needs; `src/lib/payments-request.server.ts` applies both
   to the request being served.
-  The browser's `src/lib/stripe.ts` uses the same rule to pick the
-  publishable key.
+  The browser's `src/lib/stripe.ts` uses the same rule, and
+  `src/lib/stripe-loader.ts` picks the publishable key with it. Only pages that can
+  take a payment import the loader, because that alone loads Stripe's script.
+- Analytics: `analytics.server.ts` and `fill-week.server.ts` load a shop's records;
+  `analytics-build.ts` and `fill-week-build.ts` calculate from them, for real shops and the
+  demo. Screens ask through `src/hooks/use-shop-data.ts`, which the demo replaces (R35).
+- The demo (R35): `demo-story.ts` (the shop), `demo-shop.ts` (its records), `demo-answers.ts`
+  and `demo-briefing.ts` (what the screens show), and `src/components/demo/` (the tour; its notes are in `demo-parts.ts`).
 - `src/lib/mcp/`: the MCP server and its tools.
 - `src/integrations/supabase/`: Supabase clients, auth middleware and generated
   types.
@@ -596,6 +621,10 @@ editor.
   one a day, and a deleted account or shop (database).
 - **Chrome on an iPhone (R34):** what scrolls sideways, upright and in Safari, opening a page, going back
   and dialogs (browser, full). Whether the address bar still hides the top can only be seen on a phone.
+- **Demo (R35):** the records on six dates, among them a leap day and clock changes, their story, and that
+  Sales and analytics agree to the cent (unit); no request to a real service, every button, the tour by
+  itself and with mouse and keyboard, pausing, motion turned off, every note beside its part on a
+  computer and a phone both ways, addresses, and the time to calculate on a slow phone (browser, full).
 - **Light and dark (R30):** the rule, the page-head script against that rule,
   blocked storage, the contrast of the light colors, and no fixed red or faint
   example text (unit); a new visitor, a saved choice after a reload, System

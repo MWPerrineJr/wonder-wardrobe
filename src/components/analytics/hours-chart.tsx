@@ -18,6 +18,7 @@ export function HoursChart(props: { utilization: Utilization; keptAppointments: 
   const { fullness, bookedMinutes, openMinutes, outsideMinutes } = props.utilization;
   return (
     <Panel
+      id="hours"
       title="How full each hour is"
       says={hoursSentence(fullness, props.keptAppointments)}
       subtitle="Percent of the open time that was booked, on the shop's clock."

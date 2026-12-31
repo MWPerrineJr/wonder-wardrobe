@@ -10,7 +10,7 @@ export function RatingsPanel({ surveys }: { surveys: SurveyStats }) {
   const most = Math.max(...ratingCounts.map(({ count }) => count), 0);
   const bestFirst = [...ratingCounts].sort((a, b) => b.rating - a.rating);
   return (
-    <Panel title="Ratings" says={ratingsSentence(ratingCounts)}>
+    <Panel id="ratings" title="Ratings" says={ratingsSentence(ratingCounts)}>
       {most === 0 ? (
         <EmptyState message="No ratings in this period yet." />
       ) : (
@@ -23,6 +23,7 @@ export function RatingsPanel({ surveys }: { surveys: SurveyStats }) {
               <span className="text-on-surface-variant">{rating}★</span>
               <span aria-hidden="true" className="h-4 rounded-sm bg-surface-container">
                 <span
+                  data-bar
                   className="block h-4 rounded-sm"
                   style={{
                     width: `${(count / most) * 100}%`,

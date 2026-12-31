@@ -3,11 +3,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { allPages } from "@/lib/all-pages";
 import { toShopDate } from "@/lib/booking-time";
-import { contactResults, isRecentContact } from "@/lib/client-contacts";
-import type { ClientSummary } from "@/lib/clients";
+import { contactResults } from "@/lib/client-contacts";
 import { addEmails, loadClients } from "@/lib/clients.server";
 import { dbError } from "@/lib/db-error";
-import type { ContactedClient, FillWeek, Overdue } from "@/lib/fill-week.functions";
+import { clientsToContact, overdueFrom } from "@/lib/fill-week-build";
+import type { FillWeek, Overdue } from "@/lib/fill-week.functions";
 import { openHours, type OpenHoursDay } from "@/lib/open-hours";
 import { SLOT_HOLDING_STATUSES } from "@/lib/booking-hold";
 
@@ -15,9 +15,6 @@ type Client = SupabaseClient<Database>;
 
 const DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const SHOWN_CLIENTS = 5;
-/** A few more than are shown, in case some can't be contacted. */
-const LOOKED_UP_CLIENTS = 10;
 
 export async function loadFillWeek(
   supabase: Client,
@@ -84,38 +81,8 @@ async function loadOpenHours(
 async function loadOverdue(supabase: Client, shopId: string, timeZone: string): Promise<Overdue> {
   const today = toShopDate(new Date(), timeZone);
   const { clients, bookings, contacts } = await loadClients(supabase, shopId);
-  const lapsed = clients.filter((c) => c.lapsed);
-  const contacted = recentlyContacted(clients, today);
-  const contactedKeys = new Set(contacted.map((c) => c.key));
-  const first = lapsed.filter((c) => !contactedKeys.has(c.key)).slice(0, LOOKED_UP_CLIENTS);
-  await addEmails(first);
-  return {
-    count: lapsed.length,
-    first: first
-      .filter((c) => c.email || c.phone)
-      .slice(0, SHOWN_CLIENTS)
-      .map((c) => ({
-        key: c.key,
-        name: c.name,
-        email: c.email,
-        phone: c.phone,
-        visits: c.visits,
-        spentCents: c.total_spent_cents,
-        daysSinceLastVisit: c.days_since_last_visit ?? 0,
-      })),
-    contacted: { count: contacted.length, latest: contacted.slice(0, SHOWN_CLIENTS) },
-    results: contactResults(bookings, contacts, { today, timeZone }),
-    today,
-  };
-}
-
-/** Newest first, also those who weren't overdue or have booked since. */
-function recentlyContacted(clients: readonly ClientSummary[], today: string): ContactedClient[] {
-  return clients
-    .flatMap(({ key, name, last_contact: contact }) =>
-      contact && isRecentContact(contact.contactedOn, today)
-        ? [{ key, name, contactId: contact.id, contactedOn: contact.contactedOn }]
-        : [],
-    )
-    .sort((a, b) => b.contactedOn.localeCompare(a.contactedOn));
+  const candidates = clientsToContact(clients, today);
+  await addEmails(candidates);
+  const results = contactResults(bookings, contacts, { today, timeZone });
+  return overdueFrom({ clients, candidates, results, today });
 }

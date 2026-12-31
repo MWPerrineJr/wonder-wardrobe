@@ -38,6 +38,7 @@ function changePct(trend: TrendValue): number | null {
 }
 
 export function Panel({
+  id,
   title,
   subtitle,
   says,
@@ -45,6 +46,8 @@ export function Panel({
   children,
   className = "",
 }: {
+  /** For a link that opens the page at this panel. */
+  id?: string;
   title: string;
   subtitle?: string;
   /** What the chart shows, in one sentence. */
@@ -55,6 +58,7 @@ export function Panel({
 }) {
   return (
     <section
+      id={id}
       className={`bg-surface border border-border-subtle rounded-xl p-5 shadow-sm flex flex-col gap-4 ${className}`}
     >
       <div className="flex items-start justify-between gap-3">
@@ -111,7 +115,9 @@ export function KpiCard({
   return (
     <div className="bg-surface border border-border-subtle rounded-xl p-4 flex flex-col gap-1">
       <p className="text-label-sm text-on-surface-variant uppercase tracking-wide">{label}</p>
-      <p className="font-headline-md text-headline-md text-on-surface">{value}</p>
+      <p data-figure className="font-headline-md text-headline-md text-on-surface">
+        {value}
+      </p>
       {delta === null ? (
         <p className="text-label-sm text-on-surface-variant">
           {hint ?? "No comparable data last period"}
