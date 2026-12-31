@@ -58,7 +58,8 @@ or explicitly accepted before Build. -->
   After an email sign-up, the "Check your email" screen tells everyone that they may already have
   an account, with ways to sign in or reset the password: an address that's taken gets no email,
   and the screen doesn't say which case it is.
-- **R2 Public pages.** Anyone can open the landing pages (`/`, `/owners`), the
+- **R2 Public pages.** Anyone can open the landing pages (`/`, `/owners`), the price
+  (`/pricing`, linked from the home page), the
   demo, the list of live shops (`/shop`), a shop's page (`/shop/<slug>`), the
   walk-in page (`/shop/<slug>/walk-in`), a survey link (`/survey/<token>`) and
   the policies (`/terms`, `/privacy`, `/cancellation`, linked from every
@@ -183,9 +184,21 @@ or explicitly accepted before Build. -->
   Diagnostics. Below 768 px these links are in the account menu instead. The Payments tab
   shows the shop's plan and links to Billing. Both have the auto-renew switch while a plan is
   running; turning it off asks first, and the change shows at once, without waiting for Stripe's
-  message. Choosing a plan opens
-  `/owner/subscribe/checkout`, with only that plan's price, the renewal terms and a box to agree
-  to the Terms and Cancellation Policy. The card form appears once it's ticked. The server refuses
+  message. There is one price: $120 a month or $1,000 a year for each barber taking bookings, and
+  never fewer than one (`src/lib/pricing.ts`). Booth renters (R36) aren't on the shop's team, so
+  they don't count. Choosing monthly or yearly opens
+  `/owner/subscribe/checkout`, with the total for the shop's team, the renewal terms and a box to
+  agree to the Terms and Cancellation Policy. The server counts the barbers itself; if the count
+  isn't the one the owner agreed to, no checkout starts and the page says the new total. If the
+  shop's plan can't be checked, the page gives the reason.
+  The bill follows the team. Adding someone, or letting them take bookings again, shows the new
+  total first, and the server refuses it without agreement to that number of barbers. Added days
+  are charged on the next bill with a monthly plan and at once with a yearly one; unused days are
+  credited to the next bill. Nothing is asked or changed with lifetime access, without a running
+  plan, or for the first barber. The change to the team is saved even if Stripe can't be reached.
+  Stripe is also matched to the team when it confirms a plan, when a barber deletes their account,
+  and once a day in the `shop-lifecycle` job. From the preview, a real shop's bill can't be changed
+  (R28). The card form appears once it's ticked. The server refuses
   a checkout without agreement to the current version, and stores that version on the checkout and
   subscription in Stripe. A missing or unknown plan, a shop that isn't the owner's or one that already has a
   plan goes back to Billing. Stripe returns the owner to Billing, which looks for the plan
@@ -662,6 +675,10 @@ editor.
   example text (unit); a new visitor, a saved choice after a reload, System
   following the device, no wrong theme while loading, and example text in empty
   fields in both themes (browser, smoke).
+- **One price (R12):** the total, the minimum of one, and the old plans refused (unit); who counts,
+  the quantity Stripe receives, a team that changed during checkout, and the bill following each
+  way the team can change (browser, full); the pricing page's total (browser, smoke) and the way
+  there from the home page (browser, full).
 - **Sign-up (R1):** an address that already has an account is offered sign-in and a password reset
   (browser, smoke).
 - **Database:** `bun run test:db` runs `supabase/tests/*.sql` against a local

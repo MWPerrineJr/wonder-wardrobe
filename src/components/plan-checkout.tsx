@@ -5,31 +5,29 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { createCheckoutSession } from "@/lib/billing.functions";
 import { POLICIES_LAST_UPDATED, renewalDisclosure, type BillingCycle } from "@/lib/legal";
-import {
-  PLAN_TIERS,
-  getStripeEnvironment,
-  tierForPriceId,
-  type AnalyticsPriceId,
-} from "@/lib/stripe";
+import { planPriceLabel, priceIdForCycle } from "@/lib/pricing";
+import { getStripeEnvironment } from "@/lib/stripe";
 import { getStripe } from "@/lib/stripe-loader";
 
 /** The renewal terms, then the card form once the owner has agreed to them. */
 export function PlanCheckout({
   shopId,
-  priceId,
+  cycle,
+  barbers,
   trialDaysLeft,
 }: {
   shopId: string;
-  priceId: AnalyticsPriceId;
+  cycle: BillingCycle;
+  barbers: number;
   trialDaysLeft: number;
 }) {
   const [agreed, setAgreed] = useState(false);
   return (
     <div className="bg-surface border border-border-subtle rounded-xl p-4 shadow-sm">
-      <CheckoutTerms priceId={priceId} trialDaysLeft={trialDaysLeft} />
+      <CheckoutTerms cycle={cycle} barbers={barbers} trialDaysLeft={trialDaysLeft} />
       <TermsAgreement agreed={agreed} onChange={setAgreed} />
       {agreed ? (
-        <CheckoutForm shopId={shopId} priceId={priceId} />
+        <CheckoutForm shopId={shopId} cycle={cycle} barbers={barbers} />
       ) : (
         <p className="text-body-md text-on-surface-variant">Tick the box to continue to payment.</p>
       )}
@@ -39,17 +37,15 @@ export function PlanCheckout({
 
 /** Auto-renewal terms shown before payment, as state auto-renewal laws require. */
 function CheckoutTerms({
-  priceId,
+  cycle,
+  barbers,
   trialDaysLeft,
 }: {
-  priceId: AnalyticsPriceId;
+  cycle: BillingCycle;
+  barbers: number;
   trialDaysLeft: number;
 }) {
-  const tier = PLAN_TIERS.find((t) => t.id === tierForPriceId(priceId));
-  if (!tier) return null;
-  // Derived from the chosen price, not the toggle, which can change after a plan is picked.
-  const cycle: BillingCycle = priceId === tier.yearlyPriceId ? "yearly" : "monthly";
-  const priceLabel = cycle === "yearly" ? tier.yearlyLabel : tier.monthlyLabel;
+  const priceLabel = planPriceLabel(cycle, barbers);
   return (
     <div className="mb-4 rounded-lg border border-border-subtle bg-surface-container p-4 text-body-md text-on-surface">
       <p className="font-bold mb-1">Auto-renew is on for this plan</p>
@@ -96,7 +92,15 @@ function TermsAgreement({
   );
 }
 
-function CheckoutForm({ shopId, priceId }: { shopId: string; priceId: AnalyticsPriceId }) {
+function CheckoutForm({
+  shopId,
+  cycle,
+  barbers,
+}: {
+  shopId: string;
+  cycle: BillingCycle;
+  barbers: number;
+}) {
   const navigate = useNavigate();
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -105,7 +109,8 @@ function CheckoutForm({ shopId, priceId }: { shopId: string; priceId: AnalyticsP
       data: {
         shopId,
         environment: getStripeEnvironment(),
-        priceId,
+        priceId: priceIdForCycle(cycle),
+        agreedBarbers: barbers,
         agreedTermsVersion: POLICIES_LAST_UPDATED,
         returnUrl: `/owner/subscribe?shop=${shopId}&billing=complete`,
       },
@@ -121,7 +126,7 @@ function CheckoutForm({ shopId, priceId }: { shopId: string; priceId: AnalyticsP
     if ("error" in result) throw new Error(result.error);
     if (!result.clientSecret) throw new Error("Checkout could not be started.");
     return result.clientSecret;
-  }, [navigate, shopId, priceId]);
+  }, [navigate, shopId, cycle, barbers]);
 
   // Stripe's form stays blank when this fails, so the page has to say why.
   const fetchClientSecret = useCallback(async () => {
@@ -145,7 +150,7 @@ function CheckoutForm({ shopId, priceId }: { shopId: string; priceId: AnalyticsP
   }
 
   return (
-    <div id="checkout" key={priceId}>
+    <div id="checkout">
       <EmbeddedCheckoutProvider stripe={getStripe()} options={options}>
         <EmbeddedCheckout />
       </EmbeddedCheckoutProvider>

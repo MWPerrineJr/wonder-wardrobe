@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import type { usePlanIncrease } from "@/components/plan-increase-dialog";
 import { createBoothInvite } from "@/lib/booth-links.functions";
 import { createProvider } from "@/lib/owner.functions";
 
@@ -23,8 +24,18 @@ const KINDS = [
   },
 ] as const;
 
+type AskFirst = ReturnType<typeof usePlanIncrease>["ask"];
+
 /** The owner says who someone is before adding them: it decides whose clients and money they are. */
-export function AddSomeone({ shopId, onAdded }: { shopId: string; onAdded: () => void }) {
+export function AddSomeone({
+  shopId,
+  onAdded,
+  askFirst,
+}: {
+  shopId: string;
+  onAdded: () => void;
+  askFirst: AskFirst;
+}) {
   const [kind, setKind] = useState<(typeof KINDS)[number]["id"]>("works-here");
   return (
     <div className="flex flex-col gap-4">
@@ -55,7 +66,7 @@ export function AddSomeone({ shopId, onAdded }: { shopId: string; onAdded: () =>
         ))}
       </fieldset>
       {kind === "works-here" ? (
-        <AddProviderForm shopId={shopId} onSaved={onAdded} />
+        <AddProviderForm shopId={shopId} onSaved={onAdded} askFirst={askFirst} />
       ) : (
         <MakeInvite shopId={shopId} />
       )}
@@ -63,10 +74,19 @@ export function AddSomeone({ shopId, onAdded }: { shopId: string; onAdded: () =>
   );
 }
 
-function AddProviderForm({ shopId, onSaved }: { shopId: string; onSaved: () => void }) {
+function AddProviderForm({
+  shopId,
+  onSaved,
+  askFirst,
+}: {
+  shopId: string;
+  onSaved: () => void;
+  askFirst: AskFirst;
+}) {
   const [name, setName] = useState("");
   const add = useMutation({
-    mutationFn: () => createProvider({ data: { shopId, displayName: name } }),
+    mutationFn: (agreedBarbers?: number) =>
+      createProvider({ data: { shopId, displayName: name, agreedBarbers } }),
     onSuccess: (saved) => {
       toast.success(`${saved.display_name} added.`);
       setName("");
@@ -80,7 +100,7 @@ function AddProviderForm({ shopId, onSaved }: { shopId: string; onSaved: () => v
       className="flex flex-wrap items-end gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        add.mutate();
+        void askFirst(name, (agreedBarbers) => add.mutate(agreedBarbers));
       }}
     >
       <label className="flex flex-col gap-1 flex-1 min-w-[180px]">

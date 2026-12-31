@@ -2,8 +2,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { dbError } from "@/lib/db-error";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isCurrentNewShopTest } from "@/lib/payments-request.server";
+import { matchPlanAfterChange } from "@/lib/plan-barbers.server";
+import { countTakingBookings } from "@/lib/shop-barbers.server";
+import { requireAgreedBill } from "@/lib/team-change.server";
 import type { ServiceCategory } from "@/lib/categories";
 import {
   CreateShopInput,
@@ -270,6 +276,9 @@ export const deleteService = createServerFn({ method: "POST" })
 
 const PROVIDER_COLUMNS = "id, display_name, is_active";
 
+/** The number of barbers in the total the owner agreed to, when the change raises the bill. */
+const agreedBarbersSchema = z.number().int().optional();
+
 export const listShopProviders = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ shopId: z.string().uuid() }).parse(data))
@@ -287,9 +296,21 @@ export const listShopProviders = createServerFn({ method: "GET" })
 export const createProvider = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
-    z.object({ shopId: z.string().uuid(), displayName: providerNameSchema }).parse(data),
+    z
+      .object({
+        shopId: z.string().uuid(),
+        displayName: providerNameSchema,
+        agreedBarbers: agreedBarbersSchema,
+      })
+      .parse(data),
   )
   .handler(async ({ data, context }) => {
+    const before = await countTakingBookings(context.supabase, data.shopId);
+    await requireAgreedBill(context.supabase, data.shopId, {
+      before,
+      after: before + 1,
+      agreedBarbers: data.agreedBarbers,
+    });
     // The database only lets a shop's owner do this.
     const { data: saved, error } = await context.supabase
       .from("providers")
@@ -297,6 +318,7 @@ export const createProvider = createServerFn({ method: "POST" })
       .select(PROVIDER_COLUMNS)
       .single();
     if (error) throw dbError(error, "owner");
+    await updateBill(data.shopId);
     return saved;
   });
 
@@ -308,20 +330,52 @@ export const updateProvider = createServerFn({ method: "POST" })
         providerId: z.string().uuid(),
         displayName: providerNameSchema.optional(),
         isActive: z.boolean().optional(),
+        agreedBarbers: agreedBarbersSchema,
       })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
+    if (data.isActive !== undefined) {
+      await requireAgreedChange(context.supabase, { ...data, isActive: data.isActive });
+    }
     const { data: saved, error } = await context.supabase
       .from("providers")
       .update({ display_name: data.displayName, is_active: data.isActive })
       .eq("id", data.providerId)
-      .select(PROVIDER_COLUMNS)
+      .select(`${PROVIDER_COLUMNS}, shop_id`)
       .maybeSingle();
     if (error) throw dbError(error, "owner");
     if (!saved) throw new Error("Provider not found");
-    return saved;
+    const { shop_id: shopId, ...provider } = saved;
+    if (data.isActive !== undefined) await updateBill(shopId);
+    return provider;
   });
+
+/** Checks the bill before someone on the team starts or stops taking bookings. */
+async function requireAgreedChange(
+  supabase: SupabaseClient<Database>,
+  change: { providerId: string; isActive: boolean; agreedBarbers?: number },
+) {
+  const { data: provider, error } = await supabase
+    .from("providers")
+    .select("shop_id, is_active")
+    .eq("id", change.providerId)
+    .maybeSingle();
+  if (error) throw dbError(error, "owner");
+  if (!provider) throw new Error("Provider not found");
+  const others = await countTakingBookings(supabase, provider.shop_id, change.providerId);
+  await requireAgreedBill(supabase, provider.shop_id, {
+    before: others + Number(provider.is_active),
+    after: others + Number(change.isActive),
+    agreedBarbers: change.agreedBarbers,
+  });
+}
+
+/** Call only once the database has accepted the change: that proves who is asking. */
+async function updateBill(shopId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  await matchPlanAfterChange(supabaseAdmin, shopId);
+}
 
 // ---------- Shop deletion ----------
 

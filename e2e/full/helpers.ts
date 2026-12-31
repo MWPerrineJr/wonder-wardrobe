@@ -273,18 +273,30 @@ export async function sendSubscriptionEvent(options: {
   shopId: string;
   subscriptionId: string;
   cancelAtPeriodEnd?: boolean;
+  status?: "trialing" | "active";
+  price?: "analytics_monthly" | "analytics_yearly";
+  /** Left out unless a test is about it, so other tests' plans aren't corrected. */
+  barbers?: number;
 }) {
   const now = Math.floor(Date.now() / 1000);
   const trialEnd = now + 30 * SECONDS_PER_DAY;
   await sendStripeEvent("customer.subscription.updated", {
     id: options.subscriptionId,
     customer: `cus_${options.shopId}`,
-    status: "trialing",
+    status: options.status ?? "trialing",
     cancel_at_period_end: options.cancelAtPeriodEnd ?? false,
     trial_start: now,
     trial_end: trialEnd,
     metadata: { shop_id: options.shopId },
-    items: { data: [{ price: { lookup_key: "analytics_monthly" }, current_period_end: trialEnd }] },
+    items: {
+      data: [
+        {
+          price: { lookup_key: options.price ?? "analytics_monthly" },
+          current_period_end: trialEnd,
+          quantity: options.barbers,
+        },
+      ],
+    },
   });
 }
 
@@ -336,6 +348,12 @@ export function injectFault(
     | "payout-lookup-fails"
     | "owner-has-no-email"
     | "plan-lookup-fails"
+    | "plan-status-fails"
+    // Stripe can't be reached about this plan (by subscription id), until it can again.
+    | "plan-unreachable"
+    | "plan-reachable-again"
+    // Stripe says this plan (by subscription id) is still on its free trial.
+    | "plan-on-trial"
     // As on a database that doesn't have the table yet.
     | "contacts-lookup-fails"
     // The owner paid, but Stripe's message hasn't reached the app.

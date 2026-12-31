@@ -107,8 +107,8 @@ test("a link at the top of an offline shop's page jumps to the downloads", async
   await signIn(page, shop.owner.email);
   await page.goto("/owner");
   await page.getByRole("button", { name: "Skip tour" }).click();
-  // The plans are above the downloads, and push them down once they load.
-  await expect(page.getByRole("button", { name: /Start free trial/ })).toHaveCount(3);
+  // The plan is above the downloads, and pushes them down once it loads.
+  await expect(page.getByRole("button", { name: /Start free trial/ })).toHaveCount(1);
   const button = page.getByRole("button", { name: "Download for your accountant" });
   await expect(button).not.toBeInViewport();
   await page.getByRole("link", { name: "Download your records" }).click();

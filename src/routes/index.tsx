@@ -166,6 +166,12 @@ function MarketplacePage() {
               Demo
             </Link>
             <Link
+              to="/pricing"
+              className="text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md px-2 py-1 rounded"
+            >
+              Pricing
+            </Link>
+            <Link
               to="/provider"
               className="text-on-surface-variant hover:text-primary transition-colors font-label-md text-label-md px-2 py-1 rounded"
             >
@@ -421,6 +427,12 @@ function MarketplacePage() {
               className="text-text-muted hover:text-primary transition-colors font-label-sm text-label-sm"
             >
               See the demo
+            </Link>
+            <Link
+              to="/pricing"
+              className="text-text-muted hover:text-primary transition-colors font-label-sm text-label-sm"
+            >
+              Pricing
             </Link>
 
             <a

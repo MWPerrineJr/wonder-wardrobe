@@ -3,7 +3,7 @@ import { AutoRenewSwitch } from "@/components/auto-renew-switch";
 import type { BillingStatus } from "@/lib/billing.functions";
 import { SHOP_DELETION_GRACE_DAYS } from "@/lib/legal";
 import { hasCurrentPlan, planSummary } from "@/lib/plan-summary";
-import { planForPriceId } from "@/lib/stripe";
+import { barbersLabel, cycleForPriceId, planPriceLabel } from "@/lib/pricing";
 
 const formatDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: "long" }) : null;
@@ -18,7 +18,8 @@ export function SubscriptionStatusCard({
 }) {
   if (!hasCurrentPlan(status.status)) return null;
 
-  const plan = planForPriceId(status.priceId);
+  const cycle = cycleForPriceId(status.priceId);
+  const priceLabel = cycle && planPriceLabel(cycle, status.barbers);
   const endsOn = formatDate(status.currentPeriodEnd);
   // Lifetime access has its own panel; this card is about the subscription on file.
   const summary = planSummary({
@@ -26,7 +27,7 @@ export function SubscriptionStatusCard({
     lifetime: false,
     endsOn,
     freeUntil: null,
-    priceLabel: plan?.priceLabel ?? null,
+    priceLabel,
   });
 
   return (
@@ -36,7 +37,7 @@ export function SubscriptionStatusCard({
           Your subscription
         </p>
         <p className="font-headline-md text-headline-md text-on-surface">
-          {plan ? `${plan.tier.name} plan — ${plan.priceLabel}` : "Your plan"}
+          {priceLabel ? `${barbersLabel(status.barbers)}: ${priceLabel}` : "Your plan"}
         </p>
         <p className="text-label-sm text-on-surface-variant">
           {summary.status}

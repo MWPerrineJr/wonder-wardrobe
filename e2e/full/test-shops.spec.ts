@@ -68,6 +68,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
       const load = (path: string): Promise<Record<string, ServerFn>> =>
         import(/* @vite-ignore */ path);
       const billing = await load("/src/lib/billing.functions.ts");
+      const owner = await load("/src/lib/owner.functions.ts");
       const payouts = await load("/src/lib/payouts.functions.ts");
       const fee = await load("/src/lib/processing-fee.functions.ts");
       const booking = await load("/src/lib/booking.functions.ts");
@@ -88,6 +89,9 @@ test("on a live address, payment and booking actions refuse a test shop", async 
       const calls: Record<string, () => Promise<unknown>> = {
         createCheckoutSession: () =>
           billing.createCheckoutSession({ data: { ...sandbox, priceId: "analytics_monthly" } }),
+        // One more barber on a running plan changes what Stripe charges.
+        createProvider: () =>
+          owner.createProvider({ data: { shopId, displayName: "Ana", agreedBarbers: 2 } }),
         cancelSubscription: () => billing.cancelSubscription({ data: sandbox }),
         createPortalSession: () => billing.createPortalSession({ data: sandbox }),
         startPayoutOnboarding: () => payouts.startPayoutOnboarding({ data: sandbox }),
@@ -156,6 +160,7 @@ test("on a live address, payment and booking actions refuse a test shop", async 
 
   expect(outcomes).toEqual({
     createCheckoutSession: `threw ${REFUSED}`,
+    createProvider: `threw ${REFUSED}`,
     cancelSubscription: `threw ${REFUSED}`,
     createPortalSession: `threw ${REFUSED}`,
     startPayoutOnboarding: `threw ${REFUSED}`,
