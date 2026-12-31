@@ -98,7 +98,7 @@ or explicitly accepted before Build. -->
   refuses a second provider taking bookings (`providers_one_active_per_shop`). Anyone who no longer
   takes bookings stays on past appointments and sales.
   The dashboard has tabs for services, Your profile (the barber's name, and stopping or starting
-  bookings; it asks for the name if creating the shop didn't save it), hours and time zone,
+  bookings; while nobody takes them it lists anyone on record, so the owner says who starts; it asks for the name if creating the shop didn't save it), hours and time zone,
   links, cancellation policy, payouts and prepayment, billing, analytics,
   feedback, clients and support.
 - **R8 Providers.** The schedule opens on today at the shop (the first one, for

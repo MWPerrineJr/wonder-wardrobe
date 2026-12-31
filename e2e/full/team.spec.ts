@@ -116,6 +116,22 @@ test("a second barber is refused, and a former one stays off", async ({ page }) 
   expect(data).toHaveLength(2);
 });
 
+test("a barber who stops can start again, with an older barber on record", async ({ page }) => {
+  const shop = await createShopOnTrial();
+  const { error } = await admin.from("providers").insert({
+    shop_id: shop.id,
+    display_name: "Former Barber",
+    is_active: false,
+    created_at: "2020-01-01T00:00:00Z",
+  });
+  if (error) throw error;
+  await openProfile(page, shop);
+  await page.getByRole("button", { name: "Stop bookings for Test Provider" }).click();
+  await page.getByRole("button", { name: "Take bookings for Test Provider" }).click();
+  await expect(page.getByRole("button", { name: "Stop bookings for Test Provider" })).toBeVisible();
+  await expect(page.getByText("Former Barber")).toHaveCount(0);
+});
+
 test("a shop whose barber wasn't saved asks for the name", async ({ page }) => {
   const shop = await createShopOnTrial();
   await admin.from("providers").delete().eq("shop_id", shop.id);

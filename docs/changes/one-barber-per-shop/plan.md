@@ -113,6 +113,8 @@ only use a second provider as sample data are changed, and each is listed in the
 - Codex, 2026-12-31: switch off extra active providers in the migration, or creating the index can fail.
   Not followed: the live database has no such shop, and failing is safer than choosing for an owner which
   barber stops taking bookings. Phase 5 repeats the count just before the migration is applied.
+- Codex, 2026-12-31 (pull request #59): with an older inactive barber on record, stopping bookings made the
+  profile show that person instead. Fixed: with nobody taking bookings, it lists everyone by name.
 
 ## Deviations log
 

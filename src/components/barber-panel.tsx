@@ -11,7 +11,7 @@ const smallButtonCls =
 
 type Barber = Awaited<ReturnType<typeof listShopProviders>>[number];
 
-/** The shop's one barber (spec R7). Former ones stay on past records, but aren't shown here. */
+/** The shop's one barber (spec R7). Former ones only show while nobody takes bookings. */
 export function BarberPanel({ shopId }: { shopId: string }) {
   const queryClient = useQueryClient();
   const queryKey = ["owner", "providers", shopId] as const;
@@ -19,7 +19,9 @@ export function BarberPanel({ shopId }: { shopId: string }) {
     queryKey,
     queryFn: () => listShopProviders({ data: { shopId } }),
   });
-  const barber = barbers?.find((b) => b.is_active) ?? barbers?.[0];
+  const active = barbers?.find((b) => b.is_active);
+  // With nobody taking bookings, only the owner knows which of them is starting again.
+  const shown = active ? [active] : (barbers ?? []);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey });
@@ -34,8 +36,12 @@ export function BarberPanel({ shopId }: { shopId: string }) {
         The name customers see when they book with you.
       </p>
       {error && <p className="text-error text-body-md">{error.message}</p>}
-      {barber && <BarberRow barber={barber} onSaved={refresh} />}
-      {barbers && !barber && <FirstName shopId={shopId} onSaved={refresh} />}
+      <div className="flex flex-col gap-4">
+        {shown.map((barber) => (
+          <BarberRow key={barber.id} barber={barber} onSaved={refresh} />
+        ))}
+      </div>
+      {barbers?.length === 0 && <FirstName shopId={shopId} onSaved={refresh} />}
     </section>
   );
 }
@@ -74,11 +80,17 @@ function BarberRow({ barber, onSaved }: { barber: Barber; onSaved: () => void })
         )}
       </p>
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => setRenaming(true)} className={smallButtonCls}>
+        <button
+          type="button"
+          aria-label={`Rename ${barber.display_name}`}
+          onClick={() => setRenaming(true)}
+          className={smallButtonCls}
+        >
           Rename
         </button>
         <button
           type="button"
+          aria-label={`${barber.is_active ? "Stop bookings" : "Take bookings"} for ${barber.display_name}`}
           disabled={save.isPending}
           onClick={() => save.mutate({ isActive: !barber.is_active })}
           className={smallButtonCls}
