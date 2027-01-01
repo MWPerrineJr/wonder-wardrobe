@@ -239,6 +239,13 @@
       "when": 1798753447610,
       "tag": "0033_one_barber_per_shop",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798768168657,
+      "tag": "0034_apply_pending_0033",
+      "breakpoints": true
     }
   ]
 }
